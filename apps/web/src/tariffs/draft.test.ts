@@ -12,6 +12,7 @@ import {
   emptyDraft,
   fromDraft,
   parseAmount,
+  sectionSummary,
   summary,
   toDraft,
 } from './draft';
@@ -226,5 +227,47 @@ describe('presets', () => {
         }
       }
     }
+  });
+});
+
+describe('sectionSummary', () => {
+  const t = (key: string, o?: Record<string, unknown>) =>
+    o ? `${key}:${Object.values(o).join(',')}` : key;
+  const dyn = {
+    ...emptyDraft('2026-06-01', true),
+    electricityType: 'dynamic' as const,
+    markupPerKwh: '0,0205',
+    energyTaxPerKwh: '0,0916',
+  };
+
+  it('summarises electricity per type, with dashes for empty values', () => {
+    expect(sectionSummary(dyn, 'electricity', t)).toBe(
+      'tariffs.types.dynamic · tariffs.summary.markup:2,05 ct · tariffs.summary.tax:9,16 ct',
+    );
+    expect(sectionSummary(emptyDraft('2026-06-01', false), 'electricity', t)).toBe(
+      'tariffs.types.single · —',
+    );
+  });
+
+  it('summarises export, gas and fixed costs', () => {
+    expect(
+      sectionSummary({ ...dyn, refundMarkupOnExport: true, feePerKwh: '0' }, 'export', t),
+    ).toBe('tariffs.summary.fee:0 ct · tariffs.summary.refund');
+    expect(sectionSummary({ ...dyn, gasType: 'fixed', perM3: '1,2' }, 'gas', t)).toBe(
+      'tariffs.gasTypes.fixed · € 1,2/m³',
+    );
+    expect(
+      sectionSummary(
+        {
+          ...dyn,
+          supplierPerMonth: '4,95',
+          grid: '1,08',
+          gridUnit: 'day',
+          taxReductionPerYear: '519,8',
+        },
+        'fixed',
+        t,
+      ),
+    ).toBe('€ 4,95/mnd · tariffs.summary.grid:€ 1,08/dag · −€ 519,8/tariffs.summary.year');
   });
 });

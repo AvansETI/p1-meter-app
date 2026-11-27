@@ -1,4 +1,6 @@
 import {
+  IonAccordion,
+  IonAccordionGroup,
   IonButton,
   IonButtons,
   IonContent,
@@ -28,7 +30,7 @@ import {
   type SupplierPreset,
   type TariffPeriod,
 } from '@p1/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   applyGridPreset,
@@ -36,7 +38,9 @@ import {
   fromDraft,
   type AmountField,
   type DraftField,
+  sectionSummary,
   type PeriodDraft,
+  type SectionId,
 } from './draft';
 
 interface Props {
@@ -65,6 +69,7 @@ export default function PeriodEditor({
     gasType: hasGas ? (initial.gasType === 'none' ? 'fixed' : initial.gasType) : 'none',
   }));
   const [invalid, setInvalid] = useState<Set<DraftField>>(new Set());
+  const [open, setOpen] = useState<string[]>(['electricity']);
   const [grid, setGrid] = useState<{ id?: string; connection?: string; sjv?: GasSjv }>({});
   const [references, setReferences] = useState<{ supplier?: Reference; grid?: Reference }>({});
 
@@ -136,16 +141,53 @@ export default function PeriodEditor({
     .filter((r): r is Reference => r !== undefined)
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  const sectionOf = (field: DraftField): SectionId => {
+    if (
+      ['feePerKwh', 'compensationPerKwh', 'refundMarkupOnExport', 'dynamicMarkupPerKwh'].includes(
+        field,
+      )
+    )
+      return 'export';
+    if (['gasType', 'perM3', 'markupPerM3', 'energyTaxPerM3', 'gasVatPercent'].includes(field))
+      return 'gas';
+    if (
+      ['supplierPerMonth', 'grid', 'gridUnit', 'fixedExclVat', 'taxReductionPerYear'].includes(
+        field,
+      )
+    )
+      return 'fixed';
+    return 'electricity';
+  };
+
+  const section = (id: SectionId, title: string, children: ReactNode) => (
+    <IonAccordion value={id} id={`section-${id}`}>
+      <IonItem slot="header">
+        <IonLabel className="ion-text-wrap">
+          <h2>{title}</h2>
+          <p>
+            {sectionSummary(draft, id, (key, options) =>
+              (t as (k: string, o?: unknown) => string)(key, options),
+            )}
+          </p>
+        </IonLabel>
+      </IonItem>
+      <div slot="content">{children}</div>
+    </IonAccordion>
+  );
+
   const submit = () => {
     const result = fromDraft(draft);
     const duplicate = takenDates.includes(draft.validFrom);
     if (!result.ok || duplicate) {
-      setInvalid(
-        new Set([
-          ...(result.ok ? [] : result.fields),
-          ...(duplicate ? ['validFrom' as const] : []),
-        ]),
-      );
+      const fields = result.ok ? [] : result.fields;
+      setInvalid(new Set([...fields, ...(duplicate ? ['validFrom' as const] : [])]));
+      // Open the sections that contain an invalid field and scroll to the first one.
+      const sections = [...new Set(fields.map(sectionOf))];
+      setOpen((current) => [...new Set([...current, ...sections])]);
+      if (sections[0]) {
+        const first = sections[0];
+        setTimeout(() => document.getElementById(`section-${first}`)?.scrollIntoView?.(), 0);
+      }
       return;
     }
     onSave(result.period);
@@ -306,121 +348,137 @@ export default function PeriodEditor({
           </IonList>
         )}
 
-        <IonList inset>
-          <IonListHeader>{t('tariffs.electricity')}</IonListHeader>
-          <IonItem>
-            <IonSegment
-              value={draft.electricityType}
-              onIonChange={(event) => set('electricityType', String(event.detail.value))}
-            >
-              {(['single', 'double', 'dynamic'] as const).map((type) => (
-                <IonSegmentButton key={type} value={type}>
-                  <IonLabel>{t(`tariffs.types.${type}`)}</IonLabel>
-                </IonSegmentButton>
-              ))}
-            </IonSegment>
-          </IonItem>
-          <IonListHeader className="tariffs__subheader">{t('tariffs.import')}</IonListHeader>
-          {draft.electricityType === 'single' && amount('perKwh', '€/kWh', t('tariffs.inclHelp'))}
-          {draft.electricityType === 'double' && [
-            amount('normalPerKwh', '€/kWh', t('tariffs.inclHelp')),
-            amount('offPeakPerKwh', '€/kWh', t('tariffs.offPeakHelp')),
-          ]}
-          {dynamic && [
-            amount('markupPerKwh', '€/kWh', t('tariffs.markupHelp')),
-            amount('energyTaxPerKwh', '€/kWh', t('tariffs.energyTaxHelp')),
-            amount('vatPercent', '%'),
-          ]}
-          {hasExport && (
-            <>
-              <IonListHeader className="tariffs__subheader">{t('tariffs.export')}</IonListHeader>
-              {dynamic ? (
-                <>
-                  <IonItem>
-                    <IonLabel className="ion-text-wrap">
-                      <span className="tariffs__row-label">{t('tariffs.exportPrice')}</span>
-                      <IonNote className="tariffs__help">{t('tariffs.exportPriceHelp')}</IonNote>
-                    </IonLabel>
-                  </IonItem>
-                  {amount(
-                    'feePerKwh',
-                    '€/kWh',
-                    t('tariffs.dynamicFeeHelp'),
-                    t('tariffs.fields.dynamicFeePerKwh'),
-                  )}
-                  {toggle('refundMarkupOnExport', t('tariffs.refundMarkupHelp'))}
-                  {draft.dynamicMarkupPerKwh !== '' && (
+        <IonAccordionGroup
+          multiple
+          value={open}
+          onIonChange={(event) => setOpen([event.detail.value].flat().filter(Boolean))}
+        >
+          {section(
+            'electricity',
+            t('tariffs.electricity'),
+            <IonList>
+              <IonItem>
+                <IonSegment
+                  value={draft.electricityType}
+                  onIonChange={(event) => set('electricityType', String(event.detail.value))}
+                >
+                  {(['single', 'double', 'dynamic'] as const).map((type) => (
+                    <IonSegmentButton key={type} value={type}>
+                      <IonLabel>{t(`tariffs.types.${type}`)}</IonLabel>
+                    </IonSegmentButton>
+                  ))}
+                </IonSegment>
+              </IonItem>
+              {draft.electricityType === 'single' &&
+                amount('perKwh', '€/kWh', t('tariffs.inclHelp'))}
+              {draft.electricityType === 'double' && [
+                amount('normalPerKwh', '€/kWh', t('tariffs.inclHelp')),
+                amount('offPeakPerKwh', '€/kWh', t('tariffs.offPeakHelp')),
+              ]}
+              {dynamic && [
+                amount('markupPerKwh', '€/kWh', t('tariffs.markupHelp')),
+                amount('energyTaxPerKwh', '€/kWh', t('tariffs.energyTaxHelp')),
+                amount('vatPercent', '%'),
+              ]}
+            </IonList>,
+          )}
+          {hasExport &&
+            section(
+              'export',
+              t('tariffs.export'),
+              <IonList>
+                {dynamic ? (
+                  <>
                     <IonItem>
                       <IonLabel className="ion-text-wrap">
-                        <span className="tariffs__row-label">
-                          {t('tariffs.legacyMarkup', { amount: draft.dynamicMarkupPerKwh })}
-                        </span>
-                        <IonNote className="tariffs__help">{t('tariffs.legacyMarkupHelp')}</IonNote>
+                        <span className="tariffs__row-label">{t('tariffs.exportPrice')}</span>
+                        <IonNote className="tariffs__help">{t('tariffs.exportPriceHelp')}</IonNote>
                       </IonLabel>
-                      <IonButton
-                        slot="end"
-                        fill="clear"
-                        onClick={() => set('dynamicMarkupPerKwh', '')}
-                      >
-                        {t('tariffs.legacyMarkupRemove')}
-                      </IonButton>
                     </IonItem>
-                  )}
-                </>
-              ) : (
-                [
-                  amount('compensationPerKwh', '€/kWh', t('tariffs.compensationHelp')),
-                  amount('feePerKwh', '€/kWh', t('tariffs.feeHelp')),
-                ]
-              )}
-            </>
+                    {amount(
+                      'feePerKwh',
+                      '€/kWh',
+                      t('tariffs.dynamicFeeHelp'),
+                      t('tariffs.fields.dynamicFeePerKwh'),
+                    )}
+                    {toggle('refundMarkupOnExport', t('tariffs.refundMarkupHelp'))}
+                    {draft.dynamicMarkupPerKwh !== '' && (
+                      <IonItem>
+                        <IonLabel className="ion-text-wrap">
+                          <span className="tariffs__row-label">
+                            {t('tariffs.legacyMarkup', { amount: draft.dynamicMarkupPerKwh })}
+                          </span>
+                          <IonNote className="tariffs__help">
+                            {t('tariffs.legacyMarkupHelp')}
+                          </IonNote>
+                        </IonLabel>
+                        <IonButton
+                          slot="end"
+                          fill="clear"
+                          onClick={() => set('dynamicMarkupPerKwh', '')}
+                        >
+                          {t('tariffs.legacyMarkupRemove')}
+                        </IonButton>
+                      </IonItem>
+                    )}
+                  </>
+                ) : (
+                  [
+                    amount('compensationPerKwh', '€/kWh', t('tariffs.compensationHelp')),
+                    amount('feePerKwh', '€/kWh', t('tariffs.feeHelp')),
+                  ]
+                )}
+              </IonList>,
+            )}
+          {hasGas &&
+            section(
+              'gas',
+              t('tariffs.gas'),
+              <IonList>
+                <IonItem>
+                  <IonSegment
+                    value={draft.gasType}
+                    onIonChange={(event) => set('gasType', String(event.detail.value))}
+                  >
+                    {(['fixed', 'dynamic'] as const).map((type) => (
+                      <IonSegmentButton key={type} value={type}>
+                        <IonLabel>{t(`tariffs.gasTypes.${type}`)}</IonLabel>
+                      </IonSegmentButton>
+                    ))}
+                  </IonSegment>
+                </IonItem>
+                {draft.gasType === 'fixed' && amount('perM3', '€/m³', t('tariffs.inclHelp'))}
+                {draft.gasType === 'dynamic' && [
+                  amount('markupPerM3', '€/m³', t('tariffs.markupHelp')),
+                  amount('energyTaxPerM3', '€/m³', t('tariffs.energyTaxHelp')),
+                  amount('gasVatPercent', '%'),
+                ]}
+              </IonList>,
+            )}
+          {section(
+            'fixed',
+            t('tariffs.fixed'),
+            <IonList>
+              {toggle('fixedExclVat', t('tariffs.fixedExclVatHelp'))}
+              {amount('supplierPerMonth', '€/mnd', t('tariffs.supplierHelp'))}
+              <IonItem lines="none">
+                <IonSegment
+                  value={draft.gridUnit}
+                  aria-label={t('tariffs.gridUnit')}
+                  onIonChange={(event) => set('gridUnit', String(event.detail.value))}
+                >
+                  {(['day', 'month'] as const).map((unit) => (
+                    <IonSegmentButton key={unit} value={unit}>
+                      <IonLabel>{t(`tariffs.gridUnits.${unit}`)}</IonLabel>
+                    </IonSegmentButton>
+                  ))}
+                </IonSegment>
+              </IonItem>
+              {amount('grid', draft.gridUnit === 'day' ? '€/dag' : '€/mnd', t('tariffs.gridHelp'))}
+              {amount('taxReductionPerYear', '€/jaar', t('tariffs.taxReductionHelp'))}
+            </IonList>,
           )}
-        </IonList>
-
-        {hasGas && (
-          <IonList inset>
-            <IonListHeader>{t('tariffs.gas')}</IonListHeader>
-            <IonItem>
-              <IonSegment
-                value={draft.gasType}
-                onIonChange={(event) => set('gasType', String(event.detail.value))}
-              >
-                {(['fixed', 'dynamic'] as const).map((type) => (
-                  <IonSegmentButton key={type} value={type}>
-                    <IonLabel>{t(`tariffs.gasTypes.${type}`)}</IonLabel>
-                  </IonSegmentButton>
-                ))}
-              </IonSegment>
-            </IonItem>
-            {draft.gasType === 'fixed' && amount('perM3', '€/m³', t('tariffs.inclHelp'))}
-            {draft.gasType === 'dynamic' && [
-              amount('markupPerM3', '€/m³', t('tariffs.markupHelp')),
-              amount('energyTaxPerM3', '€/m³', t('tariffs.energyTaxHelp')),
-              amount('gasVatPercent', '%'),
-            ]}
-          </IonList>
-        )}
-
-        <IonList inset>
-          <IonListHeader>{t('tariffs.fixed')}</IonListHeader>
-          {toggle('fixedExclVat', t('tariffs.fixedExclVatHelp'))}
-          {amount('supplierPerMonth', '€/mnd', t('tariffs.supplierHelp'))}
-          <IonItem lines="none">
-            <IonSegment
-              value={draft.gridUnit}
-              aria-label={t('tariffs.gridUnit')}
-              onIonChange={(event) => set('gridUnit', String(event.detail.value))}
-            >
-              {(['day', 'month'] as const).map((unit) => (
-                <IonSegmentButton key={unit} value={unit}>
-                  <IonLabel>{t(`tariffs.gridUnits.${unit}`)}</IonLabel>
-                </IonSegmentButton>
-              ))}
-            </IonSegment>
-          </IonItem>
-          {amount('grid', draft.gridUnit === 'day' ? '€/dag' : '€/mnd', t('tariffs.gridHelp'))}
-          {amount('taxReductionPerYear', '€/jaar', t('tariffs.taxReductionHelp'))}
-        </IonList>
+        </IonAccordionGroup>
         <IonNote className="tariffs__note">{t('tariffs.statementHint')}</IonNote>
       </IonContent>
     </>

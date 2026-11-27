@@ -293,3 +293,63 @@ export function applyGridPreset(
     gridUnit: 'day',
   };
 }
+
+export type SectionId = 'electricity' | 'export' | 'gas' | 'fixed';
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** One-line summary of a collapsed editor section; empty values show "—". */
+export function sectionSummary(draft: PeriodDraft, section: SectionId, t: Translate): string {
+  const dash = '—';
+  const val = (v: string) => (v.trim() === '' ? dash : v.trim());
+  const cents = (v: string) => {
+    const n = parseAmount(v);
+    return Number.isFinite(n) ? `${show(Math.round(n * 1e4) / 100)} ct` : dash;
+  };
+  const euro = (v: string, unit: string) => (v.trim() === '' ? dash : `€ ${val(v)}${unit}`);
+  const join = (parts: string[]) => parts.join(' · ');
+
+  switch (section) {
+    case 'electricity':
+      if (draft.electricityType === 'single')
+        return join([t('tariffs.types.single'), euro(draft.perKwh, '/kWh')]);
+      if (draft.electricityType === 'double')
+        return join([
+          t('tariffs.types.double'),
+          `${euro(draft.normalPerKwh, '')} / ${euro(draft.offPeakPerKwh, '')}`,
+        ]);
+      return join([
+        t('tariffs.types.dynamic'),
+        t('tariffs.summary.markup', { value: cents(draft.markupPerKwh) }),
+        t('tariffs.summary.tax', { value: cents(draft.energyTaxPerKwh) }),
+      ]);
+    case 'export':
+      if (draft.electricityType === 'dynamic')
+        return join([
+          t('tariffs.summary.fee', { value: cents(draft.feePerKwh) }),
+          ...(draft.refundMarkupOnExport ? [t('tariffs.summary.refund')] : []),
+        ]);
+      return join([
+        t('tariffs.summary.compensation', { value: cents(draft.compensationPerKwh) }),
+        t('tariffs.summary.fee', { value: cents(draft.feePerKwh) }),
+      ]);
+    case 'gas':
+      if (draft.gasType === 'dynamic')
+        return join([
+          t('tariffs.gasTypes.dynamic'),
+          t('tariffs.summary.markup', { value: cents(draft.markupPerM3) }),
+          t('tariffs.summary.tax', { value: cents(draft.energyTaxPerM3) }),
+        ]);
+      return join([t('tariffs.gasTypes.fixed'), euro(draft.perM3, '/m³')]);
+    case 'fixed':
+      return join([
+        euro(draft.supplierPerMonth, '/mnd'),
+        t('tariffs.summary.grid', {
+          value: euro(draft.grid, draft.gridUnit === 'day' ? '/dag' : '/mnd'),
+        }),
+        draft.taxReductionPerYear.trim() === ''
+          ? dash
+          : `−€ ${val(draft.taxReductionPerYear)}/${t('tariffs.summary.year')}`,
+      ]);
+  }
+}
