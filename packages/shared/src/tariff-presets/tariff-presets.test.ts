@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { gridPresets, nationalValues, presetTable, presetYears, supplierPresets } from '.';
+
+describe('tariff preset table', () => {
+  it('has unique ids', () => {
+    const ids = [...presetTable.suppliers, ...presetTable.grids].map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('has national values for every preset year', () => {
+    for (const year of presetYears()) expect(nationalValues(year)).toBeDefined();
+  });
+
+  it('sorts by name and filters by year', () => {
+    expect(gridPresets(2026).map((g) => g.operator)).toEqual(['Enexis', 'Liander', 'Stedin']);
+    expect(supplierPresets(2025)).toEqual([]);
+    expect(supplierPresets().map((s) => s.id)).toContain('tibber-2026');
+  });
+
+  it('prices a larger connection higher', () => {
+    for (const grid of presetTable.grids) {
+      const by = Object.fromEntries(grid.electricity.map((e) => [e.connection, e.perDay]));
+      expect(by['3x35A']).toBeGreaterThan(by['3x25A']!);
+    }
+  });
+});
