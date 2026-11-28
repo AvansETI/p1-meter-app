@@ -290,6 +290,33 @@ describe('gas, fixed costs and tax reduction', () => {
     expect(result.taxReductionEur).toBeCloseTo((519.8 * 1.21) / 365, 10);
   });
 
+  it('adds separate grid costs for gas, only with a gas contract (#93)', () => {
+    const split: TariffPeriod = {
+      ...full,
+      fixed: { supplierPerMonth: 0, gridPerDay: 1.08, gridGasPerDay: 0.6 },
+    };
+    const day = (p: TariffPeriod) =>
+      cost(dayCost(usage('2026-05-10', [q('2026-05-10', 12, 0, 0)]), [p], emptyBalance(2026)));
+    expect(day(split).fixedEur).toBeCloseTo(1.68, 10);
+    const noGas: TariffPeriod = { ...split };
+    delete noGas.gas;
+    expect(day(noGas).fixedEur).toBeCloseTo(1.08, 10);
+  });
+
+  it('adds the gas supplier fee only with a gas contract, with the fixed VAT basis (#95)', () => {
+    const withFee = (exclVat: boolean): TariffPeriod => ({
+      ...full,
+      fixed: { supplierPerMonth: 0, supplierGasPerMonth: 3.1, gridPerDay: 1, exclVat },
+    });
+    const day = (p: TariffPeriod) =>
+      cost(dayCost(usage('2026-05-10', [q('2026-05-10', 12, 0, 0)]), [p], emptyBalance(2026)));
+    expect(day(withFee(false)).fixedEur).toBeCloseTo(1 + 3.1 / 31, 10);
+    expect(day(withFee(true)).fixedEur).toBeCloseTo((1 + 3.1 / 31) * 1.21, 10);
+    const noGas = withFee(false);
+    delete noGas.gas;
+    expect(day(noGas).fixedEur).toBeCloseTo(1, 10);
+  });
+
   it('spreads the tax reduction over 366 days in a leap year', () => {
     const result = dayCost(
       usage('2028-02-10', [q('2028-02-10', 12, 0, 0)]),

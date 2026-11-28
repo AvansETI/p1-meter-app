@@ -36,15 +36,35 @@ export const ExportTariffSchema = z.object({
 export const FixedCostsSchema = z
   .object({
     supplierPerMonth: euro,
+    /** Gas supplier's fixed fee per month; counted only for a contract with gas (#95). */
+    supplierGasPerMonth: euro.optional(),
     gridPerMonth: euro.optional(),
     gridPerDay: euro.optional(),
+    /**
+     * Grid costs for gas, in the same unit as the electricity part. Absent: the grid amount
+     * above covers electricity and gas together (as before #93).
+     */
+    gridGasPerMonth: euro.optional(),
+    gridGasPerDay: euro.optional(),
     /** Amounts (also the tax reduction) excl. VAT, as on the invoice. Absent = incl. VAT. */
     exclVat: z.boolean().optional(),
   })
   .refine((f) => (f.gridPerMonth === undefined) !== (f.gridPerDay === undefined), {
     message: 'exactly one of gridPerMonth and gridPerDay',
     path: ['gridPerMonth'],
-  });
+  })
+  .refine(
+    (f) =>
+      f.gridGasPerMonth === undefined ||
+      (f.gridGasPerDay === undefined && f.gridPerMonth !== undefined),
+    { message: 'gridGasPerMonth needs gridPerMonth', path: ['gridGasPerMonth'] },
+  )
+  .refine(
+    (f) =>
+      f.gridGasPerDay === undefined ||
+      (f.gridGasPerMonth === undefined && f.gridPerDay !== undefined),
+    { message: 'gridGasPerDay needs gridPerDay', path: ['gridGasPerDay'] },
+  );
 
 /** VAT rate applied to fixed costs entered excl. VAT. */
 export const FIXED_COSTS_VAT_PERCENT = 21;

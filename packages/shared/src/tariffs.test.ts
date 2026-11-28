@@ -81,6 +81,17 @@ it('accepts fixed costs excl. VAT with grid costs per day and a refunded markup 
   });
 });
 
+it('accepts separate gas grid costs in the same unit as electricity (#93)', () => {
+  const parse = (fixed: object) =>
+    TariffProfilesSchema.safeParse({
+      own: { periods: [{ ...period('2026-01-01'), fixed: { supplierPerMonth: 5, ...fixed } }] },
+    }).success;
+  expect(parse({ gridPerDay: 1.08, gridGasPerDay: 0.6 })).toBe(true);
+  expect(parse({ gridPerMonth: 30, gridGasPerMonth: 18 })).toBe(true);
+  expect(parse({ gridPerDay: 1.08, gridGasPerMonth: 18 })).toBe(false);
+  expect(parse({ gridPerMonth: 30, gridGasPerDay: 0.6 })).toBe(false);
+});
+
 describe('periodOn', () => {
   const list = [period('2025-01-01', 0.25), period('2026-01-01', 0.3)];
   it('returns the period valid on a date', () => {

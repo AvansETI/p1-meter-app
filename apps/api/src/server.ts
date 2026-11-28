@@ -14,7 +14,10 @@ import { loggerOptions } from './logging';
 import { healthRoutes } from './routes/health';
 import { HistoryService } from './history/service';
 import { historyRoutes } from './routes/history';
+import { AdminSessions } from './admin/sessions';
 import { backupDaily, openDatabase } from './db/database';
+import { PresetRepository } from './db/presets';
+import { adminRoutes, presetRoutes } from './routes/presets';
 import { TariffRepository } from './db/tariffs';
 import { liveRoutes } from './routes/live';
 import { CostService } from './costs/service';
@@ -123,6 +126,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
   // App database (tariffs, #36): in memory for tests, a file in DATA_DIR otherwise.
   const db = openDatabase(config.NODE_ENV === 'test' ? ':memory:' : config.DATA_DIR);
   const tariffs = new TariffRepository(db);
+  const presets = new PresetRepository(db);
   // Every opened or used session counts its household as an active user (#63).
   const usage = new UsageTracker(db);
   const sessions = new SessionStore(config.SESSION_TTL_HOURS * HOUR_MS, undefined, (signature) => {
@@ -272,6 +276,15 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         live,
         poller,
         heartbeatMs: deps.heartbeatMs,
+      });
+      await api.register(presetRoutes, { presets });
+      await api.register(adminRoutes, {
+        prefix: '/admin',
+        presets,
+        sessions: new AdminSessions(),
+        passwordHash: config.ADMIN_PASSWORD_HASH,
+        loginAttempts: new AttemptCounter(15 * 60 * 1000),
+        writes: new AttemptCounter(HOUR_MS),
       });
       await api.register(statsRoutes, { source, usage });
       await api.register(gasRoutes, { sessions, capabilities, gas });

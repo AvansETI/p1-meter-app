@@ -218,11 +218,23 @@ export function dayCost(usage: DayUsage, periods: TariffPeriod[], previous: Bala
   }
 
   // Fixed costs may be entered excl. VAT and grid costs per day, as on the invoice (#88).
-  const { supplierPerMonth, gridPerMonth, gridPerDay, exclVat } = period.fixed;
+  const {
+    supplierPerMonth,
+    supplierGasPerMonth,
+    gridPerMonth,
+    gridPerDay,
+    gridGasPerMonth,
+    gridGasPerDay,
+    exclVat,
+  } = period.fixed;
   const fixedVat = exclVat ? 1 + FIXED_COSTS_VAT_PERCENT / 100 : 1;
   const days = daysInMonth(usage.date);
+  // Grid costs for gas only count for a contract that has gas.
+  const gridGas = period.gas ? (gridGasPerDay ?? (gridGasPerMonth ?? 0) / days) : 0;
+  const supplierGas = period.gas ? (supplierGasPerMonth ?? 0) / days : 0;
   const fixedEur =
-    (supplierPerMonth / days + (gridPerDay ?? (gridPerMonth ?? 0) / days)) * fixedVat;
+    (supplierPerMonth / days + supplierGas + (gridPerDay ?? (gridPerMonth ?? 0) / days) + gridGas) *
+    fixedVat;
   const taxReductionEur = (period.taxReductionPerYear * fixedVat) / daysInYear(usage.date.year);
   const electricityEur = power.quarterEur.reduce((a, b) => a + b, 0);
   return {

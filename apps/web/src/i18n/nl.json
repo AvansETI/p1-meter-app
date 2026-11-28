@@ -15,6 +15,92 @@
     "gas": "Gasanalyse",
     "about": "Over"
   },
+  "admin": {
+    "menu": "Admin",
+    "title": "Beheer",
+    "logout": "Uitloggen",
+    "login": {
+      "title": "Inloggen",
+      "password": "Wachtwoord",
+      "submit": "Inloggen",
+      "failed": "Inloggen mislukt"
+    },
+    "segments": {
+      "grids": "Netbeheerders",
+      "national": "Belasting",
+      "suppliers": "Leveranciers"
+    },
+    "add": "Toevoegen",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "deleteTitle": "Verwijderen?",
+    "deleteText": "{{name}} wordt verwijderd. Opgeslagen tariefperiodes veranderen niet.",
+    "deleteError": "Verwijderen is niet gelukt.",
+    "inUse": "Nog in gebruik door: {{ids}}",
+    "saveError": "Opslaan is niet gelukt.",
+    "empty": "Nog niets ingevuld.",
+    "nationalNote": "BTW {{vat}}%",
+    "exclVat": "Alle bedragen zijn exclusief BTW.",
+    "inclVat": "Je vult bedragen inclusief BTW ({{vat}}%) in; ze worden exclusief BTW opgeslagen.",
+    "vatMode": {
+      "excl": "Excl. btw",
+      "incl": "Incl. btw"
+    },
+    "period": {
+      "label": "Invoeren als",
+      "day": "Per dag",
+      "month": "Per maand",
+      "year": "Per jaar"
+    },
+    "units": {
+      "day": "€/dag",
+      "month": "€/maand",
+      "year": "€/jaar"
+    },
+    "required": "Verplicht veld.",
+    "invalidYear": "Vul een geldig jaar in.",
+    "addGrid": "Netbeheerder toevoegen",
+    "editGrid": "Netbeheerder bewerken",
+    "addNational": "Belasting toevoegen",
+    "editNational": "Belasting bewerken",
+    "addSupplier": "Leverancier toevoegen",
+    "editSupplier": "Leverancier bewerken",
+    "connections": "Aansluitingen",
+    "addConnection": "Aansluiting toevoegen",
+    "gasBands": "Gasklassen",
+    "addBand": "Gasklasse toevoegen",
+    "gasOptional": "Optioneel: zonder gasklassen zijn er geen gastarieven bekend.",
+    "removeRow": "Rij verwijderen",
+    "fields": {
+      "operator": "Netbeheerder",
+      "supplier": "Leverancier",
+      "name": "Naam",
+      "year": "Jaar",
+      "connection": "Aansluiting",
+      "band": "Gasklasse",
+      "perDay": "Per dag",
+      "perMonth": "Per maand",
+      "perYear": "Per jaar",
+      "electricityEnergyTax": "Energiebelasting stroom",
+      "gasEnergyTax": "Energiebelasting gas",
+      "vat": "BTW",
+      "taxReductionPerDay": "Belastingvermindering per dag",
+      "taxReductionPerMonth": "Belastingvermindering per maand",
+      "taxReductionPerYear": "Belastingvermindering per jaar",
+      "markupPerKwh": "Opslag per kWh",
+      "markupPerM3": "Opslag per m³ (optioneel)",
+      "supplierPerDay": "Vaste kosten per dag",
+      "supplierPerMonth": "Vaste kosten per maand",
+      "supplierPerYear": "Vaste kosten per jaar",
+      "supplierGasPerDay": "Vaste kosten gas per dag",
+      "supplierGasPerMonth": "Vaste kosten gas per maand",
+      "supplierGasPerYear": "Vaste kosten gas per jaar",
+      "exportFee": "Terugleverkosten per kWh",
+      "refund": "Opslag terug bij teruglevering",
+      "sourceUrl": "Bron (https-adres)",
+      "checkedOn": "Gecontroleerd op"
+    }
+  },
   "welcome": {
     "intro": "Bekijk het energieverbruik van je huis, live en terug in de tijd.",
     "label": "EMON ID",
@@ -30,7 +116,8 @@
       "rate_limited": "Te veel pogingen. Probeer het over een uur opnieuw.",
       "session_expired": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
       "upstream_unavailable": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
-      "conflict": "Iemand anders heeft dit intussen gewijzigd. Laad opnieuw en probeer het nog eens."
+      "conflict": "Iemand anders heeft dit intussen gewijzigd. Laad opnieuw en probeer het nog eens.",
+      "unauthorized": "Je bent niet ingelogd."
     }
   },
   "live": {
@@ -255,9 +342,12 @@
       "gasVatPercent": "Btw",
       "fixedExclVat": "Bedragen excl. btw (zoals op je factuur)",
       "supplierPerMonth": "Vaste leveringskosten per maand",
+      "supplierGasPerMonth": "Vaste kosten gas per maand",
       "grid": "Netbeheerkosten (systeembeheerkosten)",
       "taxReductionPerYear": "Vermindering energiebelasting per jaar",
-      "name": "Naam (optioneel)"
+      "name": "Naam (optioneel)",
+      "gridGas": "Netbeheerkosten gas",
+      "gridElectricity": "Netbeheerkosten stroom"
     },
     "validFromHelp": "De datum waarop deze tarieven ingaan.",
     "inclHelp": "Incl. energiebelasting en btw, zoals op je jaarafrekening.",
@@ -288,7 +378,41 @@
     "namePeriodHelp": "Om deze periode in de lijst te herkennen.",
     "fromLower": "vanaf {{date}}",
     "compareEnabled": "Vergelijking tonen in de app",
-    "compareOffNote": "De vergelijking staat uit: de tariefperiodes blijven bewaard, maar Live en Historie tonen geen vergelijking."
+    "compareOffNote": "De vergelijking staat uit: de tariefperiodes blijven bewaard, maar Live en Historie tonen geen vergelijking.",
+    "presets": {
+      "title": "Presets",
+      "supplier": "Leverancier",
+      "grid": "Netbeheerder",
+      "connection": "Aansluiting",
+      "sjv": "Gasverbruik (SJV)",
+      "source": "Bron, gecontroleerd op {{date}}:",
+      "check": "Controleer de bedragen met je contract.",
+      "sjvBands": {
+        "<500": "minder dan 500 m³",
+        "500-4000": "500–4000 m³",
+        ">4000": "meer dan 4000 m³"
+      },
+      "other": "Anders",
+      "chooseGasSupplier": "Gasleverancier",
+      "chooseSupplier": "Kies leverancier",
+      "checkTitle": "Controleer de tarieven",
+      "checkBody": "Controleer de tarieven voor levering en teruglevering in je contract of op je laatste factuur. Ze kunnen afwijken van de preset.",
+      "ok": "Begrepen"
+    },
+    "summary": {
+      "markup": "opslag {{value}}",
+      "tax": "belasting {{value}}",
+      "fee": "opslag verkoop {{value}}",
+      "refund": "opslag terug",
+      "compensation": "vergoeding {{value}}",
+      "grid": "netbeheer {{value}}",
+      "year": "jaar",
+      "gridElectricity": "stroom {{value}}",
+      "gridGas": "gas {{value}}",
+      "gasFee": "vast {{value}}"
+    },
+    "gridHelpGas": "Alleen stroom als je hieronder de netbeheerkosten voor gas invult; laat je gas leeg, dan gelden deze kosten voor stroom en gas samen.",
+    "gridGasHelp": "Vastrecht en capaciteitstarief voor gas, apart van stroom. Leeg: zit al in het bedrag hierboven."
   },
   "costs": {
     "today": "Kosten vandaag",

@@ -1,6 +1,6 @@
 {
   "name": "@p1/api",
-  "version": "0.17.0",
+  "version": "2026.11.0",
   "license": "Apache-2.0",
   "author": "Arno Broeders",
   "private": true,
@@ -9,6 +9,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsdown && node ../../scripts/licenses.mjs generate api dist/third-party-licenses.txt",
     "start": "NODE_ENV=production node dist/index.mjs",
+    "admin:hash": "tsx src/admin/hash-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

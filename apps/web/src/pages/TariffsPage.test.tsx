@@ -1,4 +1,9 @@
-import type { TariffPeriod, TariffVersion, TariffsResponse } from '@p1/shared';
+import {
+  presetTable,
+  type TariffPeriod,
+  type TariffVersion,
+  type TariffsResponse,
+} from '@p1/shared';
 import { IonApp } from '@ionic/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -153,14 +158,16 @@ describe('PeriodEditor', () => {
   const renderEditor = (initial = toDraft(period), takenDates: string[] = []) => {
     const onSave = vi.fn();
     render(
-      <PeriodEditor
-        initial={initial}
-        hasExport
-        hasGas
-        takenDates={takenDates}
-        onCancel={() => {}}
-        onSave={onSave}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <PeriodEditor
+          initial={initial}
+          hasExport
+          hasGas
+          takenDates={takenDates}
+          onCancel={() => {}}
+          onSave={onSave}
+        />
+      </QueryClientProvider>,
     );
     return onSave;
   };
@@ -178,16 +185,77 @@ describe('PeriodEditor', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('offers presets only for dynamic electricity (#93)', () => {
+    renderEditor();
+    expect(screen.queryByText('Tibber 2026')).toBeNull();
+    expect(screen.getByText('Liander 2026')).toBeTruthy();
+  });
+
+  it('offers presets and shows section summaries for a dynamic contract (#93)', () => {
+    renderEditor({ ...emptyDraft('2026-01-01', true), electricityType: 'dynamic' });
+    expect(screen.getByText('Tibber 2026')).toBeTruthy();
+    expect(screen.getByText('Netbeheerder')).toBeTruthy();
+    expect(screen.getByText(/Dynamisch · opslag — · belasting —/)).toBeTruthy();
+  });
+
+  it('offers a gas supplier dropdown for dynamic gas, listing only suppliers with gas (#95)', async () => {
+    const [tibber] = presetTable.suppliers;
+    const electricityOnly = { ...tibber!, markupPerM3: undefined, supplierGasPerMonth: undefined };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            ...presetTable,
+            suppliers: [
+              ...presetTable.suppliers,
+              { ...electricityOnly, id: 'stroom-2026', name: 'Alleen Stroom 2026' },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+    renderEditor({
+      ...emptyDraft('2026-01-01', true),
+      electricityType: 'dynamic',
+      gasType: 'dynamic',
+    });
+    await waitFor(() => expect(screen.getAllByText('Alleen Stroom 2026')).toHaveLength(1));
+    expect(screen.getAllByText('Tibber 2026')).toHaveLength(2);
+  });
+
+  it('hides the gas supplier dropdown for fixed gas (#95)', () => {
+    renderEditor({ ...toDraft(period), electricityType: 'dynamic' });
+    expect(screen.getAllByText('Tibber 2026')).toHaveLength(1);
+  });
+
+  it('saves the gas fee in the period (#95)', () => {
+    const onSave = renderEditor({ ...toDraft(period), supplierGasPerMonth: '4,5' });
+    fireEvent.click(screen.getByText('Opslaan'));
+    expect(onSave).toHaveBeenCalledWith({
+      ...period,
+      fixed: { ...period.fixed, supplierGasPerMonth: 4.5 },
+    });
+  });
+
+  it('opens the section of an invalid field on save (#93)', async () => {
+    renderEditor({ ...emptyDraft('2026-01-01', true), electricityType: 'dynamic' });
+    fireEvent.click(screen.getByText('Opslaan'));
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  });
+
   it('shows gas fields only for households with gas', () => {
     render(
-      <PeriodEditor
-        initial={emptyDraft('2026-01-01', false)}
-        hasExport={false}
-        hasGas={false}
-        takenDates={[]}
-        onCancel={() => {}}
-        onSave={() => {}}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <PeriodEditor
+          initial={emptyDraft('2026-01-01', false)}
+          hasExport={false}
+          hasGas={false}
+          takenDates={[]}
+          onCancel={() => {}}
+          onSave={() => {}}
+        />
+      </QueryClientProvider>,
     );
     expect(screen.queryByText('Gas')).toBeNull();
     expect(screen.queryByText('Teruglevering')).toBeNull();

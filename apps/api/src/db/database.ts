@@ -78,6 +78,10 @@ const MIGRATIONS: string[] = [
   // reused after the current version is deleted.
   `ALTER TABLE tariff_sets ADD COLUMN last_version INTEGER;
    UPDATE tariff_sets SET last_version = version;`,
+  // Editable tariff presets (#94); seeded from the bundled table at start-up.
+  `CREATE TABLE preset_national  (year INTEGER PRIMARY KEY, json TEXT NOT NULL);
+   CREATE TABLE preset_suppliers (id   TEXT    PRIMARY KEY, json TEXT NOT NULL);
+   CREATE TABLE preset_grids     (id   TEXT    PRIMARY KEY, json TEXT NOT NULL);`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */
