@@ -31,6 +31,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePresets } from '../admin/usePresets';
+import { openSectionsFrom } from './accordion';
 import {
   applyGasSupplierPreset,
   applyGridPreset,
@@ -284,7 +285,10 @@ export default function PeriodEditor({
         <IonAccordionGroup
           multiple
           value={open}
-          onIonChange={(event) => setOpen([event.detail.value].flat().filter(Boolean))}
+          onIonChange={(event) => {
+            const next = openSectionsFrom(event);
+            if (next) setOpen(next);
+          }}
         >
           {section(
             'grid',
