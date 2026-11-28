@@ -53,6 +53,32 @@ It never overwrites `/etc/p1-meter-app/env`.
 
 The last three releases are kept in `/opt/p1-meter-app/releases/`.
 
+## Admin dashboard (tariff presets)
+
+The presets for grid operators, national tax values and suppliers live in the database and are
+edited in the app (design: [admin dashboard](design/2026-11-28-admin-dashboard.md)).
+
+- **Switched off by default.** Without `ADMIN_PASSWORD_HASH` in the env file every login fails.
+- **Set or change the password.** On a machine with the repository and Node, run in your own
+  terminal (the password is typed without echo and never written anywhere):
+
+  ```sh
+  scripts/set-admin-password.sh /path/to/env     # default: ./.env in the repository
+  ```
+
+  Or create only the line with `pnpm --filter @p1/api admin:hash` and paste it into
+  `/etc/p1-meter-app/env` on the LXC by hand. Then `sudo systemctl restart p1-meter-app`
+  (the env file is read only at start; this also ends all admin sessions).
+
+- **Log in.** Double-click the logo on the About page. An "Admin" item appears in the menu.
+  A session lasts 8 hours; five login attempts per 15 minutes per client are allowed.
+- **Data.** The bundled 2026 and 2027 presets are copied into the database once, at the first
+  start after this feature. Later changes to the bundled data do not overwrite the database:
+  edit the presets in the dashboard instead. A table that is emptied stays empty.
+- **Amounts** are stored excl. VAT and per day (grid), per month (supplier fees) or per year (tax
+  reduction); the forms can convert from incl. VAT and other periods while typing.
+- Saved tariff periods are plain periods: editing or deleting a preset does not change them.
+
 ## Database and backups
 
 Tariffs are stored in SQLite: `/var/lib/p1-meter-app/p1.db` (systemd `StateDirectory`, survives
