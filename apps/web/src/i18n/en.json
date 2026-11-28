@@ -15,6 +15,67 @@
     "gas": "Gas analysis",
     "about": "About"
   },
+  "admin": {
+    "menu": "Admin",
+    "title": "Admin",
+    "logout": "Log out",
+    "login": {
+      "title": "Log in",
+      "password": "Password",
+      "submit": "Log in",
+      "failed": "Login failed"
+    },
+    "segments": {
+      "grids": "Grid operators",
+      "national": "Taxes",
+      "suppliers": "Suppliers"
+    },
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete?",
+    "deleteText": "{{name}} will be deleted. Saved tariff periods do not change.",
+    "deleteError": "Deleting failed.",
+    "inUse": "Still in use by: {{ids}}",
+    "saveError": "Saving failed.",
+    "empty": "Nothing entered yet.",
+    "nationalNote": "VAT {{vat}}%",
+    "exclVat": "All amounts are excl. VAT.",
+    "required": "Required field.",
+    "invalidYear": "Enter a valid year.",
+    "addGrid": "Add grid operator",
+    "editGrid": "Edit grid operator",
+    "addNational": "Add taxes",
+    "editNational": "Edit taxes",
+    "addSupplier": "Add supplier",
+    "editSupplier": "Edit supplier",
+    "connections": "Connections",
+    "addConnection": "Add connection",
+    "gasBands": "Gas bands",
+    "addBand": "Add gas band",
+    "gasOptional": "Optional: without gas bands no gas tariffs are known.",
+    "removeRow": "Remove row",
+    "fields": {
+      "operator": "Grid operator",
+      "supplier": "Supplier",
+      "name": "Name",
+      "year": "Year",
+      "connection": "Connection",
+      "band": "Gas band",
+      "perDay": "Per day",
+      "electricityEnergyTax": "Energy tax electricity",
+      "gasEnergyTax": "Energy tax gas",
+      "vat": "VAT",
+      "taxReduction": "Tax reduction per year",
+      "markupPerKwh": "Markup per kWh",
+      "markupPerM3": "Markup per m³ (optional)",
+      "supplierPerMonth": "Fixed fee per month",
+      "exportFee": "Export fee per kWh",
+      "refund": "Refund markup on export",
+      "sourceUrl": "Source (https URL)",
+      "checkedOn": "Checked on"
+    }
+  },
   "welcome": {
     "intro": "See the energy use of your home, live and back in time.",
     "label": "EMON ID",
@@ -30,7 +91,8 @@
       "rate_limited": "Too many attempts. Try again in an hour.",
       "session_expired": "The data cannot be reached right now. Try again later.",
       "upstream_unavailable": "The data cannot be reached right now. Try again later.",
-      "conflict": "Someone else has changed this in the meantime. Reload and try again."
+      "conflict": "Someone else has changed this in the meantime. Reload and try again.",
+      "unauthorized": "You are not logged in."
     }
   },
   "live": {

@@ -19,6 +19,7 @@ import {
   SESSION_HEADER,
   VERSION_HEADER,
   SessionResponseSchema,
+  PresetTableSchema,
   type ApiErrorCode,
   type Capabilities,
   type GasSeries,
@@ -41,6 +42,7 @@ import {
   type GasSettingsResponse,
   type GasSettingsSaved,
   type GasSharedSettings,
+  type PresetTable,
 } from '@p1/shared';
 import { z } from 'zod';
 import { reportServerVersion } from '../pwa/serverVersion';
@@ -79,6 +81,44 @@ async function call<T>(
   if (error.success) return { ok: false, error: error.data.error };
   return { ok: false, error: res.status === 429 ? 'rate_limited' : 'upstream_unavailable' };
 }
+
+export type PresetKind = 'national' | 'suppliers' | 'grids';
+
+export interface FieldError {
+  path: string;
+  message: string;
+}
+
+/** Result of an admin write: field errors on 400, the preset ids still using it on 409. */
+export type AdminWriteResult =
+  { ok: true } | { ok: false; error: ApiErrorCode; fields?: FieldError[]; usedBy?: string[] };
+
+const AdminErrorSchema = z.object({
+  error: z.string(),
+  fields: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+  usedBy: z.array(z.string()).optional(),
+});
+
+async function adminWrite(path: string, init: RequestInit): Promise<AdminWriteResult> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...init, credentials: 'same-origin' });
+  } catch {
+    return { ok: false, error: 'upstream_unavailable' };
+  }
+  if (res.ok) return { ok: true };
+  const body = AdminErrorSchema.safeParse(await res.json().catch(() => undefined));
+  const { fields, usedBy } = body.success ? body.data : {};
+  const known = ErrorResponseSchema.safeParse(body.success ? { error: body.data.error } : {});
+  const error: ApiErrorCode = known.success
+    ? known.data.error
+    : res.status === 429
+      ? 'rate_limited'
+      : 'upstream_unavailable';
+  return { ok: false, error, fields, usedBy };
+}
+
+const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
  * Talks to the API. Holds the session in memory and, when the API has forgotten it
@@ -212,6 +252,45 @@ export class ApiClient {
       },
       GasSettingsSavedSchema,
     );
+  }
+
+  /** Presets for the period editor; public (#94). */
+  getPresets(): Promise<ApiResult<PresetTable>> {
+    return call('/presets', {}, PresetTableSchema);
+  }
+
+  /** Admin login; the session lives in an httpOnly cookie, never in the app (#94). */
+  async adminLogin(password: string): Promise<boolean> {
+    const result = await adminWrite('/admin/login', {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ password }),
+    });
+    return result.ok;
+  }
+
+  async adminSession(): Promise<boolean> {
+    const result = await adminWrite('/admin/session', {});
+    return result.ok;
+  }
+
+  async adminLogout(): Promise<void> {
+    await adminWrite('/admin/logout', { method: 'POST' });
+  }
+
+  /** Creates or replaces one preset; `id` is the year for national values. */
+  savePreset(kind: PresetKind, id: string | number, preset: unknown): Promise<AdminWriteResult> {
+    return adminWrite(`/admin/presets/${kind}/${encodeURIComponent(String(id))}`, {
+      method: 'PUT',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(preset),
+    });
+  }
+
+  deletePreset(kind: PresetKind, id: string | number): Promise<AdminWriteResult> {
+    return adminWrite(`/admin/presets/${kind}/${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+    });
   }
 
   getRecent(): Promise<ApiResult<RecentSeries>> {

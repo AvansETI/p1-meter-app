@@ -15,6 +15,67 @@
     "gas": "Gasanalyse",
     "about": "Over"
   },
+  "admin": {
+    "menu": "Admin",
+    "title": "Beheer",
+    "logout": "Uitloggen",
+    "login": {
+      "title": "Inloggen",
+      "password": "Wachtwoord",
+      "submit": "Inloggen",
+      "failed": "Inloggen mislukt"
+    },
+    "segments": {
+      "grids": "Netbeheerders",
+      "national": "Belasting",
+      "suppliers": "Leveranciers"
+    },
+    "add": "Toevoegen",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "deleteTitle": "Verwijderen?",
+    "deleteText": "{{name}} wordt verwijderd. Opgeslagen tariefperiodes veranderen niet.",
+    "deleteError": "Verwijderen is niet gelukt.",
+    "inUse": "Nog in gebruik door: {{ids}}",
+    "saveError": "Opslaan is niet gelukt.",
+    "empty": "Nog niets ingevuld.",
+    "nationalNote": "BTW {{vat}}%",
+    "exclVat": "Alle bedragen zijn exclusief BTW.",
+    "required": "Verplicht veld.",
+    "invalidYear": "Vul een geldig jaar in.",
+    "addGrid": "Netbeheerder toevoegen",
+    "editGrid": "Netbeheerder bewerken",
+    "addNational": "Belasting toevoegen",
+    "editNational": "Belasting bewerken",
+    "addSupplier": "Leverancier toevoegen",
+    "editSupplier": "Leverancier bewerken",
+    "connections": "Aansluitingen",
+    "addConnection": "Aansluiting toevoegen",
+    "gasBands": "Gasklassen",
+    "addBand": "Gasklasse toevoegen",
+    "gasOptional": "Optioneel: zonder gasklassen zijn er geen gastarieven bekend.",
+    "removeRow": "Rij verwijderen",
+    "fields": {
+      "operator": "Netbeheerder",
+      "supplier": "Leverancier",
+      "name": "Naam",
+      "year": "Jaar",
+      "connection": "Aansluiting",
+      "band": "Gasklasse",
+      "perDay": "Per dag",
+      "electricityEnergyTax": "Energiebelasting stroom",
+      "gasEnergyTax": "Energiebelasting gas",
+      "vat": "BTW",
+      "taxReduction": "Belastingvermindering per jaar",
+      "markupPerKwh": "Opslag per kWh",
+      "markupPerM3": "Opslag per m³ (optioneel)",
+      "supplierPerMonth": "Vaste kosten per maand",
+      "exportFee": "Terugleverkosten per kWh",
+      "refund": "Opslag terug bij teruglevering",
+      "sourceUrl": "Bron (https-adres)",
+      "checkedOn": "Gecontroleerd op"
+    }
+  },
   "welcome": {
     "intro": "Bekijk het energieverbruik van je huis, live en terug in de tijd.",
     "label": "EMON ID",
@@ -30,7 +91,8 @@
       "rate_limited": "Te veel pogingen. Probeer het over een uur opnieuw.",
       "session_expired": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
       "upstream_unavailable": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
-      "conflict": "Iemand anders heeft dit intussen gewijzigd. Laad opnieuw en probeer het nog eens."
+      "conflict": "Iemand anders heeft dit intussen gewijzigd. Laad opnieuw en probeer het nog eens.",
+      "unauthorized": "Je bent niet ingelogd."
     }
   },
   "live": {

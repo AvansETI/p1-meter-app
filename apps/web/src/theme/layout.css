@@ -171,6 +171,12 @@ ion-menu.app-side-menu ion-item.selected {
   text-align: left;
   cursor: pointer;
 }
+/* The side menu has the admin item from 992 px (#94). */
+@media (min-width: 992px) {
+  .about__admin {
+    display: none;
+  }
+}
 /* "Nederlands" is the longest label; Material's padding and letter spacing cut it off. */
 .language-segment ion-segment-button,
 .gas-method ion-segment-button {
