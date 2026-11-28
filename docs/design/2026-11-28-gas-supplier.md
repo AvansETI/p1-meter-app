@@ -1,7 +1,7 @@
 # Separate gas supplier
 
 - Issue: #95
-- Status: **draft** (awaiting approval)
+- Status: **approved** (2026-11-28)
 - Date: 2026-11-28
 - Builds on: [tariff presets](2026-11-27-tariff-presets.md) (#93), [admin dashboard](2026-11-28-admin-dashboard.md) (#94)
 
