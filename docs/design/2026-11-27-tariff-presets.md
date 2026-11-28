@@ -145,6 +145,22 @@ Netbeheerder (preset)     [ Liander 2026 ▾ ]
   unit-testable. Empty values show "—".
 - Preset dropdowns stay outside the accordion, above it.
 
+### 5a. Revision (28 Nov): three menus
+
+Reworked after trying the first version. The editor has three collapsible menus:
+
+1. **Netbeheerder**: operator ("Anders" or a preset), then connection and, only with gas, gas
+   use (SJV); below them the grid costs for electricity and, only with gas, for gas separately
+   (`gridGasPerDay`/`gridGasPerMonth`, optional; empty = the grid amount covers both), with the
+   day/month unit. Available for every contract type.
+2. **Stroom**: type (single, double, dynamic). For dynamic the first item is "Kies leverancier":
+   "Anders" (type every amount) or a supplier preset. Choosing a supplier shows a dialog asking
+   to check delivery and feed-in rates against the contract. Then import, export and the fixed
+   supplier costs, tax reduction and the excl. VAT switch.
+3. **Gas**: only for households with gas.
+
+Summaries and the open-on-invalid behaviour work per menu as before.
+
 ## 6. Files
 
 | File                                    | Change                                                   |

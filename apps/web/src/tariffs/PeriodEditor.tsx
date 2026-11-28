@@ -1,5 +1,6 @@
 import {
   IonAccordion,
+  IonAlert,
   IonAccordionGroup,
   IonButton,
   IonButtons,
@@ -69,7 +70,9 @@ export default function PeriodEditor({
     gasType: hasGas ? (initial.gasType === 'none' ? 'fixed' : initial.gasType) : 'none',
   }));
   const [invalid, setInvalid] = useState<Set<DraftField>>(new Set());
-  const [open, setOpen] = useState<string[]>(['electricity']);
+  const [open, setOpen] = useState<string[]>(['grid']);
+  const [supplierId, setSupplierId] = useState('other');
+  const [checkNotice, setCheckNotice] = useState(false);
   const [grid, setGrid] = useState<{ id?: string; connection?: string; sjv?: GasSjv }>({});
   const [references, setReferences] = useState<{ supplier?: Reference; grid?: Reference }>({});
 
@@ -122,11 +125,14 @@ export default function PeriodEditor({
   const chosenGrid = grids.find((g) => g.id === grid.id);
 
   const chooseSupplier = (id: string) => {
+    if (id === supplierId) return;
+    setSupplierId(id);
     const preset = suppliers.find((p: SupplierPreset) => p.id === id);
     const national = preset && nationalValues(preset.year);
-    if (!preset || !national) return;
+    if (!preset || !national) return; // "Other": amounts are typed by hand
     setDraft((current) => applySupplierPreset(current, preset, national, { hasGas }));
     setReferences((current) => ({ ...current, supplier: preset.reference }));
+    setCheckNotice(true);
   };
 
   const applyGrid = (preset: GridPreset, next: { connection?: string; sjv?: GasSjv }) => {
@@ -137,25 +143,34 @@ export default function PeriodEditor({
     setReferences((current) => ({ ...current, grid: preset.reference }));
   };
 
-  const referenceDate = [references.supplier, references.grid]
-    .filter((r): r is Reference => r !== undefined)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const chooseGrid = (id: string) => {
+    const preset = grids.find((g) => g.id === id);
+    if (!preset) {
+      setGrid({});
+      return;
+    }
+    const keep = preset.electricity.some((e) => e.connection === grid.connection);
+    applyGrid(preset, { connection: keep ? grid.connection : undefined, sjv: grid.sjv });
+  };
+
+  const source = (reference?: Reference) =>
+    reference && (
+      <IonItem lines="none">
+        <IonLabel className="ion-text-wrap">
+          <IonNote className="tariffs__help">
+            {t('tariffs.presets.source', { date: reference.date })}{' '}
+            <a href={reference.url} target="_blank" rel="noreferrer noopener">
+              {new URL(reference.url).hostname}
+            </a>
+          </IonNote>
+        </IonLabel>
+      </IonItem>
+    );
 
   const sectionOf = (field: DraftField): SectionId => {
-    if (
-      ['feePerKwh', 'compensationPerKwh', 'refundMarkupOnExport', 'dynamicMarkupPerKwh'].includes(
-        field,
-      )
-    )
-      return 'export';
+    if (['grid', 'gridGas', 'gridUnit'].includes(field)) return 'grid';
     if (['gasType', 'perM3', 'markupPerM3', 'energyTaxPerM3', 'gasVatPercent'].includes(field))
       return 'gas';
-    if (
-      ['supplierPerMonth', 'grid', 'gridUnit', 'fixedExclVat', 'taxReductionPerYear'].includes(
-        field,
-      )
-    )
-      return 'fixed';
     return 'electricity';
   };
 
@@ -240,119 +255,105 @@ export default function PeriodEditor({
           </IonItem>
         </IonList>
 
-        {dynamic && (
-          <IonList inset>
-            <IonListHeader>{t('tariffs.presets.title')}</IonListHeader>
-            <IonItem>
-              <IonSelect
-                label={t('tariffs.presets.supplier')}
-                labelPlacement="stacked"
-                placeholder="—"
-                interface="popover"
-                onIonChange={(event) => chooseSupplier(String(event.detail.value))}
-              >
-                {suppliers.map((p) => (
-                  <IonSelectOption key={p.id} value={p.id}>
-                    {p.name}
-                  </IonSelectOption>
-                ))}
-              </IonSelect>
-            </IonItem>
-            <IonItem>
-              <IonSelect
-                label={t('tariffs.presets.grid')}
-                labelPlacement="stacked"
-                placeholder="—"
-                interface="popover"
-                onIonChange={(event) => {
-                  const preset = grids.find((g) => g.id === String(event.detail.value));
-                  if (preset) {
-                    applyGrid(preset, {
-                      connection: preset.electricity.find((e) => e.connection === grid.connection)
-                        ? grid.connection
-                        : undefined,
-                      sjv: grid.sjv,
-                    });
-                  }
-                }}
-              >
-                {grids.map((g) => (
-                  <IonSelectOption key={g.id} value={g.id}>
-                    {g.operator} {g.year}
-                  </IonSelectOption>
-                ))}
-              </IonSelect>
-            </IonItem>
-            {chosenGrid && (
-              <IonItem>
-                <IonSelect
-                  label={t('tariffs.presets.connection')}
-                  labelPlacement="stacked"
-                  placeholder="—"
-                  interface="popover"
-                  value={grid.connection}
-                  onIonChange={(event) =>
-                    applyGrid(chosenGrid, { connection: String(event.detail.value), sjv: grid.sjv })
-                  }
-                >
-                  {chosenGrid.electricity.map((e) => (
-                    <IonSelectOption key={e.connection} value={e.connection}>
-                      {e.connection}
-                    </IonSelectOption>
-                  ))}
-                </IonSelect>
-              </IonItem>
-            )}
-            {chosenGrid && hasGas && chosenGrid.gas && (
-              <IonItem>
-                <IonSelect
-                  label={t('tariffs.presets.sjv')}
-                  labelPlacement="stacked"
-                  placeholder="—"
-                  interface="popover"
-                  value={grid.sjv}
-                  onIonChange={(event) =>
-                    applyGrid(chosenGrid, {
-                      connection: grid.connection,
-                      sjv: String(event.detail.value) as GasSjv,
-                    })
-                  }
-                >
-                  {GAS_SJV_BANDS.map((band) => (
-                    <IonSelectOption key={band} value={band}>
-                      {t(`tariffs.presets.sjvBands.${band}`)}
-                    </IonSelectOption>
-                  ))}
-                </IonSelect>
-              </IonItem>
-            )}
-            <IonItem lines="none">
-              <IonLabel className="ion-text-wrap">
-                <IonNote className="tariffs__help">
-                  {referenceDate.length > 0 && (
-                    <>
-                      {t('tariffs.presets.source', { date: referenceDate[0]!.date })}{' '}
-                      {[references.supplier, references.grid]
-                        .filter((r): r is Reference => r !== undefined)
-                        .map((r, i) => (
-                          <a key={r.url} href={r.url} target="_blank" rel="noreferrer noopener">
-                            {i + 1}
-                          </a>
-                        ))}{' '}
-                    </>
-                  )}
-                  {t('tariffs.presets.check')}
-                </IonNote>
-              </IonLabel>
-            </IonItem>
-          </IonList>
-        )}
-
         <IonAccordionGroup
           multiple
           value={open}
           onIonChange={(event) => setOpen([event.detail.value].flat().filter(Boolean))}
         >
+          {section(
+            'grid',
+            t('tariffs.presets.grid'),
+            <IonList>
+              <IonItem>
+                <IonSelect
+                  label={t('tariffs.presets.grid')}
+                  labelPlacement="stacked"
+                  interface="popover"
+                  value={grid.id ?? 'other'}
+                  onIonChange={(event) => chooseGrid(String(event.detail.value))}
+                >
+                  <IonSelectOption value="other">{t('tariffs.presets.other')}</IonSelectOption>
+                  {grids.map((g) => (
+                    <IonSelectOption key={g.id} value={g.id}>
+                      {g.operator} {g.year}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
+              </IonItem>
+              {chosenGrid && (
+                <IonItem>
+                  <IonSelect
+                    label={t('tariffs.presets.connection')}
+                    labelPlacement="stacked"
+                    placeholder="—"
+                    interface="popover"
+                    value={grid.connection}
+                    onIonChange={(event) =>
+                      applyGrid(chosenGrid, {
+                        connection: String(event.detail.value),
+                        sjv: grid.sjv,
+                      })
+                    }
+                  >
+                    {chosenGrid.electricity.map((e) => (
+                      <IonSelectOption key={e.connection} value={e.connection}>
+                        {e.connection}
+                      </IonSelectOption>
+                    ))}
+                  </IonSelect>
+                </IonItem>
+              )}
+              {chosenGrid && hasGas && chosenGrid.gas && (
+                <IonItem>
+                  <IonSelect
+                    label={t('tariffs.presets.sjv')}
+                    labelPlacement="stacked"
+                    placeholder="—"
+                    interface="popover"
+                    value={grid.sjv}
+                    onIonChange={(event) =>
+                      applyGrid(chosenGrid, {
+                        connection: grid.connection,
+                        sjv: String(event.detail.value) as GasSjv,
+                      })
+                    }
+                  >
+                    {GAS_SJV_BANDS.map((band) => (
+                      <IonSelectOption key={band} value={band}>
+                        {t(`tariffs.presets.sjvBands.${band}`)}
+                      </IonSelectOption>
+                    ))}
+                  </IonSelect>
+                </IonItem>
+              )}
+              {chosenGrid && source(references.grid)}
+              <IonItem lines="none">
+                <IonSegment
+                  value={draft.gridUnit}
+                  aria-label={t('tariffs.gridUnit')}
+                  onIonChange={(event) => set('gridUnit', String(event.detail.value))}
+                >
+                  {(['day', 'month'] as const).map((unit) => (
+                    <IonSegmentButton key={unit} value={unit}>
+                      <IonLabel>{t(`tariffs.gridUnits.${unit}`)}</IonLabel>
+                    </IonSegmentButton>
+                  ))}
+                </IonSegment>
+              </IonItem>
+              {amount(
+                'grid',
+                draft.gridUnit === 'day' ? '€/dag' : '€/mnd',
+                t(hasGas ? 'tariffs.gridHelpGas' : 'tariffs.gridHelp'),
+                hasGas ? t('tariffs.fields.gridElectricity') : undefined,
+              )}
+              {hasGas &&
+                amount(
+                  'gridGas',
+                  draft.gridUnit === 'day' ? '€/dag' : '€/mnd',
+                  t('tariffs.gridGasHelp'),
+                )}
+            </IonList>,
+          )}
           {section(
             'electricity',
             t('tariffs.electricity'),
@@ -369,6 +370,27 @@ export default function PeriodEditor({
                   ))}
                 </IonSegment>
               </IonItem>
+              {dynamic && (
+                <>
+                  <IonItem>
+                    <IonSelect
+                      label={t('tariffs.presets.chooseSupplier')}
+                      labelPlacement="stacked"
+                      interface="popover"
+                      value={supplierId}
+                      onIonChange={(event) => chooseSupplier(String(event.detail.value))}
+                    >
+                      <IonSelectOption value="other">{t('tariffs.presets.other')}</IonSelectOption>
+                      {suppliers.map((p) => (
+                        <IonSelectOption key={p.id} value={p.id}>
+                          {p.name}
+                        </IonSelectOption>
+                      ))}
+                    </IonSelect>
+                  </IonItem>
+                  {supplierId !== 'other' && source(references.supplier)}
+                </>
+              )}
               {draft.electricityType === 'single' &&
                 amount('perKwh', '€/kWh', t('tariffs.inclHelp'))}
               {draft.electricityType === 'double' && [
@@ -380,56 +402,62 @@ export default function PeriodEditor({
                 amount('energyTaxPerKwh', '€/kWh', t('tariffs.energyTaxHelp')),
                 amount('vatPercent', '%'),
               ]}
-            </IonList>,
-          )}
-          {hasExport &&
-            section(
-              'export',
-              t('tariffs.export'),
-              <IonList>
-                {dynamic ? (
-                  <>
-                    <IonItem>
-                      <IonLabel className="ion-text-wrap">
-                        <span className="tariffs__row-label">{t('tariffs.exportPrice')}</span>
-                        <IonNote className="tariffs__help">{t('tariffs.exportPriceHelp')}</IonNote>
-                      </IonLabel>
-                    </IonItem>
-                    {amount(
-                      'feePerKwh',
-                      '€/kWh',
-                      t('tariffs.dynamicFeeHelp'),
-                      t('tariffs.fields.dynamicFeePerKwh'),
-                    )}
-                    {toggle('refundMarkupOnExport', t('tariffs.refundMarkupHelp'))}
-                    {draft.dynamicMarkupPerKwh !== '' && (
+              {hasExport && (
+                <>
+                  <IonListHeader className="tariffs__subheader">
+                    {t('tariffs.export')}
+                  </IonListHeader>
+                  {dynamic ? (
+                    <>
                       <IonItem>
                         <IonLabel className="ion-text-wrap">
-                          <span className="tariffs__row-label">
-                            {t('tariffs.legacyMarkup', { amount: draft.dynamicMarkupPerKwh })}
-                          </span>
+                          <span className="tariffs__row-label">{t('tariffs.exportPrice')}</span>
                           <IonNote className="tariffs__help">
-                            {t('tariffs.legacyMarkupHelp')}
+                            {t('tariffs.exportPriceHelp')}
                           </IonNote>
                         </IonLabel>
-                        <IonButton
-                          slot="end"
-                          fill="clear"
-                          onClick={() => set('dynamicMarkupPerKwh', '')}
-                        >
-                          {t('tariffs.legacyMarkupRemove')}
-                        </IonButton>
                       </IonItem>
-                    )}
-                  </>
-                ) : (
-                  [
-                    amount('compensationPerKwh', '€/kWh', t('tariffs.compensationHelp')),
-                    amount('feePerKwh', '€/kWh', t('tariffs.feeHelp')),
-                  ]
-                )}
-              </IonList>,
-            )}
+                      {amount(
+                        'feePerKwh',
+                        '€/kWh',
+                        t('tariffs.dynamicFeeHelp'),
+                        t('tariffs.fields.dynamicFeePerKwh'),
+                      )}
+                      {toggle('refundMarkupOnExport', t('tariffs.refundMarkupHelp'))}
+                      {draft.dynamicMarkupPerKwh !== '' && (
+                        <IonItem>
+                          <IonLabel className="ion-text-wrap">
+                            <span className="tariffs__row-label">
+                              {t('tariffs.legacyMarkup', { amount: draft.dynamicMarkupPerKwh })}
+                            </span>
+                            <IonNote className="tariffs__help">
+                              {t('tariffs.legacyMarkupHelp')}
+                            </IonNote>
+                          </IonLabel>
+                          <IonButton
+                            slot="end"
+                            fill="clear"
+                            onClick={() => set('dynamicMarkupPerKwh', '')}
+                          >
+                            {t('tariffs.legacyMarkupRemove')}
+                          </IonButton>
+                        </IonItem>
+                      )}
+                    </>
+                  ) : (
+                    [
+                      amount('compensationPerKwh', '€/kWh', t('tariffs.compensationHelp')),
+                      amount('feePerKwh', '€/kWh', t('tariffs.feeHelp')),
+                    ]
+                  )}
+                </>
+              )}
+              <IonListHeader className="tariffs__subheader">{t('tariffs.fixed')}</IonListHeader>
+              {toggle('fixedExclVat', t('tariffs.fixedExclVatHelp'))}
+              {amount('supplierPerMonth', '€/mnd', t('tariffs.supplierHelp'))}
+              {amount('taxReductionPerYear', '€/jaar', t('tariffs.taxReductionHelp'))}
+            </IonList>,
+          )}
           {hasGas &&
             section(
               'gas',
@@ -455,42 +483,14 @@ export default function PeriodEditor({
                 ]}
               </IonList>,
             )}
-          {section(
-            'fixed',
-            t('tariffs.fixed'),
-            <IonList>
-              {toggle('fixedExclVat', t('tariffs.fixedExclVatHelp'))}
-              {amount('supplierPerMonth', '€/mnd', t('tariffs.supplierHelp'))}
-              <IonItem lines="none">
-                <IonSegment
-                  value={draft.gridUnit}
-                  aria-label={t('tariffs.gridUnit')}
-                  onIonChange={(event) => set('gridUnit', String(event.detail.value))}
-                >
-                  {(['day', 'month'] as const).map((unit) => (
-                    <IonSegmentButton key={unit} value={unit}>
-                      <IonLabel>{t(`tariffs.gridUnits.${unit}`)}</IonLabel>
-                    </IonSegmentButton>
-                  ))}
-                </IonSegment>
-              </IonItem>
-              {amount(
-                'grid',
-                draft.gridUnit === 'day' ? '€/dag' : '€/mnd',
-                t(hasGas ? 'tariffs.gridHelpGas' : 'tariffs.gridHelp'),
-                hasGas ? t('tariffs.fields.gridElectricity') : undefined,
-              )}
-              {hasGas &&
-                draft.gasType !== 'none' &&
-                amount(
-                  'gridGas',
-                  draft.gridUnit === 'day' ? '€/dag' : '€/mnd',
-                  t('tariffs.gridGasHelp'),
-                )}
-              {amount('taxReductionPerYear', '€/jaar', t('tariffs.taxReductionHelp'))}
-            </IonList>,
-          )}
         </IonAccordionGroup>
+        <IonAlert
+          isOpen={checkNotice}
+          header={t('tariffs.presets.checkTitle')}
+          message={t('tariffs.presets.checkBody')}
+          buttons={[t('tariffs.presets.ok')]}
+          onDidDismiss={() => setCheckNotice(false)}
+        />
         <IonNote className="tariffs__note">{t('tariffs.statementHint')}</IonNote>
       </IonContent>
     </>

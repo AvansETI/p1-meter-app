@@ -310,7 +310,7 @@ export function applyGridPreset(
   };
 }
 
-export type SectionId = 'electricity' | 'export' | 'gas' | 'fixed';
+export type SectionId = 'grid' | 'electricity' | 'gas';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -326,6 +326,15 @@ export function sectionSummary(draft: PeriodDraft, section: SectionId, t: Transl
   const join = (parts: string[]) => parts.join(' · ');
 
   switch (section) {
+    case 'grid': {
+      const unit = draft.gridUnit === 'day' ? '/dag' : '/mnd';
+      return join([
+        t('tariffs.summary.gridElectricity', { value: euro(draft.grid, unit) }),
+        ...(draft.gridGas.trim() === ''
+          ? []
+          : [t('tariffs.summary.gridGas', { value: euro(draft.gridGas, unit) })]),
+      ]);
+    }
     case 'electricity':
       if (draft.electricityType === 'single')
         return join([t('tariffs.types.single'), euro(draft.perKwh, '/kWh')]);
@@ -339,16 +348,6 @@ export function sectionSummary(draft: PeriodDraft, section: SectionId, t: Transl
         t('tariffs.summary.markup', { value: cents(draft.markupPerKwh) }),
         t('tariffs.summary.tax', { value: cents(draft.energyTaxPerKwh) }),
       ]);
-    case 'export':
-      if (draft.electricityType === 'dynamic')
-        return join([
-          t('tariffs.summary.fee', { value: cents(draft.feePerKwh) }),
-          ...(draft.refundMarkupOnExport ? [t('tariffs.summary.refund')] : []),
-        ]);
-      return join([
-        t('tariffs.summary.compensation', { value: cents(draft.compensationPerKwh) }),
-        t('tariffs.summary.fee', { value: cents(draft.feePerKwh) }),
-      ]);
     case 'gas':
       if (draft.gasType === 'dynamic')
         return join([
@@ -357,15 +356,5 @@ export function sectionSummary(draft: PeriodDraft, section: SectionId, t: Transl
           t('tariffs.summary.tax', { value: cents(draft.energyTaxPerM3) }),
         ]);
       return join([t('tariffs.gasTypes.fixed'), euro(draft.perM3, '/m³')]);
-    case 'fixed':
-      return join([
-        euro(draft.supplierPerMonth, '/mnd'),
-        t('tariffs.summary.grid', {
-          value: euro(draft.grid, draft.gridUnit === 'day' ? '/dag' : '/mnd'),
-        }),
-        draft.taxReductionPerYear.trim() === ''
-          ? dash
-          : `−€ ${val(draft.taxReductionPerYear)}/${t('tariffs.summary.year')}`,
-      ]);
   }
 }
