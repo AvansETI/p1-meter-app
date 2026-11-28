@@ -92,6 +92,9 @@
       "supplierPerDay": "Fixed fee per day",
       "supplierPerMonth": "Fixed fee per month",
       "supplierPerYear": "Fixed fee per year",
+      "supplierGasPerDay": "Gas fixed fee per day",
+      "supplierGasPerMonth": "Gas fixed fee per month",
+      "supplierGasPerYear": "Gas fixed fee per year",
       "exportFee": "Export fee per kWh",
       "refund": "Refund markup on export",
       "sourceUrl": "Source (https URL)",
@@ -339,6 +342,7 @@
       "gasVatPercent": "VAT",
       "fixedExclVat": "Amounts excl. VAT (as on your invoice)",
       "supplierPerMonth": "Vaste leveringskosten per maand",
+      "supplierGasPerMonth": "Gas fixed fee per month",
       "grid": "Netbeheerkosten (systeembeheerkosten)",
       "taxReductionPerYear": "Vermindering energiebelasting per jaar",
       "name": "Name (optional)",
@@ -389,6 +393,7 @@
         ">4000": "over 4000 m³"
       },
       "other": "Other",
+      "chooseGasSupplier": "Gas supplier",
       "chooseSupplier": "Choose supplier",
       "checkTitle": "Check the rates",
       "checkBody": "Check the delivery and feed-in rates against your contract or latest invoice. They can differ from the preset.",
@@ -403,7 +408,8 @@
       "grid": "grid {{value}}",
       "year": "year",
       "gridElectricity": "electricity {{value}}",
-      "gridGas": "gas {{value}}"
+      "gridGas": "gas {{value}}",
+      "gasFee": "fee {{value}}"
     },
     "gridHelpGas": "Electricity only if you fill in the gas grid costs below; leave gas empty and this covers electricity and gas together.",
     "gridGasHelp": "Fixed and capacity charge for gas, separate from electricity. Empty: already included in the amount above."

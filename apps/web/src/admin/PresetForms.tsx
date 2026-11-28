@@ -604,6 +604,7 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
   const [markup, setMarkup] = useState(show(initial?.markupPerKwh));
   const [markupGas, setMarkupGas] = useState(show(initial?.markupPerM3));
   const [monthly, setMonthly] = useState(show(initial?.supplierPerMonth));
+  const [monthlyGas, setMonthlyGas] = useState(show(initial?.supplierGasPerMonth));
   const [exportFee, setExportFee] = useState(show(initial?.exportFeePerKwh));
   const [refund, setRefund] = useState(initial?.refundMarkupOnExport ?? false);
   const [url, setUrl] = useState(initial?.reference.url ?? '');
@@ -613,6 +614,7 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
     setMarkup(convert(markup, 'money'));
     setMarkupGas(convert(markupGas, 'money'));
     setMonthly(convert(monthly, 'rate'));
+    setMonthlyGas(convert(monthlyGas, 'rate'));
     setExportFee(convert(exportFee, 'money'));
   });
   const money = { vat: true };
@@ -620,6 +622,11 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
   const build = () => {
     const c = createConverter(t, entry);
     const markupPerM3 = c.amount('markupPerM3', markupGas, { ...money, optional: true });
+    const supplierGasPerMonth = c.amount('supplierGasPerMonth', monthlyGas, {
+      ...money,
+      native: 'month',
+      optional: true,
+    });
     const preset: SupplierPreset = {
       id: initial?.id ?? `${slug(supplier)}-${year}`,
       supplier: c.text('supplier', supplier),
@@ -631,6 +638,7 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
         ...money,
         native: 'month',
       }) as number,
+      ...(supplierGasPerMonth !== undefined && { supplierGasPerMonth }),
       exportFeePerKwh: c.amount('exportFeePerKwh', exportFee, money) as number,
       refundMarkupOnExport: refund,
       reference: c.reference(url, date),
@@ -679,6 +687,14 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
           value={monthly}
           error={errors.supplierPerMonth}
           onChange={setMonthly}
+        />
+        <Field
+          label={t(`admin.fields.supplierGasPer${PERIOD_SUFFIX[entry.period]}`)}
+          decimal
+          unit={t(`admin.units.${entry.period}`)}
+          value={monthlyGas}
+          error={errors.supplierGasPerMonth}
+          onChange={setMonthlyGas}
         />
         <Field
           label={t('admin.fields.exportFee')}
