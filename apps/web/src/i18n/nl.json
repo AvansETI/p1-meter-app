@@ -41,6 +41,22 @@
     "empty": "Nog niets ingevuld.",
     "nationalNote": "BTW {{vat}}%",
     "exclVat": "Alle bedragen zijn exclusief BTW.",
+    "inclVat": "Je vult bedragen inclusief BTW ({{vat}}%) in; ze worden exclusief BTW opgeslagen.",
+    "vatMode": {
+      "excl": "Excl. btw",
+      "incl": "Incl. btw"
+    },
+    "period": {
+      "label": "Invoeren als",
+      "day": "Per dag",
+      "month": "Per maand",
+      "year": "Per jaar"
+    },
+    "units": {
+      "day": "€/dag",
+      "month": "€/maand",
+      "year": "€/jaar"
+    },
     "required": "Verplicht veld.",
     "invalidYear": "Vul een geldig jaar in.",
     "addGrid": "Netbeheerder toevoegen",
@@ -63,13 +79,19 @@
       "connection": "Aansluiting",
       "band": "Gasklasse",
       "perDay": "Per dag",
+      "perMonth": "Per maand",
+      "perYear": "Per jaar",
       "electricityEnergyTax": "Energiebelasting stroom",
       "gasEnergyTax": "Energiebelasting gas",
       "vat": "BTW",
-      "taxReduction": "Belastingvermindering per jaar",
+      "taxReductionPerDay": "Belastingvermindering per dag",
+      "taxReductionPerMonth": "Belastingvermindering per maand",
+      "taxReductionPerYear": "Belastingvermindering per jaar",
       "markupPerKwh": "Opslag per kWh",
       "markupPerM3": "Opslag per m³ (optioneel)",
+      "supplierPerDay": "Vaste kosten per dag",
       "supplierPerMonth": "Vaste kosten per maand",
+      "supplierPerYear": "Vaste kosten per jaar",
       "exportFee": "Terugleverkosten per kWh",
       "refund": "Opslag terug bij teruglevering",
       "sourceUrl": "Bron (https-adres)",

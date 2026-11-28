@@ -10,6 +10,8 @@ import {
   IonList,
   IonListHeader,
   IonNote,
+  IonSegment,
+  IonSegmentButton,
   IonSelect,
   IonSelectOption,
   IonTitle,
@@ -32,6 +34,16 @@ import { useTranslation } from 'react-i18next';
 import type { FieldError } from '../api/client';
 import { today } from '../history/dates';
 import { parseAmount } from '../tariffs/draft';
+import { usePresets } from './usePresets';
+import {
+  convertPeriod,
+  convertVat,
+  DEFAULT_VAT_PERCENT,
+  inclToExcl,
+  PERIOD_DAYS,
+  round6,
+  type Period,
+} from './units';
 
 /** Saves the preset; resolves to the errors to show, or nothing when it was saved. */
 export type SaveHandler<T> = (preset: T) => Promise<FieldError[] | undefined>;
@@ -55,12 +67,26 @@ const slug = (text: string) =>
     .replace(/^-|-$/g, '');
 
 /** Collects local validation errors while converting the typed strings. */
-function createConverter(t: TFunction) {
+function createConverter(t: TFunction, entry?: Entry) {
   const errors: Errors = {};
-  const amount = (path: string, value: string, optional = false) => {
+  /** `vat`: typed incl. VAT when the form says so; `native`: the period the preset stores. */
+  const amount = (
+    path: string,
+    value: string,
+    {
+      optional = false,
+      vat = false,
+      native,
+    }: { optional?: boolean; vat?: boolean; native?: Period } = {},
+  ) => {
     if (optional && value.trim() === '') return undefined;
-    const parsed = parseAmount(value);
+    let parsed = parseAmount(value);
     if (Number.isNaN(parsed)) errors[path] = t('tariffs.invalidAmount');
+    else if (entry && (vat || native)) {
+      if (vat && entry.vatIncl) parsed = inclToExcl(parsed, entry.rate);
+      if (native) parsed = (parsed / PERIOD_DAYS[entry.period]) * PERIOD_DAYS[native];
+      parsed = round6(parsed);
+    }
     return parsed;
   };
   const text = (path: string, value: string) => {
@@ -79,6 +105,67 @@ function createConverter(t: TFunction) {
   };
   return { errors, amount, text, year, reference };
 }
+
+type FieldKind = 'money' | 'rate' | 'reduction';
+
+/** The VAT and period switches of a form; `rate` is the VAT percentage used to convert. */
+interface Entry {
+  vatIncl: boolean;
+  period: Period;
+  rate: number;
+  setVatIncl: (incl: boolean) => void;
+  setPeriod: (period: Period) => void;
+}
+
+const PERIODS: Period[] = ['day', 'month', 'year'];
+const PERIOD_SUFFIX: Record<Period, 'Day' | 'Month' | 'Year'> = {
+  day: 'Day',
+  month: 'Month',
+  year: 'Year',
+};
+
+/**
+ * Keeps the shown values equivalent when a switch changes: `apply` hands every affected
+ * field to `convert` ('money': per kWh/m³, 'rate': money over time, 'reduction': over time only).
+ */
+function useEntry(
+  rate: number,
+  defaultPeriod: Period,
+  apply: (convert: (value: string, kind: FieldKind) => string) => void,
+): Entry {
+  const [vatIncl, setVatIncl] = useState(false);
+  const [period, setPeriod] = useState(defaultPeriod);
+  return {
+    vatIncl,
+    period,
+    rate,
+    setVatIncl: (incl) => {
+      if (incl === vatIncl) return;
+      setVatIncl(incl);
+      apply((value, kind) =>
+        kind === 'reduction' ? value : convertVat(value, rate, incl ? 'incl' : 'excl'),
+      );
+    },
+    setPeriod: (next) => {
+      if (next === period) return;
+      setPeriod(next);
+      apply((value, kind) =>
+        kind === 'money' ? value : convertPeriod(value, PERIOD_DAYS[period], PERIOD_DAYS[next]),
+      );
+    },
+  };
+}
+
+/** The VAT rate of the form's year, or the default while that year has no national values. */
+function useYearVat(year: string) {
+  const { nationalValues } = usePresets();
+  return nationalValues(Number(year))?.vatPercent ?? DEFAULT_VAT_PERCENT;
+}
+
+const asRate = (vat: string) => {
+  const parsed = parseAmount(vat);
+  return Number.isFinite(parsed) && parsed > -100 ? parsed : DEFAULT_VAT_PERCENT;
+};
 
 function Field({
   label,
@@ -157,6 +244,7 @@ function FormShell({
   title,
   errors,
   busy,
+  entry,
   onCancel,
   onSubmit,
   children,
@@ -164,6 +252,7 @@ function FormShell({
   title: string;
   errors: Errors;
   busy: boolean;
+  entry: Entry;
   onCancel: () => void;
   onSubmit: () => void;
   children: ReactNode;
@@ -185,7 +274,40 @@ function FormShell({
         </IonToolbar>
       </IonHeader>
       <IonContent>
-        <p className="tariffs__intro">{t('admin.exclVat')}</p>
+        <p className="tariffs__intro">
+          {entry.vatIncl
+            ? t('admin.inclVat', { vat: String(entry.rate).replace('.', ',') })
+            : t('admin.exclVat')}
+        </p>
+        <div style={{ margin: '12px 16px 0' }}>
+          <IonSegment
+            value={entry.vatIncl ? 'incl' : 'excl'}
+            onIonChange={(event) => entry.setVatIncl(event.detail.value === 'incl')}
+          >
+            <IonSegmentButton value="excl">
+              <IonLabel>{t('admin.vatMode.excl')}</IonLabel>
+            </IonSegmentButton>
+            <IonSegmentButton value="incl">
+              <IonLabel>{t('admin.vatMode.incl')}</IonLabel>
+            </IonSegmentButton>
+          </IonSegment>
+        </div>
+        <IonList inset>
+          <IonItem>
+            <IonSelect
+              label={t('admin.period.label')}
+              value={entry.period}
+              interface="popover"
+              onIonChange={(event) => entry.setPeriod(event.detail.value as Period)}
+            >
+              {PERIODS.map((period) => (
+                <IonSelectOption key={period} value={period}>
+                  {t(`admin.units.${period}`)}
+                </IonSelectOption>
+              ))}
+            </IonSelect>
+          </IonItem>
+        </IonList>
         {errors[''] && (
           <p className="live__error" role="alert">
             {errors['']}
@@ -232,20 +354,28 @@ export function GridForm({ initial, onCancel, onSave }: FormProps<GridPreset>) {
     (initial?.gas ?? []).map((g) => ({ sjv: g.sjv, perDay: show(g.perDay) })),
   );
 
+  const entry = useEntry(useYearVat(year), 'day', (convert) => {
+    setElectricity(electricity.map((row) => ({ ...row, perDay: convert(row.perDay, 'rate') })));
+    setGas(gas.map((row) => ({ ...row, perDay: convert(row.perDay, 'rate') })));
+  });
+  const perPeriod = t(`admin.fields.per${PERIOD_SUFFIX[entry.period]}`);
+  const unit = t(`admin.units.${entry.period}`);
+  const rate = { vat: true, native: 'day' as const };
+
   const build = () => {
-    const c = createConverter(t);
+    const c = createConverter(t, entry);
     const preset: GridPreset = {
       id: initial?.id ?? `${slug(operator)}-${year}`,
       operator: c.text('operator', operator),
       year: c.year('year', year),
       electricity: electricity.map((row, i) => ({
         connection: c.text(`electricity.${i}.connection`, row.connection),
-        perDay: c.amount(`electricity.${i}.perDay`, row.perDay) as number,
+        perDay: c.amount(`electricity.${i}.perDay`, row.perDay, rate) as number,
       })),
       ...(gas.length > 0 && {
         gas: gas.map((row, i) => ({
           sjv: row.sjv,
-          perDay: c.amount(`gas.${i}.perDay`, row.perDay) as number,
+          perDay: c.amount(`gas.${i}.perDay`, row.perDay, rate) as number,
         })),
       }),
       reference: c.reference(url, date),
@@ -261,6 +391,7 @@ export function GridForm({ initial, onCancel, onSave }: FormProps<GridPreset>) {
       title={initial ? t('admin.editGrid') : t('admin.addGrid')}
       errors={errors}
       busy={busy}
+      entry={entry}
       onCancel={onCancel}
       onSubmit={() => void submit(build)}
     >
@@ -286,9 +417,9 @@ export function GridForm({ initial, onCancel, onSave }: FormProps<GridPreset>) {
               onChange={(connection) => setElectricity(update(electricity, i, { connection }))}
             />
             <Field
-              label={t('admin.fields.perDay')}
+              label={perPeriod}
               decimal
-              unit="€/dag"
+              unit={unit}
               value={row.perDay}
               error={errors[`electricity.${i}.perDay`]}
               onChange={(perDay) => setElectricity(update(electricity, i, { perDay }))}
@@ -331,9 +462,9 @@ export function GridForm({ initial, onCancel, onSave }: FormProps<GridPreset>) {
               </IonSelect>
             </IonItem>
             <Field
-              label={t('admin.fields.perDay')}
+              label={perPeriod}
               decimal
-              unit="€/dag"
+              unit={unit}
               value={row.perDay}
               error={errors[`gas.${i}.perDay`]}
               onChange={(perDay) => setGas(update(gas, i, { perDay }))}
@@ -384,14 +515,25 @@ export function NationalForm({ initial, onCancel, onSave }: FormProps<NationalVa
   const [url, setUrl] = useState(initial?.reference.url ?? '');
   const [date, setDate] = useState(initial?.reference.date ?? formatPlainDate(today()));
 
+  const entry = useEntry(asRate(vat), 'year', (convert) => {
+    setElectricity(convert(electricity, 'money'));
+    setGas(convert(gas, 'money'));
+    setReduction(convert(reduction, 'reduction'));
+  });
+  const money = { vat: true };
+
   const build = () => {
-    const c = createConverter(t);
+    const c = createConverter(t, entry);
     const preset: NationalValues = {
       year: c.year('year', year),
-      electricityEnergyTaxPerKwh: c.amount('electricityEnergyTaxPerKwh', electricity) as number,
-      gasEnergyTaxPerM3: c.amount('gasEnergyTaxPerM3', gas) as number,
+      electricityEnergyTaxPerKwh: c.amount(
+        'electricityEnergyTaxPerKwh',
+        electricity,
+        money,
+      ) as number,
+      gasEnergyTaxPerM3: c.amount('gasEnergyTaxPerM3', gas, money) as number,
       vatPercent: c.amount('vatPercent', vat) as number,
-      taxReductionPerYear: c.amount('taxReductionPerYear', reduction) as number,
+      taxReductionPerYear: c.amount('taxReductionPerYear', reduction, { native: 'year' }) as number,
       reference: c.reference(url, date),
     };
     return { preset, errors: c.errors };
@@ -402,6 +544,7 @@ export function NationalForm({ initial, onCancel, onSave }: FormProps<NationalVa
       title={initial ? t('admin.editNational') : t('admin.addNational')}
       errors={errors}
       busy={busy}
+      entry={entry}
       onCancel={onCancel}
       onSubmit={() => void submit(build)}
     >
@@ -439,9 +582,9 @@ export function NationalForm({ initial, onCancel, onSave }: FormProps<NationalVa
           onChange={setVat}
         />
         <Field
-          label={t('admin.fields.taxReduction')}
+          label={t(`admin.fields.taxReductionPer${PERIOD_SUFFIX[entry.period]}`)}
           decimal
-          unit="€/jaar"
+          unit={t(`admin.units.${entry.period}`)}
           value={reduction}
           error={errors.taxReductionPerYear}
           onChange={setReduction}
@@ -466,18 +609,29 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
   const [url, setUrl] = useState(initial?.reference.url ?? '');
   const [date, setDate] = useState(initial?.reference.date ?? formatPlainDate(today()));
 
+  const entry = useEntry(useYearVat(year), 'month', (convert) => {
+    setMarkup(convert(markup, 'money'));
+    setMarkupGas(convert(markupGas, 'money'));
+    setMonthly(convert(monthly, 'rate'));
+    setExportFee(convert(exportFee, 'money'));
+  });
+  const money = { vat: true };
+
   const build = () => {
-    const c = createConverter(t);
-    const markupPerM3 = c.amount('markupPerM3', markupGas, true);
+    const c = createConverter(t, entry);
+    const markupPerM3 = c.amount('markupPerM3', markupGas, { ...money, optional: true });
     const preset: SupplierPreset = {
       id: initial?.id ?? `${slug(supplier)}-${year}`,
       supplier: c.text('supplier', supplier),
       year: c.year('year', year),
       name: c.text('name', name),
-      markupPerKwh: c.amount('markupPerKwh', markup) as number,
+      markupPerKwh: c.amount('markupPerKwh', markup, money) as number,
       ...(markupPerM3 !== undefined && { markupPerM3 }),
-      supplierPerMonth: c.amount('supplierPerMonth', monthly) as number,
-      exportFeePerKwh: c.amount('exportFeePerKwh', exportFee) as number,
+      supplierPerMonth: c.amount('supplierPerMonth', monthly, {
+        ...money,
+        native: 'month',
+      }) as number,
+      exportFeePerKwh: c.amount('exportFeePerKwh', exportFee, money) as number,
       refundMarkupOnExport: refund,
       reference: c.reference(url, date),
     };
@@ -489,6 +643,7 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
       title={initial ? t('admin.editSupplier') : t('admin.addSupplier')}
       errors={errors}
       busy={busy}
+      entry={entry}
       onCancel={onCancel}
       onSubmit={() => void submit(build)}
     >
@@ -518,9 +673,9 @@ export function SupplierForm({ initial, onCancel, onSave }: FormProps<SupplierPr
           onChange={setMarkupGas}
         />
         <Field
-          label={t('admin.fields.supplierPerMonth')}
+          label={t(`admin.fields.supplierPer${PERIOD_SUFFIX[entry.period]}`)}
           decimal
-          unit="€/maand"
+          unit={t(`admin.units.${entry.period}`)}
           value={monthly}
           error={errors.supplierPerMonth}
           onChange={setMonthly}

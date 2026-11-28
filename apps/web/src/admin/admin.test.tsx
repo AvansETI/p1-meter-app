@@ -1,4 +1,11 @@
-import { createPresets, presetTable, type NationalValues, type PresetTable } from '@p1/shared';
+import {
+  createPresets,
+  presetTable,
+  type GridPreset,
+  type NationalValues,
+  type PresetTable,
+  type SupplierPreset,
+} from '@p1/shared';
 import { IonApp } from '@ionic/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
@@ -10,6 +17,7 @@ import SideMenu from '../components/SideMenu';
 import '../i18n';
 import AdminPage from './AdminPage';
 import { AdminProvider } from './AdminProvider';
+import { GridForm, SupplierForm, type SaveHandler } from './PresetForms';
 import { usePresets } from './usePresets';
 
 // jsdom does not hand props such as `label` to Ionic's inputs and Ionic's overlays outlive the
@@ -65,7 +73,28 @@ vi.mock('@ionic/react', async (importOriginal) => {
     const select = useContext(Select);
     return <button onClick={() => select(String(props.value))}>{props.children}</button>;
   };
-  return { ...actual, IonInput, IonModal, IonAlert, IonSegment, IonSegmentButton };
+  const IonSelect = (props: ComponentProps<typeof actual.IonSelect>) => (
+    <select
+      aria-label={props.label}
+      value={String(props.value)}
+      onChange={(event) => props.onIonChange?.({ detail: { value: event.target.value } } as never)}
+    >
+      {props.children}
+    </select>
+  );
+  const IonSelectOption = (props: ComponentProps<typeof actual.IonSelectOption>) => (
+    <option value={String(props.value)}>{props.children}</option>
+  );
+  return {
+    ...actual,
+    IonInput,
+    IonModal,
+    IonAlert,
+    IonSegment,
+    IonSegmentButton,
+    IonSelect,
+    IonSelectOption,
+  };
 });
 
 const national2028: NationalValues = {
@@ -256,6 +285,44 @@ describe('admin dashboard', () => {
     fireEvent.click(await screen.findByText('Verwijderen', { selector: 'button' }));
     await waitFor(() => expect(state.table.national.some((n) => n.year === 2028)).toBe(false));
     await waitFor(() => expect(screen.queryByText('2028')).toBeNull());
+  });
+});
+
+describe('entry switches', () => {
+  it('saves an incl. VAT supplier markup as an excl. VAT value', async () => {
+    fakeApi();
+    const onSave = vi.fn<SaveHandler<SupplierPreset>>().mockResolvedValue(undefined);
+    renderApp(<SupplierForm onCancel={() => {}} onSave={onSave} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Incl. btw' }));
+    type('Leverancier', 'Test');
+    type('Jaar', '2028');
+    type('Naam', 'Vast');
+    type('Opslag per kWh', '1,21');
+    type('Vaste kosten per maand', '12,1');
+    type('Terugleverkosten per kWh', '0');
+    type('Bron (https-adres)', 'https://example.com');
+    fireEvent.click(screen.getByText('Opslaan'));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0]![0]).toMatchObject({
+      markupPerKwh: 1,
+      supplierPerMonth: 10,
+      exportFeePerKwh: 0,
+    });
+  });
+
+  it('converts a grid amount to per year and still saves it per day', async () => {
+    fakeApi();
+    const onSave = vi.fn<SaveHandler<GridPreset>>().mockResolvedValue(undefined);
+    renderApp(<GridForm onCancel={() => {}} onSave={onSave} />);
+    type('Netbeheerder', 'Test');
+    type('Aansluiting', '3x25A');
+    type('Per dag', '1,08');
+    type('Bron (https-adres)', 'https://example.com');
+    fireEvent.change(await screen.findByLabelText('Invoeren als'), { target: { value: 'year' } });
+    expect(screen.getByLabelText<HTMLInputElement>('Per jaar').value).toBe('394,2');
+    fireEvent.click(screen.getByText('Opslaan'));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0]![0].electricity).toEqual([{ connection: '3x25A', perDay: 1.08 }]);
   });
 });
 
