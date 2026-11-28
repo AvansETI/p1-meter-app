@@ -45,3 +45,17 @@ describe('createPresets', () => {
     expect(custom.presetYears()).toEqual([presetTable.grids[0]!.year]);
   });
 });
+
+describe('supplier gas fee', () => {
+  it('needs a gas markup', async () => {
+    const { SupplierPresetSchema, presetTable } = await import('./index');
+    const base = presetTable.suppliers.find((s) => s.markupPerM3 !== undefined)!;
+    expect(SupplierPresetSchema.safeParse(base).success).toBe(true);
+    const noGas: Partial<typeof base> = { ...base };
+    delete noGas.markupPerM3;
+    expect(SupplierPresetSchema.safeParse(noGas).success).toBe(false);
+    expect(
+      SupplierPresetSchema.safeParse({ ...noGas, supplierGasPerMonth: undefined }).success,
+    ).toBe(true);
+  });
+});

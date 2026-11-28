@@ -7,6 +7,7 @@ import {
 } from '@p1/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  applyGasSupplierPreset,
   applyGridPreset,
   applySupplierPreset,
   emptyDraft,
@@ -165,8 +166,8 @@ describe('presets', () => {
   const liander = gridPresets(2026).find((g) => g.operator === 'Liander')!;
   const base = { ...emptyDraft('2026-06-01', true), electricityType: 'dynamic' as const };
 
-  it('fills the supplier fields and dynamic gas', () => {
-    const d = applySupplierPreset(base, tibber, national, { hasGas: true });
+  it('fills the supplier fields and leaves gas untouched', () => {
+    const d = applySupplierPreset(base, tibber, national);
     expect(d).toMatchObject({
       name: 'Tibber 2026',
       markupPerKwh: '0,0149',
@@ -175,19 +176,49 @@ describe('presets', () => {
       refundMarkupOnExport: true,
       supplierPerMonth: '5,78',
       taxReductionPerYear: '519,8',
-      gasType: 'dynamic',
-      markupPerM3: '0,073',
-      energyTaxPerM3: '0,6007',
       fixedExclVat: true,
+    });
+    expect(d).toMatchObject({
+      gasType: base.gasType,
+      markupPerM3: '',
+      energyTaxPerM3: '',
+      supplierGasPerMonth: '',
     });
   });
 
-  it('skips gas without a gas contract', () => {
-    const d = applySupplierPreset({ ...base, gasType: 'none' }, tibber, national, {
-      hasGas: false,
+  it('fills only the gas fields from a gas supplier preset', () => {
+    const typed = { ...base, name: 'Mijn periode', supplierPerMonth: '6,05', grid: '12,1' };
+    const d = applyGasSupplierPreset(typed, tibber, national);
+    expect(d).toMatchObject({
+      gasType: 'dynamic',
+      markupPerM3: '0,073',
+      energyTaxPerM3: '0,6007',
+      supplierGasPerMonth: '4,95',
+      fixedExclVat: true,
+      name: 'Mijn periode',
+      markupPerKwh: '',
+      supplierPerMonth: '5',
+      grid: '10',
     });
-    expect(d.gasType).toBe('none');
-    expect(d.markupPerM3).toBe('');
+  });
+
+  it('converts a typed gas fee when the preset switches the fixed costs to excl. VAT', () => {
+    const noFee = { ...tibber, supplierGasPerMonth: undefined };
+    const incl = { ...base, supplierGasPerMonth: '3', fixedExclVat: false, vatPercent: '21' };
+    expect(applyGasSupplierPreset(incl, noFee, national).supplierGasPerMonth).toBe('2,48');
+    const excl = { ...incl, fixedExclVat: true };
+    expect(applyGasSupplierPreset(excl, noFee, national).supplierGasPerMonth).toBe('3');
+  });
+
+  it('round-trips the gas fee and drops it without gas', () => {
+    const withFee: TariffPeriod = {
+      ...period,
+      fixed: { ...period.fixed, supplierGasPerMonth: 4.5 },
+    };
+    expect(toDraft(withFee).supplierGasPerMonth).toBe('4,5');
+    expect(fromDraft(toDraft(withFee))).toEqual({ ok: true, period: withFee });
+    const none = fromDraft({ ...toDraft(withFee), gasType: 'none' });
+    expect(none.ok && none.period.fixed.supplierGasPerMonth).toBeUndefined();
   });
 
   it('adds the gas part of the grid only with an SJV band', () => {
@@ -215,7 +246,11 @@ describe('presets', () => {
 
   it('produces a valid period for every shipped preset', () => {
     for (const s of presetTable.suppliers) {
-      const d = applySupplierPreset(base, s, nationalValues(s.year)!, { hasGas: true });
+      const d = applyGasSupplierPreset(
+        applySupplierPreset(base, s, nationalValues(s.year)!),
+        s,
+        nationalValues(s.year)!,
+      );
       for (const g of presetTable.grids.filter((x) => x.year === s.year)) {
         for (const e of g.electricity) {
           const withGrid = applyGridPreset(d, g, {

@@ -310,6 +310,41 @@ describe('entry switches', () => {
     });
   });
 
+  it('saves the optional gas fee of a supplier (#95)', async () => {
+    fakeApi();
+    const onSave = vi.fn<SaveHandler<SupplierPreset>>().mockResolvedValue(undefined);
+    renderApp(<SupplierForm onCancel={() => {}} onSave={onSave} />);
+    await screen.findByText('Vaste kosten gas per maand');
+    type('Leverancier', 'Test');
+    type('Jaar', '2028');
+    type('Naam', 'Vast');
+    type('Opslag per kWh', '0,01');
+    type('Opslag per m³ (optioneel)', '0,05');
+    type('Vaste kosten per maand', '5');
+    type('Vaste kosten gas per maand', '4,5');
+    type('Terugleverkosten per kWh', '0');
+    type('Bron (https-adres)', 'https://example.com');
+    fireEvent.click(screen.getByText('Opslaan'));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0]![0]).toMatchObject({ markupPerM3: 0.05, supplierGasPerMonth: 4.5 });
+  });
+
+  it('omits an empty gas fee from the supplier preset (#95)', async () => {
+    fakeApi();
+    const onSave = vi.fn<SaveHandler<SupplierPreset>>().mockResolvedValue(undefined);
+    renderApp(<SupplierForm onCancel={() => {}} onSave={onSave} />);
+    type('Leverancier', 'Test');
+    type('Jaar', '2028');
+    type('Naam', 'Vast');
+    type('Opslag per kWh', '0,01');
+    type('Vaste kosten per maand', '5');
+    type('Terugleverkosten per kWh', '0');
+    type('Bron (https-adres)', 'https://example.com');
+    fireEvent.click(screen.getByText('Opslaan'));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty('supplierGasPerMonth');
+  });
+
   it('converts a grid amount to per year and still saves it per day', async () => {
     fakeApi();
     const onSave = vi.fn<SaveHandler<GridPreset>>().mockResolvedValue(undefined);

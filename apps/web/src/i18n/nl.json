@@ -92,6 +92,9 @@
       "supplierPerDay": "Vaste kosten per dag",
       "supplierPerMonth": "Vaste kosten per maand",
       "supplierPerYear": "Vaste kosten per jaar",
+      "supplierGasPerDay": "Vaste kosten gas per dag",
+      "supplierGasPerMonth": "Vaste kosten gas per maand",
+      "supplierGasPerYear": "Vaste kosten gas per jaar",
       "exportFee": "Terugleverkosten per kWh",
       "refund": "Opslag terug bij teruglevering",
       "sourceUrl": "Bron (https-adres)",
@@ -339,6 +342,7 @@
       "gasVatPercent": "Btw",
       "fixedExclVat": "Bedragen excl. btw (zoals op je factuur)",
       "supplierPerMonth": "Vaste leveringskosten per maand",
+      "supplierGasPerMonth": "Vaste kosten gas per maand",
       "grid": "Netbeheerkosten (systeembeheerkosten)",
       "taxReductionPerYear": "Vermindering energiebelasting per jaar",
       "name": "Naam (optioneel)",
@@ -389,6 +393,7 @@
         ">4000": "meer dan 4000 m³"
       },
       "other": "Anders",
+      "chooseGasSupplier": "Gasleverancier",
       "chooseSupplier": "Kies leverancier",
       "checkTitle": "Controleer de tarieven",
       "checkBody": "Controleer de tarieven voor levering en teruglevering in je contract of op je laatste factuur. Ze kunnen afwijken van de preset.",
@@ -403,7 +408,8 @@
       "grid": "netbeheer {{value}}",
       "year": "jaar",
       "gridElectricity": "stroom {{value}}",
-      "gridGas": "gas {{value}}"
+      "gridGas": "gas {{value}}",
+      "gasFee": "vast {{value}}"
     },
     "gridHelpGas": "Alleen stroom als je hieronder de netbeheerkosten voor gas invult; laat je gas leeg, dan gelden deze kosten voor stroom en gas samen.",
     "gridGasHelp": "Vastrecht en capaciteitstarief voor gas, apart van stroom. Leeg: zit al in het bedrag hierboven."

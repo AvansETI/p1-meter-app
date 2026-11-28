@@ -25,6 +25,8 @@ export const suppliers2026: SupplierPreset[] = [
     markupPerKwh: 0.0149,
     markupPerM3: 0.073,
     supplierPerMonth: 5.78,
+    // 5.99 incl. VAT on tibber.com
+    supplierGasPerMonth: 4.95,
     exportFeePerKwh: 0.0149,
     refundMarkupOnExport: true,
     reference: { date: '2026-11-27', url: 'https://tibber.com/nl/energiecontract' },

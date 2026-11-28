@@ -31,7 +31,9 @@ import {
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePresets } from '../admin/usePresets';
+import { openSectionsFrom } from './accordion';
 import {
+  applyGasSupplierPreset,
   applyGridPreset,
   applySupplierPreset,
   fromDraft,
@@ -71,9 +73,14 @@ export default function PeriodEditor({
   const [invalid, setInvalid] = useState<Set<DraftField>>(new Set());
   const [open, setOpen] = useState<string[]>(['grid']);
   const [supplierId, setSupplierId] = useState('other');
+  const [gasSupplierId, setGasSupplierId] = useState('other');
   const [checkNotice, setCheckNotice] = useState(false);
   const [grid, setGrid] = useState<{ id?: string; connection?: string; sjv?: GasSjv }>({});
-  const [references, setReferences] = useState<{ supplier?: Reference; grid?: Reference }>({});
+  const [references, setReferences] = useState<{
+    supplier?: Reference;
+    gasSupplier?: Reference;
+    grid?: Reference;
+  }>({});
 
   const set = (field: DraftField, value: string | boolean) =>
     setDraft((current) => ({ ...current, [field]: value }));
@@ -120,6 +127,7 @@ export default function PeriodEditor({
     ...items.filter((i) => i.year !== year),
   ];
   const suppliers = byYear(supplierPresets());
+  const gasSuppliers = suppliers.filter((p) => p.markupPerM3 !== undefined);
   const grids = byYear(gridPresets());
   const chosenGrid = grids.find((g) => g.id === grid.id);
 
@@ -129,8 +137,19 @@ export default function PeriodEditor({
     const preset = suppliers.find((p: SupplierPreset) => p.id === id);
     const national = preset && nationalValues(preset.year);
     if (!preset || !national) return; // "Other": amounts are typed by hand
-    setDraft((current) => applySupplierPreset(current, preset, national, { hasGas }));
+    setDraft((current) => applySupplierPreset(current, preset, national));
     setReferences((current) => ({ ...current, supplier: preset.reference }));
+    setCheckNotice(true);
+  };
+
+  const chooseGasSupplier = (id: string) => {
+    if (id === gasSupplierId) return;
+    setGasSupplierId(id);
+    const preset = gasSuppliers.find((p: SupplierPreset) => p.id === id);
+    const national = preset && nationalValues(preset.year);
+    if (!preset || !national) return; // "Other": amounts are typed by hand
+    setDraft((current) => applyGasSupplierPreset(current, preset, national));
+    setReferences((current) => ({ ...current, gasSupplier: preset.reference }));
     setCheckNotice(true);
   };
 
@@ -168,7 +187,16 @@ export default function PeriodEditor({
 
   const sectionOf = (field: DraftField): SectionId => {
     if (['grid', 'gridGas', 'gridUnit'].includes(field)) return 'grid';
-    if (['gasType', 'perM3', 'markupPerM3', 'energyTaxPerM3', 'gasVatPercent'].includes(field))
+    if (
+      [
+        'gasType',
+        'perM3',
+        'markupPerM3',
+        'energyTaxPerM3',
+        'gasVatPercent',
+        'supplierGasPerMonth',
+      ].includes(field)
+    )
       return 'gas';
     return 'electricity';
   };
@@ -257,7 +285,10 @@ export default function PeriodEditor({
         <IonAccordionGroup
           multiple
           value={open}
-          onIonChange={(event) => setOpen([event.detail.value].flat().filter(Boolean))}
+          onIonChange={(event) => {
+            const next = openSectionsFrom(event);
+            if (next) setOpen(next);
+          }}
         >
           {section(
             'grid',
@@ -475,11 +506,35 @@ export default function PeriodEditor({
                   </IonSegment>
                 </IonItem>
                 {draft.gasType === 'fixed' && amount('perM3', '€/m³', t('tariffs.inclHelp'))}
+                {draft.gasType === 'dynamic' && (
+                  <>
+                    <IonItem>
+                      <IonSelect
+                        label={t('tariffs.presets.chooseGasSupplier')}
+                        labelPlacement="stacked"
+                        interface="popover"
+                        value={gasSupplierId}
+                        onIonChange={(event) => chooseGasSupplier(String(event.detail.value))}
+                      >
+                        <IonSelectOption value="other">
+                          {t('tariffs.presets.other')}
+                        </IonSelectOption>
+                        {gasSuppliers.map((p) => (
+                          <IonSelectOption key={p.id} value={p.id}>
+                            {p.name}
+                          </IonSelectOption>
+                        ))}
+                      </IonSelect>
+                    </IonItem>
+                    {gasSupplierId !== 'other' && source(references.gasSupplier)}
+                  </>
+                )}
                 {draft.gasType === 'dynamic' && [
                   amount('markupPerM3', '€/m³', t('tariffs.markupHelp')),
                   amount('energyTaxPerM3', '€/m³', t('tariffs.energyTaxHelp')),
                   amount('gasVatPercent', '%'),
                 ]}
+                {amount('supplierGasPerMonth', '€/mnd')}
               </IonList>,
             )}
         </IonAccordionGroup>
