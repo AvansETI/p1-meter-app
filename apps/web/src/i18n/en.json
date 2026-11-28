@@ -41,6 +41,22 @@
     "empty": "Nothing entered yet.",
     "nationalNote": "VAT {{vat}}%",
     "exclVat": "All amounts are excl. VAT.",
+    "inclVat": "You enter amounts incl. VAT ({{vat}}%); they are saved excl. VAT.",
+    "vatMode": {
+      "excl": "Excl. VAT",
+      "incl": "Incl. VAT"
+    },
+    "period": {
+      "label": "Enter as",
+      "day": "Per day",
+      "month": "Per month",
+      "year": "Per year"
+    },
+    "units": {
+      "day": "€/day",
+      "month": "€/month",
+      "year": "€/year"
+    },
     "required": "Required field.",
     "invalidYear": "Enter a valid year.",
     "addGrid": "Add grid operator",
@@ -63,13 +79,19 @@
       "connection": "Connection",
       "band": "Gas band",
       "perDay": "Per day",
+      "perMonth": "Per month",
+      "perYear": "Per year",
       "electricityEnergyTax": "Energy tax electricity",
       "gasEnergyTax": "Energy tax gas",
       "vat": "VAT",
-      "taxReduction": "Tax reduction per year",
+      "taxReductionPerDay": "Tax reduction per day",
+      "taxReductionPerMonth": "Tax reduction per month",
+      "taxReductionPerYear": "Tax reduction per year",
       "markupPerKwh": "Markup per kWh",
       "markupPerM3": "Markup per m³ (optional)",
+      "supplierPerDay": "Fixed fee per day",
       "supplierPerMonth": "Fixed fee per month",
+      "supplierPerYear": "Fixed fee per year",
       "exportFee": "Export fee per kWh",
       "refund": "Refund markup on export",
       "sourceUrl": "Source (https URL)",
