@@ -33,7 +33,7 @@ export const SupplierPresetSchema = z
     supplierPerMonth: z.number().min(0).max(50),
     /** The supplier's gas fee per month; only together with `markupPerM3` (#95). */
     supplierGasPerMonth: z.number().min(0).max(50).optional(),
-    exportFeePerKwh: z.number().min(0).max(0.5),
+    exportFeePerKwh: z.number().min(-0.5).max(0.5),
     refundMarkupOnExport: z.boolean(),
     reference: ReferenceSchema,
   })

@@ -95,7 +95,7 @@
       "supplierGasPerDay": "Vaste kosten gas per dag",
       "supplierGasPerMonth": "Vaste kosten gas per maand",
       "supplierGasPerYear": "Vaste kosten gas per jaar",
-      "exportFee": "Terugleverkosten per kWh",
+      "exportFee": "Terugleverkosten per kWh (negatief = extra vergoeding)",
       "refund": "Opslag terug bij teruglevering",
       "sourceUrl": "Bron (https-adres)",
       "checkedOn": "Gecontroleerd op"
@@ -355,7 +355,7 @@
     "markupHelp": "Inkoopvergoeding van je leverancier bovenop de marktprijs; mag negatief zijn.",
     "energyTaxHelp": "Zie de tarieven van de Belastingdienst of je contract.",
     "compensationHelp": "Wat je krijgt per kWh die je meer teruglevert dan je afneemt (t/m 2026) of per teruggeleverde kWh (vanaf 2027).",
-    "feeHelp": "Wat je leverancier per teruggeleverde kWh inhoudt; heet ook “verkoopvergoeding”.",
+    "feeHelp": "Wat je leverancier per teruggeleverde kWh inhoudt; heet ook “verkoopvergoeding”. Negatief (bijv. −0,01) is een extra vergoeding, zoals een zonnebonus.",
     "dynamicFeeHelp": "Wat je leverancier per teruggeleverde kWh inhoudt, ook wel terugleverkosten. De app rekent de btw erbij.",
     "refundMarkupHelp": "Staat op je factuur als negatieve “inkoopvergoeding” bij teruglevering. Geldt alleen t/m 2026 (salderen).",
     "legacyMarkup": "Oude instelling: opslag op de terugleverprijs € {{amount}}/kWh",

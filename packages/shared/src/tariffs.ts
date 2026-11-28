@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 /** Amounts in euros. "Incl." = including energy tax and VAT, as on a Dutch annual statement. */
 const euro = z.number().finite().min(0).max(1000);
+/** Can be negative: an export "fee" below zero is an extra payment, such as a solar bonus. */
+const signedEuro = z.number().finite().min(-1000).max(1000);
 const markup = z.number().finite().min(-10).max(10);
 const vat = z.number().finite().min(0).max(100);
 const planDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -24,8 +26,8 @@ export const ExportTariffSchema = z.object({
    * export from 2027). Not used for dynamic contracts: export earns the day-ahead price.
    */
   compensationPerKwh: euro,
-  /** Selling fee per exported kWh. Single/double: incl. VAT; dynamic: excl. VAT (#88). */
-  feePerKwh: euro,
+  /** Selling fee per exported kWh; negative = extra payment (solar bonus). Single/double: incl. VAT; dynamic: excl. VAT (#88). */
+  feePerKwh: signedEuro,
   /** Dynamic: exported kWh earn the import markup back while net metering applies (#88). */
   refundMarkupOnExport: z.boolean().optional(),
   /** Legacy (before #88): export earns the day-ahead price plus this. No longer editable. */
