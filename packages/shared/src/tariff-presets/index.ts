@@ -17,19 +17,23 @@ export const presetTable: PresetTable = PresetTableSchema.parse({
   grids: [...grids2026, ...gridsCoteq2026, ...grids2027],
 });
 
-/** Years that have at least one preset, ascending. */
-export const presetYears = (): number[] =>
-  [...new Set([...presetTable.suppliers, ...presetTable.grids].map((p) => p.year))].sort();
+/** Lookup functions over any preset table (the bundled one, or one served by the API). */
+export function createPresets(table: PresetTable) {
+  const supplierPresets = (year?: number): SupplierPreset[] =>
+    table.suppliers
+      .filter((p) => year === undefined || p.year === year)
+      .sort((a, b) => a.supplier.localeCompare(b.supplier));
+  const gridPresets = (year?: number): GridPreset[] =>
+    table.grids
+      .filter((p) => year === undefined || p.year === year)
+      .sort((a, b) => a.operator.localeCompare(b.operator));
+  const nationalValues = (year: number): NationalValues | undefined =>
+    table.national.find((n) => n.year === year);
+  /** Years that have at least one preset, ascending. */
+  const presetYears = (): number[] =>
+    [...new Set([...table.suppliers, ...table.grids].map((p) => p.year))].sort();
+  return { presetYears, supplierPresets, gridPresets, nationalValues };
+}
 
-export const supplierPresets = (year?: number): SupplierPreset[] =>
-  presetTable.suppliers
-    .filter((p) => year === undefined || p.year === year)
-    .sort((a, b) => a.supplier.localeCompare(b.supplier));
-
-export const gridPresets = (year?: number): GridPreset[] =>
-  presetTable.grids
-    .filter((p) => year === undefined || p.year === year)
-    .sort((a, b) => a.operator.localeCompare(b.operator));
-
-export const nationalValues = (year: number): NationalValues | undefined =>
-  presetTable.national.find((n) => n.year === year);
+export const { presetYears, supplierPresets, gridPresets, nationalValues } =
+  createPresets(presetTable);

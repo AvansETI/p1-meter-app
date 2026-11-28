@@ -60,6 +60,10 @@ const schema = z
     OPEN_DATA_INFLUX_BUCKET: optional(z.string().optional()),
     OPEN_DATA_INFLUX_TOKEN: optional(z.string().optional()),
 
+    // Admin dashboard (#94): `scrypt$N$salt$hash` from `pnpm --filter @p1/api admin:hash`.
+    // Without it the admin dashboard is off.
+    ADMIN_PASSWORD_HASH: optional(z.string().optional()),
+
     SESSION_TTL_HOURS: positiveInt(24),
     RATE_LIMIT_PER_MINUTE: positiveInt(120),
     SESSION_LIMIT_PER_MINUTE: positiveInt(10),

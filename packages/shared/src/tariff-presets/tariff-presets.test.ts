@@ -34,3 +34,14 @@ it('lists the years with presets', () => {
   expect(presetYears()).toEqual([2026, 2027]);
   expect(gridPresets(2027).map((g) => g.operator)).toEqual(['Liander', 'Westland']);
 });
+
+describe('createPresets', () => {
+  it('works over a custom table', async () => {
+    const { createPresets, presetTable } = await import('./index');
+    const custom = createPresets({ national: [], suppliers: [], grids: [presetTable.grids[0]!] });
+    expect(custom.gridPresets()).toHaveLength(1);
+    expect(custom.supplierPresets()).toEqual([]);
+    expect(custom.nationalValues(2026)).toBeUndefined();
+    expect(custom.presetYears()).toEqual([presetTable.grids[0]!.year]);
+  });
+});
