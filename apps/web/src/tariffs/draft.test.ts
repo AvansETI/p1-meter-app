@@ -249,25 +249,16 @@ describe('sectionSummary', () => {
     );
   });
 
-  it('summarises export, gas and fixed costs', () => {
-    expect(
-      sectionSummary({ ...dyn, refundMarkupOnExport: true, feePerKwh: '0' }, 'export', t),
-    ).toBe('tariffs.summary.fee:0 ct · tariffs.summary.refund');
+  it('summarises gas and grid costs', () => {
     expect(sectionSummary({ ...dyn, gasType: 'fixed', perM3: '1,2' }, 'gas', t)).toBe(
       'tariffs.gasTypes.fixed · € 1,2/m³',
     );
-    expect(
-      sectionSummary(
-        {
-          ...dyn,
-          supplierPerMonth: '4,95',
-          grid: '1,08',
-          gridUnit: 'day',
-          taxReductionPerYear: '519,8',
-        },
-        'fixed',
-        t,
-      ),
-    ).toBe('€ 4,95/mnd · tariffs.summary.grid:€ 1,08/dag · −€ 519,8/tariffs.summary.year');
+    const grid = { ...dyn, grid: '1,08', gridGas: '0,6', gridUnit: 'day' as const };
+    expect(sectionSummary(grid, 'grid', t)).toBe(
+      'tariffs.summary.gridElectricity:€ 1,08/dag · tariffs.summary.gridGas:€ 0,6/dag',
+    );
+    expect(sectionSummary({ ...grid, gridGas: '' }, 'grid', t)).toBe(
+      'tariffs.summary.gridElectricity:€ 1,08/dag',
+    );
   });
 });
