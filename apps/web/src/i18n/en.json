@@ -95,7 +95,7 @@
       "supplierGasPerDay": "Gas fixed fee per day",
       "supplierGasPerMonth": "Gas fixed fee per month",
       "supplierGasPerYear": "Gas fixed fee per year",
-      "exportFee": "Export fee per kWh",
+      "exportFee": "Export fee per kWh (negative = extra payment)",
       "refund": "Refund markup on export",
       "sourceUrl": "Source (https URL)",
       "checkedOn": "Checked on"
@@ -355,7 +355,7 @@
     "markupHelp": "Your supplier's purchase fee on top of the market price; may be negative.",
     "energyTaxHelp": "Energy tax; see the Belastingdienst rates or your contract.",
     "compensationHelp": "What you receive per kWh you export more than you import (until 2026) or per exported kWh (from 2027).",
-    "feeHelp": "What your supplier charges per exported kWh; also called “verkoopvergoeding”.",
+    "feeHelp": "What your supplier charges per exported kWh; also called “verkoopvergoeding”. Negative (e.g. −0.01) is an extra payment, such as a solar bonus.",
     "dynamicFeeHelp": "Export fee your supplier charges per exported kWh, as named on your invoice. The app adds VAT.",
     "refundMarkupHelp": "Shown on your invoice as a negative “inkoopvergoeding” under export. Applies until 2026 only (net metering).",
     "legacyMarkup": "Old setting: markup on the export price € {{amount}}/kWh",

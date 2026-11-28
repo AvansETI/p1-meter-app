@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.11.1',
+    date: '2026-11-28',
+    en: 'Export fees can be negative, for an extra payment such as a solar bonus.',
+    nl: 'Terugleverkosten mogen negatief zijn, voor een extra vergoeding zoals een zonnebonus.',
+  },
+  {
     version: '2026.11.0',
     date: '2026-11-28',
     en: 'Tariff presets for dynamic suppliers and grid operators, a separate gas supplier, and an admin dashboard to manage the presets.',

@@ -299,7 +299,7 @@ describe('entry switches', () => {
     type('Naam', 'Vast');
     type('Opslag per kWh', '1,21');
     type('Vaste kosten per maand', '12,1');
-    type('Terugleverkosten per kWh', '0');
+    type('Terugleverkosten per kWh (negatief = extra vergoeding)', '0');
     type('Bron (https-adres)', 'https://example.com');
     fireEvent.click(screen.getByText('Opslaan'));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -322,7 +322,7 @@ describe('entry switches', () => {
     type('Opslag per m³ (optioneel)', '0,05');
     type('Vaste kosten per maand', '5');
     type('Vaste kosten gas per maand', '4,5');
-    type('Terugleverkosten per kWh', '0');
+    type('Terugleverkosten per kWh (negatief = extra vergoeding)', '0');
     type('Bron (https-adres)', 'https://example.com');
     fireEvent.click(screen.getByText('Opslaan'));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -338,7 +338,7 @@ describe('entry switches', () => {
     type('Naam', 'Vast');
     type('Opslag per kWh', '0,01');
     type('Vaste kosten per maand', '5');
-    type('Terugleverkosten per kWh', '0');
+    type('Terugleverkosten per kWh (negatief = extra vergoeding)', '0');
     type('Bron (https-adres)', 'https://example.com');
     fireEvent.click(screen.getByText('Opslaan'));
     await waitFor(() => expect(onSave).toHaveBeenCalled());

@@ -42,6 +42,11 @@ describe('parseAmount', () => {
 });
 
 describe('draft conversion', () => {
+  it('accepts a negative export fee typed with a decimal comma', () => {
+    const result = fromDraft({ ...toDraft(period), feePerKwh: '-0,01' });
+    expect(result.ok && result.period.export.feePerKwh).toBe(-0.01);
+  });
+
   it('round-trips a period through the form', () => {
     const result = fromDraft(toDraft(period));
     expect(result).toEqual({ ok: true, period });
