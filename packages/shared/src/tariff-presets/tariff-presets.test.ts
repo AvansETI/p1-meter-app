@@ -59,3 +59,12 @@ describe('supplier gas fee', () => {
     ).toBe(true);
   });
 });
+
+describe('negative export fee', () => {
+  it('is allowed in a supplier preset (extra payment such as a solar bonus)', async () => {
+    const { SupplierPresetSchema, presetTable } = await import('./index');
+    const base = presetTable.suppliers[0]!;
+    expect(SupplierPresetSchema.safeParse({ ...base, exportFeePerKwh: -0.01 }).success).toBe(true);
+    expect(SupplierPresetSchema.safeParse({ ...base, exportFeePerKwh: -0.6 }).success).toBe(false);
+  });
+});

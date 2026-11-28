@@ -95,6 +95,12 @@ describe('single tariff', () => {
     expect(day!.cost).toBeCloseTo(1 * 0.3 - 0.5 * 0.05 + 0.5 * 0.02);
   });
 
+  it('a negative export fee is an extra payment, such as a solar bonus', () => {
+    const period = { ...single, export: { compensationPerKwh: 0.05, feePerKwh: -0.01 } };
+    const [day] = run([period], [usage('2027-03-01', [q('2027-03-01', 12, 0, 1, 0.5)])]);
+    expect(day!.cost).toBeCloseTo(1 * 0.3 - 0.5 * 0.05 - 0.5 * 0.01);
+  });
+
   it('with net metering, export cancels import until the year balance turns negative', () => {
     const days = run(
       [single],
