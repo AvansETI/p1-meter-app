@@ -257,7 +257,9 @@
       "supplierPerMonth": "Vaste leveringskosten per maand",
       "grid": "Netbeheerkosten (systeembeheerkosten)",
       "taxReductionPerYear": "Vermindering energiebelasting per jaar",
-      "name": "Naam (optioneel)"
+      "name": "Naam (optioneel)",
+      "gridGas": "Netbeheerkosten gas",
+      "gridElectricity": "Netbeheerkosten stroom"
     },
     "validFromHelp": "De datum waarop deze tarieven ingaan.",
     "inclHelp": "Incl. energiebelasting en btw, zoals op je jaarafrekening.",
@@ -311,7 +313,9 @@
       "compensation": "vergoeding {{value}}",
       "grid": "netbeheer {{value}}",
       "year": "jaar"
-    }
+    },
+    "gridHelpGas": "Alleen stroom als je hieronder de netbeheerkosten voor gas invult; laat je gas leeg, dan gelden deze kosten voor stroom en gas samen.",
+    "gridGasHelp": "Vastrecht en capaciteitstarief voor gas, apart van stroom. Leeg: zit al in het bedrag hierboven."
   },
   "costs": {
     "today": "Kosten vandaag",

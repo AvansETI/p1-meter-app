@@ -198,7 +198,7 @@ describe('presets', () => {
       sjv: '500-4000',
       hasGas: true,
     });
-    expect(g.grid).toBe('1,6861');
+    expect(g).toMatchObject({ grid: '1,0824', gridGas: '0,6037' });
     expect(
       applyGridPreset(base, liander, { connection: '3x25A', sjv: '500-4000', hasGas: false }).grid,
     ).toBe('1,0824');

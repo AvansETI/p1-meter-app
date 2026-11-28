@@ -35,6 +35,8 @@ export interface PeriodDraft {
   supplierPerMonth: string;
   /** Grid costs per `gridUnit`. */
   grid: string;
+  /** Grid costs for gas per `gridUnit`; empty = included in `grid`. */
+  gridGas: string;
   gridUnit: 'day' | 'month';
   /** Fixed amounts excl. VAT, as on the invoice. */
   fixedExclVat: boolean;
@@ -62,6 +64,7 @@ export const emptyDraft = (validFrom: string, withGas: boolean): PeriodDraft => 
   gasVatPercent: '21',
   supplierPerMonth: '',
   grid: '',
+  gridGas: '',
   gridUnit: 'month',
   fixedExclVat: false,
   taxReductionPerYear: '',
@@ -119,6 +122,7 @@ export function toDraft(period: TariffPeriod): PeriodDraft {
     gasVatPercent: g?.type === 'dynamic' ? show(g.vatPercent) : '21',
     supplierPerMonth: show(f.supplierPerMonth),
     grid: show(f.gridPerDay ?? f.gridPerMonth),
+    gridGas: show(f.gridGasPerDay ?? f.gridGasPerMonth),
     gridUnit: f.gridPerDay === undefined ? 'month' : 'day',
     fixedExclVat: f.exclVat ?? false,
     taxReductionPerYear: show(period.taxReductionPerYear),
@@ -192,6 +196,11 @@ export function fromDraft(
       ...(draft.gridUnit === 'day'
         ? { gridPerDay: n(draft.grid) }
         : { gridPerMonth: n(draft.grid) }),
+      ...(draft.gasType !== 'none' &&
+        draft.gridGas.trim() !== '' &&
+        (draft.gridUnit === 'day'
+          ? { gridGasPerDay: n(draft.gridGas) }
+          : { gridGasPerMonth: n(draft.gridGas) })),
       ...(draft.fixedExclVat && { exclVat: true }),
     },
     taxReductionPerYear: n(draft.taxReductionPerYear),
@@ -211,7 +220,13 @@ export function fromDraft(
     else if (group === 'gas' && key) {
       fields.add((key === 'vatPercent' ? 'gasVatPercent' : key) as DraftField);
     } else if (group === 'fixed' && key) {
-      fields.add(key === 'gridPerMonth' || key === 'gridPerDay' ? 'grid' : (key as DraftField));
+      fields.add(
+        key === 'gridPerMonth' || key === 'gridPerDay'
+          ? 'grid'
+          : key === 'gridGasPerMonth' || key === 'gridGasPerDay'
+            ? 'gridGas'
+            : (key as DraftField),
+      );
     } else if (group === 'taxReductionPerYear') fields.add('taxReductionPerYear');
   }
   return { ok: false, fields: [...fields] };
@@ -238,7 +253,7 @@ export function summary(period: TariffPeriod): string {
  */
 function toExclVat(
   draft: PeriodDraft,
-  untouched: ('supplierPerMonth' | 'grid' | 'taxReductionPerYear')[],
+  untouched: ('supplierPerMonth' | 'grid' | 'gridGas' | 'taxReductionPerYear')[],
 ): PeriodDraft {
   if (draft.fixedExclVat) return { ...draft, fixedExclVat: true };
   const next = { ...draft, fixedExclVat: true };
@@ -260,7 +275,7 @@ export function applySupplierPreset(
   { hasGas }: { hasGas: boolean },
 ): PeriodDraft {
   const next: PeriodDraft = {
-    ...toExclVat(draft, ['grid']),
+    ...toExclVat(draft, ['grid', 'gridGas']),
     name: preset.name,
     markupPerKwh: show(preset.markupPerKwh),
     energyTaxPerKwh: show(national.electricityEnergyTaxPerKwh),
@@ -286,10 +301,11 @@ export function applyGridPreset(
   { connection, sjv, hasGas }: { connection: string; sjv?: GasSjv; hasGas: boolean },
 ): PeriodDraft {
   const electricity = preset.electricity.find((e) => e.connection === connection)?.perDay ?? 0;
-  const gas = hasGas && sjv ? (preset.gas?.find((g) => g.sjv === sjv)?.perDay ?? 0) : 0;
+  const gas = hasGas && sjv ? preset.gas?.find((g) => g.sjv === sjv)?.perDay : undefined;
   return {
     ...toExclVat(draft, ['supplierPerMonth', 'taxReductionPerYear']),
-    grid: show(round(electricity + gas)),
+    grid: show(electricity),
+    gridGas: show(gas),
     gridUnit: 'day',
   };
 }

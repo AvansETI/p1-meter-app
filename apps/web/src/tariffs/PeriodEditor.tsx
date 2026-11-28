@@ -474,7 +474,19 @@ export default function PeriodEditor({
                   ))}
                 </IonSegment>
               </IonItem>
-              {amount('grid', draft.gridUnit === 'day' ? '€/dag' : '€/mnd', t('tariffs.gridHelp'))}
+              {amount(
+                'grid',
+                draft.gridUnit === 'day' ? '€/dag' : '€/mnd',
+                t(hasGas ? 'tariffs.gridHelpGas' : 'tariffs.gridHelp'),
+                hasGas ? t('tariffs.fields.gridElectricity') : undefined,
+              )}
+              {hasGas &&
+                draft.gasType !== 'none' &&
+                amount(
+                  'gridGas',
+                  draft.gridUnit === 'day' ? '€/dag' : '€/mnd',
+                  t('tariffs.gridGasHelp'),
+                )}
               {amount('taxReductionPerYear', '€/jaar', t('tariffs.taxReductionHelp'))}
             </IonList>,
           )}
