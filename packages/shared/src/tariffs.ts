@@ -36,6 +36,8 @@ export const ExportTariffSchema = z.object({
 export const FixedCostsSchema = z
   .object({
     supplierPerMonth: euro,
+    /** Gas supplier's fixed fee per month; counted only for a contract with gas (#95). */
+    supplierGasPerMonth: euro.optional(),
     gridPerMonth: euro.optional(),
     gridPerDay: euro.optional(),
     /**

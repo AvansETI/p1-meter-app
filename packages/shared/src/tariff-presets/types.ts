@@ -20,20 +20,27 @@ export const NationalValuesSchema = z.object({
 export type NationalValues = z.infer<typeof NationalValuesSchema>;
 
 /** A dynamic supplier's contract terms, all amounts excl. VAT. */
-export const SupplierPresetSchema = z.object({
-  id: z.string().min(1),
-  supplier: z.string().min(1),
-  year: z.number().int(),
-  /** Fills the period name, e.g. "Tibber 2026". */
-  name: z.string().min(1),
-  markupPerKwh: z.number().min(0).max(0.5),
-  /** Absent: the supplier has no dynamic gas. */
-  markupPerM3: z.number().min(0).max(1).optional(),
-  supplierPerMonth: z.number().min(0).max(50),
-  exportFeePerKwh: z.number().min(0).max(0.5),
-  refundMarkupOnExport: z.boolean(),
-  reference: ReferenceSchema,
-});
+export const SupplierPresetSchema = z
+  .object({
+    id: z.string().min(1),
+    supplier: z.string().min(1),
+    year: z.number().int(),
+    /** Fills the period name, e.g. "Tibber 2026". */
+    name: z.string().min(1),
+    markupPerKwh: z.number().min(0).max(0.5),
+    /** Absent: the supplier has no dynamic gas. */
+    markupPerM3: z.number().min(0).max(1).optional(),
+    supplierPerMonth: z.number().min(0).max(50),
+    /** The supplier's gas fee per month; only together with `markupPerM3` (#95). */
+    supplierGasPerMonth: z.number().min(0).max(50).optional(),
+    exportFeePerKwh: z.number().min(0).max(0.5),
+    refundMarkupOnExport: z.boolean(),
+    reference: ReferenceSchema,
+  })
+  .refine((p) => p.supplierGasPerMonth === undefined || p.markupPerM3 !== undefined, {
+    message: 'needs markupPerM3',
+    path: ['supplierGasPerMonth'],
+  });
 export type SupplierPreset = z.infer<typeof SupplierPresetSchema>;
 
 export const GAS_SJV_BANDS = ['<500', '500-4000', '>4000'] as const;
