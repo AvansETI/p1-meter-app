@@ -303,7 +303,14 @@ export function applyGasSupplierPreset(
   national: NationalValues,
 ): PeriodDraft {
   return {
-    ...toExclVat(draft, ['supplierPerMonth', 'grid', 'gridGas', 'taxReductionPerYear']),
+    // A typed gas fee the preset does not replace must follow the new excl. VAT basis.
+    ...toExclVat(draft, [
+      'supplierPerMonth',
+      'grid',
+      'gridGas',
+      'taxReductionPerYear',
+      ...(preset.supplierGasPerMonth === undefined ? (['supplierGasPerMonth'] as const) : []),
+    ]),
     gasType: 'dynamic',
     markupPerM3: show(preset.markupPerM3),
     ...(preset.supplierGasPerMonth !== undefined && {
