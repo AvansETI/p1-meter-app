@@ -204,7 +204,7 @@ export default function AdminPage() {
           <Rows rows={rowsOfSuppliers} onAdd={() => setEditing({ kind: 'suppliers' })} />
         )}
 
-        <IonModal isOpen={editing !== null} onDidDismiss={close}>
+        <IonModal isOpen={editing !== null} backdropDismiss={false} onDidDismiss={close}>
           {editing?.kind === 'grids' && (
             <GridForm initial={editing.item} onCancel={close} onSave={saveGrid} />
           )}
