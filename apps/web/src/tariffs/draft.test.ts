@@ -202,10 +202,12 @@ describe('presets', () => {
     });
   });
 
-  it('keeps a typed gas fee when the preset has none', () => {
+  it('converts a typed gas fee when the preset switches the fixed costs to excl. VAT', () => {
     const noFee = { ...tibber, supplierGasPerMonth: undefined };
-    const d = applyGasSupplierPreset({ ...base, supplierGasPerMonth: '3' }, noFee, national);
-    expect(d.supplierGasPerMonth).toBe('3');
+    const incl = { ...base, supplierGasPerMonth: '3', fixedExclVat: false, vatPercent: '21' };
+    expect(applyGasSupplierPreset(incl, noFee, national).supplierGasPerMonth).toBe('2,48');
+    const excl = { ...incl, fixedExclVat: true };
+    expect(applyGasSupplierPreset(excl, noFee, national).supplierGasPerMonth).toBe('3');
   });
 
   it('round-trips the gas fee and drops it without gas', () => {
