@@ -21,9 +21,6 @@ import {
   IonToolbar,
 } from '@ionic/react';
 import {
-  gridPresets,
-  nationalValues,
-  supplierPresets,
   GAS_SJV_BANDS,
   type GasSjv,
   type GridPreset,
@@ -33,6 +30,7 @@ import {
 } from '@p1/shared';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePresets } from '../admin/usePresets';
 import {
   applyGridPreset,
   applySupplierPreset,
@@ -64,6 +62,7 @@ export default function PeriodEditor({
   onSave,
 }: Props) {
   const { t } = useTranslation();
+  const { supplierPresets, gridPresets, nationalValues } = usePresets();
   const [draft, setDraft] = useState<PeriodDraft>(() => ({
     ...initial,
     // A household with gas always gets gas tariffs; one without never does.

@@ -9,6 +9,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsdown && node ../../scripts/licenses.mjs generate api dist/third-party-licenses.txt",
     "start": "NODE_ENV=production node dist/index.mjs",
+    "admin:hash": "tsx src/admin/hash-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

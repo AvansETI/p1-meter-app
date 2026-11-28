@@ -77,6 +77,8 @@ export const API_ERRORS = [
   'upstream_unavailable',
   /** The data was changed by someone else since it was loaded. */
   'conflict',
+  /** Admin login failed or no admin session (#94); the same answer for every cause. */
+  'unauthorized',
 ] as const;
 export type ApiErrorCode = (typeof API_ERRORS)[number];
 

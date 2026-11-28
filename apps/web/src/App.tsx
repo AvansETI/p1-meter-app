@@ -12,6 +12,8 @@ import { IonReactRouter } from '@ionic/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route } from 'react-router-dom';
+import { AdminProvider } from './admin/AdminProvider';
+import AdminPage from './admin/AdminPage';
 import SideMenu from './components/SideMenu';
 import { useGasWarmup } from './gas/queries';
 import { useGasSettingsSync } from './gas/sync';
@@ -59,6 +61,7 @@ function MainLayout() {
             />
             <Route path="/settings/gas" element={<GasSettingsPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/live" replace />} />
           </IonRouterOutlet>
           <IonTabBar slot="bottom" className="app-tab-bar">
@@ -105,7 +108,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <SessionProvider>
-          <Shell />
+          <AdminProvider>
+            <Shell />
+          </AdminProvider>
         </SessionProvider>
       </SettingsProvider>
     </QueryClientProvider>

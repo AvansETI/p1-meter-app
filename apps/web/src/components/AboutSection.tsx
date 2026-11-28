@@ -1,6 +1,9 @@
-import { IonList, IonListHeader, IonNote } from '@ionic/react';
+import { IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAdmin } from '../admin/context';
+import { useDoubleTap } from '../admin/useDoubleTap';
+import LoginModal from '../admin/LoginModal';
 import ReleaseNotesModal from '../releases/ReleaseNotesModal';
 import BrandLogo from './BrandLogo';
 import LicensesModal from './LicensesModal';
@@ -14,11 +17,14 @@ export default function AboutSection({ className }: { className?: string }) {
   const { t } = useTranslation();
   const [showLicenses, setShowLicenses] = useState(false);
   const [showReleases, setShowReleases] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const { isAdmin } = useAdmin();
+  const logoTaps = useDoubleTap(() => setShowLogin(true));
   return (
     <IonList inset className={className}>
       <IonListHeader>{t('settings.about')}</IonListHeader>
       <div className="about">
-        <BrandLogo className="about__logo" />
+        <BrandLogo className="about__logo" {...logoTaps} />
         <p className="about__lectorate">{t('settings.aboutLectorate')}</p>
         <div className="about__partners" aria-label={t('settings.aboutPartners')}>
           <img src="/brand/avans-logo.svg" alt="Avans Hogeschool" />
@@ -40,6 +46,13 @@ export default function AboutSection({ className }: { className?: string }) {
           {t('settings.aboutThirdParty')}
         </button>
       </div>
+      {/* No side menu below 992 px, so the link lives here. */}
+      {isAdmin && (
+        <IonItem routerLink="/admin" detail className="about__admin">
+          <IonLabel>{t('admin.menu')}</IonLabel>
+        </IonItem>
+      )}
+      <LoginModal isOpen={showLogin} onClose={() => setShowLogin(false)} />
       <LicensesModal isOpen={showLicenses} onClose={() => setShowLicenses(false)} />
       <ReleaseNotesModal isOpen={showReleases} onClose={() => setShowReleases(false)} />
     </IonList>
