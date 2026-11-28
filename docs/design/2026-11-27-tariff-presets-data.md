@@ -123,3 +123,23 @@ its numbers equal the other operators' excl. figures, so I treat it as a typo),
 [Stedin gas](https://www.stedin.net/-/media/project/online/files/tarieven/tarieven-2026/tarieven-2026_gas_kleinverbruik.pdf),
 [Enexis electricity](https://www.enexis.nl/-/media/enexis-nl/pdf-documents/tarieven/tarieven-consument/2026/ptkv-elektriciteit--01012026v10.pdf),
 [Enexis gas](https://edge-www.enexis.nl/v1/media/edge/images/project/enexisnl/enexisnl/enexis-nl/pdf-documents/tarieven/tarieven-consument/2026/ptkv-gas--01012026v10.pdf).
+
+## Research 2026-11-28 (web)
+
+Added to the app (own operator sheets, excl. VAT stated, ÷ 365):
+
+- Coteq 2026: electricity 377.1518 / 1613.1596 per year, gas 154.0575 / 213.7461 / 333.1233
+  ([actuele tarieven](https://coteqnetbeheer.nl/actuele-tarieven)).
+- Westland Infra 2027 ("Prijspeil 1 januari 2027"): electricity 407.68 / 1666.87, gas 148.06 /
+  205.60 / 320.69 per year; the components sum to the totals
+  ([tarieven](https://westlandinfra.nl/thuis-kleinzakelijk/tarieven/bekijk-de-huidige-tarieven/)).
+
+Still open (not readable from the web in this run):
+
+- Liander 2027 (sheets published 27 Nov, PDF fonts not decodable), Enexis 2027 (wizard only),
+  Stedin 2027 (not yet listed), RENDO 2026/2027 (tables not returned), Westland 2026 (PDF).
+- National values 2027: the Belastingplan 2027 passed the Tweede Kamer, not yet the Eerste
+  Kamer; the figures themselves were not found on a primary page.
+- Suppliers: no usable fixed fees published except Tibber. easyEnergy markup 0.02178 incl. VAT
+  (= 0.0180 excl.), Zonneplan only an illustrative example, Frank Energie / ANWB / Vattenfall /
+  Eneco: not stated. Not added; fill in from the contract or supplier sheet when known.

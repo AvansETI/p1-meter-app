@@ -84,3 +84,18 @@ export const grids2026: GridPreset[] = [
     },
   },
 ];
+
+export const gridsCoteq2026: GridPreset[] = [
+  {
+    id: 'coteq-2026',
+    operator: 'Coteq',
+    year: 2026,
+    electricity: connections(1.0333, 4.4196),
+    gas: [
+      { sjv: '<500', perDay: 0.4221 },
+      { sjv: '500-4000', perDay: 0.5856 },
+      { sjv: '>4000', perDay: 0.9127 },
+    ],
+    reference: { date: '2026-11-28', url: 'https://coteqnetbeheer.nl/actuele-tarieven' },
+  },
+];

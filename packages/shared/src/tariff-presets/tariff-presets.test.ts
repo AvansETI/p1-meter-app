@@ -8,11 +8,16 @@ describe('tariff preset table', () => {
   });
 
   it('has national values for every preset year', () => {
-    for (const year of presetYears()) expect(nationalValues(year)).toBeDefined();
+    for (const { year } of presetTable.suppliers) expect(nationalValues(year)).toBeDefined();
   });
 
   it('sorts by name and filters by year', () => {
-    expect(gridPresets(2026).map((g) => g.operator)).toEqual(['Enexis', 'Liander', 'Stedin']);
+    expect(gridPresets(2026).map((g) => g.operator)).toEqual([
+      'Coteq',
+      'Enexis',
+      'Liander',
+      'Stedin',
+    ]);
     expect(supplierPresets(2025)).toEqual([]);
     expect(supplierPresets().map((s) => s.id)).toContain('tibber-2026');
   });
@@ -23,4 +28,9 @@ describe('tariff preset table', () => {
       expect(by['3x35A']).toBeGreaterThan(by['3x25A']!);
     }
   });
+});
+
+it('lists the years with presets', () => {
+  expect(presetYears()).toEqual([2026, 2027]);
+  expect(gridPresets(2027).map((g) => g.operator)).toEqual(['Westland']);
 });
