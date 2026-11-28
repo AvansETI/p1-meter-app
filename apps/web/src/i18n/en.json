@@ -257,7 +257,9 @@
       "supplierPerMonth": "Vaste leveringskosten per maand",
       "grid": "Netbeheerkosten (systeembeheerkosten)",
       "taxReductionPerYear": "Vermindering energiebelasting per jaar",
-      "name": "Name (optional)"
+      "name": "Name (optional)",
+      "gridGas": "Grid costs gas",
+      "gridElectricity": "Grid costs electricity"
     },
     "validFromHelp": "The date these tariffs take effect.",
     "inclHelp": "Incl. energy tax and VAT, as on your annual statement.",
@@ -288,7 +290,32 @@
     "namePeriodHelp": "To recognise this period in the list.",
     "fromLower": "from {{date}}",
     "compareEnabled": "Show comparison in the app",
-    "compareOffNote": "The comparison is off: the tariff periods are kept, but Live and History show no comparison."
+    "compareOffNote": "The comparison is off: the tariff periods are kept, but Live and History show no comparison.",
+    "presets": {
+      "title": "Presets",
+      "supplier": "Supplier",
+      "grid": "Grid operator",
+      "connection": "Connection",
+      "sjv": "Gas use (SJV)",
+      "source": "Source, checked on {{date}}:",
+      "check": "Check the amounts against your contract.",
+      "sjvBands": {
+        "<500": "under 500 m³",
+        "500-4000": "500–4000 m³",
+        ">4000": "over 4000 m³"
+      }
+    },
+    "summary": {
+      "markup": "markup {{value}}",
+      "tax": "tax {{value}}",
+      "fee": "export fee {{value}}",
+      "refund": "markup refunded",
+      "compensation": "compensation {{value}}",
+      "grid": "grid {{value}}",
+      "year": "year"
+    },
+    "gridHelpGas": "Electricity only if you fill in the gas grid costs below; leave gas empty and this covers electricity and gas together.",
+    "gridGasHelp": "Fixed and capacity charge for gas, separate from electricity. Empty: already included in the amount above."
   },
   "costs": {
     "today": "Costs today",

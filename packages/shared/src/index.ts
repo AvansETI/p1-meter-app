@@ -7,3 +7,4 @@ export * from './history';
 export * from './tariffs';
 export * from './costs';
 export * from './gas';
+export * from './tariff-presets';

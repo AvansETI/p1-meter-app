@@ -1,4 +1,11 @@
-import { TariffPeriodSchema, type TariffPeriod } from '@p1/shared';
+import {
+  TariffPeriodSchema,
+  type GridPreset,
+  type GasSjv,
+  type NationalValues,
+  type SupplierPreset,
+  type TariffPeriod,
+} from '@p1/shared';
 
 /**
  * Form state of one tariff period: amounts as typed (Dutch decimal comma allowed), converted
@@ -28,6 +35,8 @@ export interface PeriodDraft {
   supplierPerMonth: string;
   /** Grid costs per `gridUnit`. */
   grid: string;
+  /** Grid costs for gas per `gridUnit`; empty = included in `grid`. */
+  gridGas: string;
   gridUnit: 'day' | 'month';
   /** Fixed amounts excl. VAT, as on the invoice. */
   fixedExclVat: boolean;
@@ -55,6 +64,7 @@ export const emptyDraft = (validFrom: string, withGas: boolean): PeriodDraft => 
   gasVatPercent: '21',
   supplierPerMonth: '',
   grid: '',
+  gridGas: '',
   gridUnit: 'month',
   fixedExclVat: false,
   taxReductionPerYear: '',
@@ -112,6 +122,7 @@ export function toDraft(period: TariffPeriod): PeriodDraft {
     gasVatPercent: g?.type === 'dynamic' ? show(g.vatPercent) : '21',
     supplierPerMonth: show(f.supplierPerMonth),
     grid: show(f.gridPerDay ?? f.gridPerMonth),
+    gridGas: show(f.gridGasPerDay ?? f.gridGasPerMonth),
     gridUnit: f.gridPerDay === undefined ? 'month' : 'day',
     fixedExclVat: f.exclVat ?? false,
     taxReductionPerYear: show(period.taxReductionPerYear),
@@ -185,6 +196,11 @@ export function fromDraft(
       ...(draft.gridUnit === 'day'
         ? { gridPerDay: n(draft.grid) }
         : { gridPerMonth: n(draft.grid) }),
+      ...(draft.gasType !== 'none' &&
+        draft.gridGas.trim() !== '' &&
+        (draft.gridUnit === 'day'
+          ? { gridGasPerDay: n(draft.gridGas) }
+          : { gridGasPerMonth: n(draft.gridGas) })),
       ...(draft.fixedExclVat && { exclVat: true }),
     },
     taxReductionPerYear: n(draft.taxReductionPerYear),
@@ -204,7 +220,13 @@ export function fromDraft(
     else if (group === 'gas' && key) {
       fields.add((key === 'vatPercent' ? 'gasVatPercent' : key) as DraftField);
     } else if (group === 'fixed' && key) {
-      fields.add(key === 'gridPerMonth' || key === 'gridPerDay' ? 'grid' : (key as DraftField));
+      fields.add(
+        key === 'gridPerMonth' || key === 'gridPerDay'
+          ? 'grid'
+          : key === 'gridGasPerMonth' || key === 'gridGasPerDay'
+            ? 'gridGas'
+            : (key as DraftField),
+      );
     } else if (group === 'taxReductionPerYear') fields.add('taxReductionPerYear');
   }
   return { ok: false, fields: [...fields] };
@@ -222,4 +244,128 @@ export function summary(period: TariffPeriod): string {
   if (e.type === 'double')
     return `Dubbel tarief · ${euro(e.normalPerKwh)} / ${euro(e.offPeakPerKwh)}`;
   return `Dynamisch · opslag ${euro(e.markupPerKwh)}/kWh`;
+}
+
+/**
+ * Preset amounts are excl. VAT. When that basis is switched on by a preset, filled fixed
+ * amounts the preset does not set itself are converted (÷ VAT, cents) so the draft stays
+ * consistent (docs/design/2026-11-27-tariff-presets.md §4).
+ */
+function toExclVat(
+  draft: PeriodDraft,
+  untouched: ('supplierPerMonth' | 'grid' | 'gridGas' | 'taxReductionPerYear')[],
+): PeriodDraft {
+  if (draft.fixedExclVat) return { ...draft, fixedExclVat: true };
+  const next = { ...draft, fixedExclVat: true };
+  const factor = 1 + parseAmount(draft.vatPercent) / 100;
+  for (const field of untouched) {
+    const value = parseAmount(draft[field]);
+    if (Number.isFinite(value) && factor > 0) {
+      next[field] = show(Math.round((value / factor) * 100) / 100);
+    }
+  }
+  return next;
+}
+
+/** Prefills a draft from a supplier preset and the national values of its year. */
+export function applySupplierPreset(
+  draft: PeriodDraft,
+  preset: SupplierPreset,
+  national: NationalValues,
+  { hasGas }: { hasGas: boolean },
+): PeriodDraft {
+  const next: PeriodDraft = {
+    ...toExclVat(draft, ['grid', 'gridGas']),
+    name: preset.name,
+    markupPerKwh: show(preset.markupPerKwh),
+    energyTaxPerKwh: show(national.electricityEnergyTaxPerKwh),
+    vatPercent: show(national.vatPercent),
+    feePerKwh: show(preset.exportFeePerKwh),
+    refundMarkupOnExport: preset.refundMarkupOnExport,
+    supplierPerMonth: show(preset.supplierPerMonth),
+    taxReductionPerYear: show(national.taxReductionPerYear),
+  };
+  if (hasGas && preset.markupPerM3 !== undefined) {
+    next.gasType = 'dynamic';
+    next.markupPerM3 = show(preset.markupPerM3);
+    next.energyTaxPerM3 = show(national.gasEnergyTaxPerM3);
+    next.gasVatPercent = show(national.vatPercent);
+  }
+  return next;
+}
+
+/** Sets the grid costs (electricity part plus, with an SJV band and gas, the gas part). */
+export function applyGridPreset(
+  draft: PeriodDraft,
+  preset: GridPreset,
+  { connection, sjv, hasGas }: { connection: string; sjv?: GasSjv; hasGas: boolean },
+): PeriodDraft {
+  const electricity = preset.electricity.find((e) => e.connection === connection)?.perDay ?? 0;
+  const gas = hasGas && sjv ? preset.gas?.find((g) => g.sjv === sjv)?.perDay : undefined;
+  return {
+    ...toExclVat(draft, ['supplierPerMonth', 'taxReductionPerYear']),
+    grid: show(electricity),
+    gridGas: show(gas),
+    gridUnit: 'day',
+  };
+}
+
+export type SectionId = 'electricity' | 'export' | 'gas' | 'fixed';
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** One-line summary of a collapsed editor section; empty values show "—". */
+export function sectionSummary(draft: PeriodDraft, section: SectionId, t: Translate): string {
+  const dash = '—';
+  const val = (v: string) => (v.trim() === '' ? dash : v.trim());
+  const cents = (v: string) => {
+    const n = parseAmount(v);
+    return Number.isFinite(n) ? `${show(Math.round(n * 1e4) / 100)} ct` : dash;
+  };
+  const euro = (v: string, unit: string) => (v.trim() === '' ? dash : `€ ${val(v)}${unit}`);
+  const join = (parts: string[]) => parts.join(' · ');
+
+  switch (section) {
+    case 'electricity':
+      if (draft.electricityType === 'single')
+        return join([t('tariffs.types.single'), euro(draft.perKwh, '/kWh')]);
+      if (draft.electricityType === 'double')
+        return join([
+          t('tariffs.types.double'),
+          `${euro(draft.normalPerKwh, '')} / ${euro(draft.offPeakPerKwh, '')}`,
+        ]);
+      return join([
+        t('tariffs.types.dynamic'),
+        t('tariffs.summary.markup', { value: cents(draft.markupPerKwh) }),
+        t('tariffs.summary.tax', { value: cents(draft.energyTaxPerKwh) }),
+      ]);
+    case 'export':
+      if (draft.electricityType === 'dynamic')
+        return join([
+          t('tariffs.summary.fee', { value: cents(draft.feePerKwh) }),
+          ...(draft.refundMarkupOnExport ? [t('tariffs.summary.refund')] : []),
+        ]);
+      return join([
+        t('tariffs.summary.compensation', { value: cents(draft.compensationPerKwh) }),
+        t('tariffs.summary.fee', { value: cents(draft.feePerKwh) }),
+      ]);
+    case 'gas':
+      if (draft.gasType === 'dynamic')
+        return join([
+          t('tariffs.gasTypes.dynamic'),
+          t('tariffs.summary.markup', { value: cents(draft.markupPerM3) }),
+          t('tariffs.summary.tax', { value: cents(draft.energyTaxPerM3) }),
+        ]);
+      return join([t('tariffs.gasTypes.fixed'), euro(draft.perM3, '/m³')]);
+    case 'fixed':
+      return join([
+        euro(draft.supplierPerMonth, '/mnd'),
+        t('tariffs.summary.grid', {
+          value: euro(draft.grid, draft.gridUnit === 'day' ? '/dag' : '/mnd'),
+        }),
+        draft.taxReductionPerYear.trim() === ''
+          ? dash
+          : `−€ ${val(draft.taxReductionPerYear)}/${t('tariffs.summary.year')}`,
+      ]);
+  }
 }

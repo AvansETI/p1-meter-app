@@ -178,6 +178,23 @@ describe('PeriodEditor', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('offers presets only for dynamic electricity (#93)', () => {
+    renderEditor();
+    expect(screen.queryByText('Presets')).toBeNull();
+  });
+
+  it('offers presets and shows section summaries for a dynamic contract (#93)', () => {
+    renderEditor({ ...emptyDraft('2026-01-01', true), electricityType: 'dynamic' });
+    expect(screen.getByText('Presets')).toBeTruthy();
+    expect(screen.getByText(/Dynamisch · opslag — · belasting —/)).toBeTruthy();
+  });
+
+  it('opens the section of an invalid field on save (#93)', async () => {
+    renderEditor({ ...emptyDraft('2026-01-01', true), electricityType: 'dynamic' });
+    fireEvent.click(screen.getByText('Opslaan'));
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  });
+
   it('shows gas fields only for households with gas', () => {
     render(
       <PeriodEditor
