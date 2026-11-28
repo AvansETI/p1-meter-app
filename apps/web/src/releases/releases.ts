@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.11.0',
+    date: '2026-11-28',
+    en: 'Tariff presets for dynamic suppliers and grid operators, a separate gas supplier, and an admin dashboard to manage the presets.',
+    nl: 'Tariefpresets voor dynamische leveranciers en netbeheerders, een aparte gasleverancier en een beheerdashboard om de presets te beheren.',
+  },
+  {
     version: '0.17.0',
     date: '2026-11-17',
     en: 'Delete any version of your tariffs with the trash can; tariff periods are always listed newest first.',
