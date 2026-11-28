@@ -32,5 +32,5 @@ describe('tariff preset table', () => {
 
 it('lists the years with presets', () => {
   expect(presetYears()).toEqual([2026, 2027]);
-  expect(gridPresets(2027).map((g) => g.operator)).toEqual(['Westland']);
+  expect(gridPresets(2027).map((g) => g.operator)).toEqual(['Liander', 'Westland']);
 });

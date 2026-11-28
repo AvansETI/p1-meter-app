@@ -5,6 +5,25 @@ import type { GridPreset } from './types';
 
 export const grids2027: GridPreset[] = [
   {
+    id: 'liander-2027',
+    operator: 'Liander',
+    year: 2027,
+    electricity: [
+      { connection: '1x25A', perDay: 1.3188 },
+      { connection: '3x25A', perDay: 1.3188 },
+      { connection: '3x35A', perDay: 5.5518 },
+    ],
+    gas: [
+      { sjv: '<500', perDay: 0.4703 },
+      { sjv: '500-4000', perDay: 0.671 },
+      { sjv: '>4000', perDay: 1.0724 },
+    ],
+    reference: {
+      date: '2026-11-28',
+      url: 'https://www.liander.nl/-/media/files/tarieven/consument/2027/jaarlijkse-netbeheerderskosten-stroom-2027.pdf',
+    },
+  },
+  {
     id: 'westland-2027',
     operator: 'Westland',
     year: 2027,

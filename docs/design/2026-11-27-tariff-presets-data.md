@@ -134,9 +134,16 @@ Added to the app (own operator sheets, excl. VAT stated, ÷ 365):
   205.60 / 320.69 per year; the components sum to the totals
   ([tarieven](https://westlandinfra.nl/thuis-kleinzakelijk/tarieven/bekijk-de-huidige-tarieven/)).
 
+- Liander 2027 (tariffs valid 1 Jan 2027, sheet version 2027.1.0, read with pdftotext): bemeten
+  1×25A–3×25A 481.3620 and 3×35A 2026.4070 per year; gas sjv <500 171.6595, 500–4000 244.9150,
+  > 4000 391.4260 per year, all excl. VAT. Components add up to the totals (e.g. electricity
+  > 45.0410 + 17.9945 + 382.5200 + 35.8065 = 481.3620)
+  > ([electricity](https://www.liander.nl/-/media/files/tarieven/consument/2027/jaarlijkse-netbeheerderskosten-stroom-2027.pdf),
+  > [gas](https://www.liander.nl/-/media/files/tarieven/consument/2027/jaarlijkse-netbeheerderskosten-gas-2027.pdf)).
+
 Still open (not readable from the web in this run):
 
-- Liander 2027 (sheets published 27 Nov, PDF fonts not decodable), Enexis 2027 (wizard only),
+- Enexis 2027 (wizard only),
   Stedin 2027 (not yet listed), RENDO 2026/2027 (tables not returned), Westland 2026 (PDF).
 - National values 2027: the Belastingplan 2027 passed the Tweede Kamer, not yet the Eerste
   Kamer; the figures themselves were not found on a primary page.
