@@ -26,7 +26,7 @@ function ask(prompt: string): Promise<string> {
           resolve(value);
           return;
         }
-        value = ch === '\u007f' ? value.slice(0, -1) : value + ch;
+        value = ch === '\u007f' || ch === '\b' ? value.slice(0, -1) : value + ch;
       }
     };
     stdin.on('data', onData);
