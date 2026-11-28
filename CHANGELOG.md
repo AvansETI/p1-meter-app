@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.11.1] - 2026-11-28
+
+Export fees can be negative, for an extra payment such as a solar bonus.
+
 ## [2026.11.0] - 2026-11-28
 
 Tariff presets for dynamic suppliers and grid operators, a separate gas supplier, and an admin dashboard to manage the presets.
@@ -120,6 +124,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.11.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.11.1
 [2026.11.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.11.0
 [0.17.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v0.17.0
 [0.16.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/v0.16.1
