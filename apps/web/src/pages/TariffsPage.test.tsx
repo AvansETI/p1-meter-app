@@ -180,12 +180,14 @@ describe('PeriodEditor', () => {
 
   it('offers presets only for dynamic electricity (#93)', () => {
     renderEditor();
-    expect(screen.queryByText('Presets')).toBeNull();
+    expect(screen.queryByText('Tibber 2026')).toBeNull();
+    expect(screen.getByText('Liander 2026')).toBeTruthy();
   });
 
   it('offers presets and shows section summaries for a dynamic contract (#93)', () => {
     renderEditor({ ...emptyDraft('2026-01-01', true), electricityType: 'dynamic' });
-    expect(screen.getByText('Presets')).toBeTruthy();
+    expect(screen.getByText('Tibber 2026')).toBeTruthy();
+    expect(screen.getByText('Netbeheerder')).toBeTruthy();
     expect(screen.getByText(/Dynamisch · opslag — · belasting —/)).toBeTruthy();
   });
 
