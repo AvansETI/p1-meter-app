@@ -1,5 +1,5 @@
 import { InfluxDB, type QueryApi } from '@influxdata/influxdb-client';
-import { DEFAULT_PROFILE, SIGNATURE_PATTERN, type Capabilities } from '@p1/shared';
+import { EMON_MEASUREMENT, SIGNATURE_PATTERN, type Capabilities } from '@p1/shared';
 import { dayKey } from '../usage/tracker';
 import { decideOrientation, type DayStats } from './orientation';
 import {
@@ -136,7 +136,7 @@ export class InfluxDataSource implements HouseholdDataSource {
       const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: -10m)
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature =~ ${pattern})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature =~ ${pattern})
   |> filter(fn: (r) => r._field == "power_consumed" or r._field == "power_produced")
   |> last()`);
       for (const [sig, point] of toPowerPoints(rows)) result.set(sig, point);
@@ -149,7 +149,7 @@ from(bucket: ${literal(this.options.bucket)})
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${DETECTION_WINDOW})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "power_consumed" or r._field == "power_produced")
   |> last()`);
     return toPowerPoints(rows).get(signature) ?? null;
@@ -166,7 +166,7 @@ from(bucket: ${literal(this.options.bucket)})
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${since.toISOString()})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
   |> spread()`);
     const deltas: CounterDeltas = {};
@@ -191,7 +191,7 @@ from(bucket: ${literal(this.options.bucket)})
     const parts = instants.map(
       (instant, i) => `from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${new Date(instant.getTime() - lookbackMs).toISOString()}, stop: ${new Date(instant.getTime() + 1).toISOString()})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
   |> last()
   |> yield(name: "at${i}")`,
@@ -221,7 +221,7 @@ from(bucket: ${literal(this.options.bucket)})
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${from.toISOString()}, stop: ${to.toISOString()})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
   |> aggregateWindow(every: 15m, fn: last, createEmpty: false, timeSrc: "_start")
   |> keep(columns: ["_time", "_field", "_value"])`);
@@ -247,7 +247,7 @@ from(bucket: ${literal(this.options.bucket)})
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${new Date(before.getTime() - lookbackMs).toISOString()}, stop: ${before.toISOString()})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
   |> last()
   |> keep(columns: ["_time", "_field", "_value"])`);
@@ -267,7 +267,7 @@ from(bucket: ${literal(this.options.bucket)})
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: 0)
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "power_consumed")
   |> first()`);
     const time = rows[0]?._time;
@@ -279,7 +279,7 @@ from(bucket: ${literal(this.options.bucket)})
     const rows = await this.query(`
 gas = from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${from.toISOString()})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "gas_delivered")
 gas
   |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: "_start")
@@ -307,7 +307,7 @@ import "timezone"
 option location = timezone.location(name: "Europe/Amsterdam")
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${from.toISOString()}${to ? `, stop: ${to.toISOString()}` : ''})
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "gas_delivered")
   |> window(every: 1d)
   |> last()
@@ -340,7 +340,7 @@ schema.tagValues(
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
   |> range(start: -24h)
-  |> filter(fn: (r) => r._measurement == ${literal(DEFAULT_PROFILE.measurement)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "power_consumed" or r._field == "power_produced")
   |> aggregateWindow(every: 5m, fn: mean, createEmpty: true)
   |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
@@ -375,7 +375,7 @@ schema.tagValues(bucket: ${literal(this.options.bucket)}, tag: "signature", star
 
   private detectionFlux(signature: string): string {
     const { bucket } = this.options;
-    const { measurement } = DEFAULT_PROFILE;
+    const measurement = EMON_MEASUREMENT;
     return `
 import "timezone"
 option location = timezone.location(name: "Europe/Amsterdam")

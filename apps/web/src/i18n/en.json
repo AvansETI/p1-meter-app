@@ -182,6 +182,8 @@
     "title": "Settings",
     "meter": "Meter",
     "emonId": "EMON ID",
+    "kit": "Meter kit",
+    "kitGeneration": "{{year}} kit",
     "change": "Change",
     "changeTitle": "Change EMON ID",
     "remove": "Remove",

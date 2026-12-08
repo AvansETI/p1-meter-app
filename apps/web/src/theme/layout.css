@@ -93,12 +93,6 @@ ion-menu.app-side-menu ion-item.selected {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
 }
-.emon-form__prefix {
-  color: var(--app-text-muted);
-  font-size: 0.85em;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
 .emon-form__help ion-item {
   --background: transparent;
   --padding-start: 0;

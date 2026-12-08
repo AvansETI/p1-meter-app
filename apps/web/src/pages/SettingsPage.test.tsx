@@ -50,6 +50,14 @@ describe('SettingsPage', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
+  it.each([
+    ['2019-ETI-EMON-V01-A1B2C3-000000', 'Kit uit 2019'],
+    ['2026-MNEXT-EMON-V02-A1B2C3-000000', 'Kit uit 2026'],
+  ])('shows the kit generation for %s', async (emonId, label) => {
+    renderPage({ emonId });
+    expect(await screen.findByText(label)).toBeTruthy();
+  });
+
   it('shows the holiday decorations switch', async () => {
     renderPage();
     expect((await screen.findByText('Feestversiering')).closest('ion-toggle')).not.toBeNull();

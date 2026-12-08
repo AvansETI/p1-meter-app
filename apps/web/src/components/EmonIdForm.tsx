@@ -7,9 +7,7 @@ import {
   IonLabel,
   IonNote,
   IonSpinner,
-  IonText,
 } from '@ionic/react';
-import { DEFAULT_PROFILE } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import { useEmonIdForm } from './useEmonIdForm';
 
@@ -48,11 +46,7 @@ export default function EmonIdForm({ onDone }: { onDone?: () => void }) {
             // Write back so the field shows the formatted value immediately.
             event.target.value = form.input(String(event.detail.value ?? ''));
           }}
-        >
-          <IonText slot="start" className="emon-form__prefix">
-            {DEFAULT_PROFILE.prefix}-
-          </IonText>
-        </IonInput>
+        />
         <p id="emon-form-error" className="emon-form__error" role="alert">
           {form.error ? t(`welcome.errors.${form.error}`) : ''}
         </p>

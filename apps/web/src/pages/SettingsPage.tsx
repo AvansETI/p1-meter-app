@@ -18,7 +18,7 @@ import {
   IonToggle,
   IonToolbar,
 } from '@ionic/react';
-import { formatDynamicPart, type Capabilities } from '@p1/shared';
+import { formatDynamicPart, kitGeneration, type Capabilities } from '@p1/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ToolbarLogo from '../components/ToolbarLogo';
@@ -101,6 +101,14 @@ export default function SettingsPage() {
               {settings.emonId ? formatDynamicPart(settings.emonId) : '—'}
             </IonNote>
           </IonItem>
+          {settings.emonId && kitGeneration(settings.emonId) ? (
+            <IonItem>
+              <IonLabel>{t('settings.kit')}</IonLabel>
+              <IonNote slot="end">
+                {t('settings.kitGeneration', { year: kitGeneration(settings.emonId) })}
+              </IonNote>
+            </IonItem>
+          ) : null}
           <IonItem button detail={false} onClick={() => setChanging(true)}>
             <IonLabel color="primary">{t('settings.change')}</IonLabel>
           </IonItem>

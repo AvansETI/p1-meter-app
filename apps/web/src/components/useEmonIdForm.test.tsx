@@ -29,6 +29,14 @@ function setup(onDone?: () => void) {
 }
 
 describe('useEmonIdForm', () => {
+  it('accepts a pasted full 2026 ID and shows only the dynamic part', () => {
+    const { result } = setup();
+    act(() => {
+      result.current.form.input('2026-MNEXT-EMON-V02-a1b2c3000000');
+    });
+    expect(result.current.form.value).toBe('A1B2C3-000000');
+  });
+
   it('formats input while typing', () => {
     const { result } = setup();
     act(() => void result.current.form.input('a1b2 c30000-00'));

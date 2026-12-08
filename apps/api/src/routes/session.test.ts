@@ -5,6 +5,7 @@ import { FakeDataSource } from '../data/fake';
 import { buildServer } from '../server';
 
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
+const SIG_V02 = '2026-MNEXT-EMON-V02-A1B2C3-000000';
 const CAPS: Capabilities = {
   hasGas: true,
   hasExport: true,
@@ -13,8 +14,11 @@ const CAPS: Capabilities = {
   lastSeen: '2026-11-09T10:00:00Z',
 };
 
-async function setup(env: Record<string, string> = {}) {
-  const source = new FakeDataSource({ [SIG]: CAPS });
+async function setup(
+  env: Record<string, string> = {},
+  households: Record<string, Capabilities> = { [SIG]: CAPS },
+) {
+  const source = new FakeDataSource(households);
   const app = await buildServer(loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', ...env }), {
     source,
   });
@@ -30,6 +34,35 @@ describe('POST /api/v1/session', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ signature: SIG, capabilities: CAPS });
     expect(res.json<{ sessionId: string }>().sessionId).toMatch(/^[\w-]{22}$/);
+    await app.close();
+  });
+
+  it('resolves a 12-character ID to the 2026 kit when only that one has data', async () => {
+    const { app, post } = await setup({}, { [SIG_V02]: CAPS });
+    const res = await post('a1b2c3000000');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ signature: SIG_V02, capabilities: CAPS });
+    await app.close();
+  });
+
+  it('resolves a pasted full 2026 ID', async () => {
+    const { app, post } = await setup({}, { [SIG_V02]: CAPS });
+    const res = await post(SIG_V02);
+    expect(res.json()).toMatchObject({ signature: SIG_V02 });
+    await app.close();
+  });
+
+  it('does not fall back to another prefix when the full ID has one', async () => {
+    const { app, post } = await setup({}, { [SIG_V02]: CAPS });
+    const res = await post(SIG);
+    expect(res.statusCode).toBe(404);
+    await app.close();
+  });
+
+  it('prefers the newest profile when both prefixes have data', async () => {
+    const { app, post } = await setup({}, { [SIG]: CAPS, [SIG_V02]: CAPS });
+    const res = await post('A1B2C3-000000');
+    expect(res.json()).toMatchObject({ signature: SIG_V02 });
     await app.close();
   });
 
