@@ -39,15 +39,15 @@ stay mis-oriented until the data is fixed.
 A step of a counter is **implausible** when it exceeds what the household connection can deliver
 in the time between the two readings:
 
-- electricity (`energy_consumed`, `energy_produced`): more than **500 kW** x elapsed hours
-  (a 3 x 80 A connection is ~55 kW),
+- electricity (`energy_consumed`, `energy_produced`): more than **55 kW** x elapsed hours
+  (the largest connection, 3 x 80 A, is ~55 kW),
 - gas (`gas_delivered`): more than **100 m3/h** x elapsed hours.
 
 An implausible step is treated exactly like a counter replacement (negative step today): that
 bucket is `null`, the new value becomes the baseline for the next bucket, and totals that include
 it are marked incomplete as today. No data is invented and nothing is written back.
 
-The limits are constants in `packages/shared` (one place, documented), generous on purpose: a
+The limits are constants in `packages/shared` (one place, documented), the electricity limit is the largest household connection: a
 false positive hides real use for one bucket, a false negative shows nonsense for a day.
 
 ## 3. Where it applies
