@@ -1,4 +1,4 @@
-import type { Capabilities } from '@p1/shared';
+import { LOG_LEVELS, type Capabilities, type LogEntry } from '@p1/shared';
 import {
   UpstreamError,
   type CounterDeltas,
@@ -6,6 +6,7 @@ import {
   type GasData,
   type GasDayEnd,
   type HouseholdDataSource,
+  type LogQuery,
   type PowerPoint,
   type PowerWindow,
 } from './source';
@@ -24,11 +25,15 @@ export interface FakeHousehold {
   /** Counter values per instant (ms) for countersAt. */
   counters?: Map<number, Partial<Record<CounterField, number>>>;
   firstPoint?: Date;
+  /** Kit log, in any order. */
+  logs?: LogEntry[];
 }
 
 /** In-memory data source for tests and UI work without InfluxDB. */
 export class FakeDataSource implements HouseholdDataSource {
   calls = 0;
+  logCalls: LogQuery[] = [];
+  logsSinceCalls: string[][] = [];
   latestCalls: string[][] = [];
   available = true;
   readonly households: Record<string, FakeHousehold>;
@@ -158,6 +163,42 @@ export class FakeDataSource implements HouseholdDataSource {
 
   activeSignatureCount(): Promise<number> {
     return this.run(() => Object.keys(this.households).length);
+  }
+
+  logs(signature: string, query: LogQuery): Promise<LogEntry[]> {
+    this.logCalls.push(query);
+    return this.run(() => {
+      const levels = LOG_LEVELS.slice(LOG_LEVELS.indexOf(query.minLevel));
+      return (this.households[signature]?.logs ?? [])
+        .filter((entry) => {
+          const time = Date.parse(entry.time);
+          return (
+            levels.includes(entry.level) &&
+            time >= query.from.getTime() &&
+            time < query.to.getTime()
+          );
+        })
+        .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
+        .slice(0, query.limit);
+    });
+  }
+
+  logsSince(
+    signatures: string[],
+    afterBySignature: Map<string, number>,
+  ): Promise<Map<string, LogEntry[]>> {
+    this.logsSinceCalls.push(signatures);
+    return this.run(() => {
+      const result = new Map<string, LogEntry[]>();
+      for (const signature of signatures) {
+        const after = afterBySignature.get(signature) ?? 0;
+        const entries = (this.households[signature]?.logs ?? [])
+          .filter((entry) => Date.parse(entry.time) > after)
+          .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+        if (entries.length > 0) result.set(signature, entries);
+      }
+      return result;
+    });
   }
 
   ping(): Promise<boolean> {

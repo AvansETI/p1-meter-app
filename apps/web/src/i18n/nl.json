@@ -13,7 +13,8 @@
     "history": "Historie",
     "settings": "Instellingen",
     "gas": "Gasanalyse",
-    "about": "Over"
+    "about": "Over",
+    "logs": "Loggings"
   },
   "admin": {
     "menu": "Admin",
@@ -146,6 +147,34 @@
     "gasChartLabel": "Staafgrafiek van het gasverbruik per uur in de afgelopen 24 uur",
     "gasGap": "(niet uitgesplitst)",
     "gasHourlyNote": "Je meter geeft de gasstand één keer per uur door; verbruik verschijnt een uur later."
+  },
+  "logs": {
+    "title": "Loggings",
+    "level": "Niveau",
+    "levelAll": "Alles",
+    "levelWarning": "Waarschuwing+",
+    "levelError": "Fout",
+    "period": "Periode",
+    "periodHour": "1 uur",
+    "periodDay": "24 uur",
+    "periodWeek": "7 dagen",
+    "periodCustom": "Eigen periode",
+    "from": "Van",
+    "to": "Tot",
+    "rangeInvalid": "Kies een periode van maximaal 30 dagen",
+    "levelBadge": {
+      "debug": "DEBUG",
+      "info": "INFO",
+      "warning": "WAARSCHUWING",
+      "error": "FOUT"
+    },
+    "meta": "Firmware {{fw}} · uptime {{uptime}}",
+    "loadMore": "Meer laden",
+    "empty": "Geen loggings in deze periode",
+    "error": "De loggings konden niet worden geladen.",
+    "pause": "Live updates pauzeren",
+    "resume": "Live updates hervatten",
+    "paused": "Live updates gepauzeerd"
   },
   "history": {
     "title": "Historie",

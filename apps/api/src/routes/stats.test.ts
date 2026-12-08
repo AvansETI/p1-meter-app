@@ -10,6 +10,7 @@ const OTHER = '2019-ETI-EMON-V01-A1B2C3-000001';
 const CAPS: Capabilities = {
   hasGas: false,
   hasExport: false,
+  hasLogs: false,
   importCounter: 'energy_consumed',
   counterOrientation: 'as-named',
   lastSeen: '2026-11-09T10:00:00Z',

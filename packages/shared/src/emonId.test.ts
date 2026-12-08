@@ -73,6 +73,11 @@ describe('profileFor and kitGeneration', () => {
     expect(profileFor('1999-X-Y-Z-A1B2C3-000000')).toBeUndefined();
   });
 
+  it('supports logs only on the 2026 kit', () => {
+    expect(profileFor(V01)?.supportsLogs).toBe(false);
+    expect(profileFor(V02)?.supportsLogs).toBe(true);
+  });
+
   it('names the generation', () => {
     expect(kitGeneration(V01)).toBe('2019');
     expect(kitGeneration(V02)).toBe('2026');

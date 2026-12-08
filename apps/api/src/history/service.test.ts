@@ -10,6 +10,7 @@ const d = (value: string) => parsePlainDate(value) as PlainDate;
 const caps = (overrides: Partial<Capabilities> = {}): Capabilities => ({
   hasGas: true,
   hasExport: true,
+  hasLogs: false,
   importCounter: 'energy_produced', // swapped meter: import is in energy_produced
   counterOrientation: 'swapped',
   lastSeen: '2026-11-09T10:00:00Z',

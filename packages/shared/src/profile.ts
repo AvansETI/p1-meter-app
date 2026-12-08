@@ -5,10 +5,15 @@ export interface DeviceProfile {
   dynamicPattern: RegExp;
   sampleIntervalSec: number;
   liveMaxAgeSec: number;
+  /** Whether the kit writes an event log (`EMON_LOG_MEASUREMENT`). */
+  supportsLogs: boolean;
 }
 
 /** InfluxDB measurement written by the parser for every kit generation. */
 export const EMON_MEASUREMENT = 'dsmr';
+
+/** InfluxDB measurement with the kit event log (one point per message). */
+export const EMON_LOG_MEASUREMENT = 'kit_log';
 
 /** 2019 kit (ESP8266). */
 export const EMON_V01: DeviceProfile = {
@@ -16,6 +21,7 @@ export const EMON_V01: DeviceProfile = {
   dynamicPattern: /^[0-9A-F]{12}$/,
   sampleIntervalSec: 20,
   liveMaxAgeSec: 300,
+  supportsLogs: false,
 };
 
 /** 2026 kit (ESP32-C3). */
@@ -24,6 +30,7 @@ export const EMON_V02: DeviceProfile = {
   dynamicPattern: /^[0-9A-F]{12}$/,
   sampleIntervalSec: 20,
   liveMaxAgeSec: 300,
+  supportsLogs: true,
 };
 
 /** All known profiles, newest first: the order in which candidates are looked up. */

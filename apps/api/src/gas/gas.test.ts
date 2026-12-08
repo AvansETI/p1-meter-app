@@ -29,6 +29,7 @@ const HOUR_MS = 3_600_000;
 const CAPS: Capabilities = {
   hasGas: true,
   hasExport: false,
+  hasLogs: false,
   importCounter: 'energy_consumed',
   counterOrientation: 'as-named',
   lastSeen: '2026-11-14T10:00:00Z',

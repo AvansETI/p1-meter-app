@@ -22,7 +22,8 @@ import EmonIdForm from './EmonIdForm';
 
 /**
  * Header selector for the active EMON (#103). Only shown from two EMONs on: with one EMON
- * nothing about choosing is visible.
+ * nothing about choosing is visible. Below the split-pane breakpoint it is hidden (it overlapped
+ * the title and logo); on a phone the EMON is chosen in Settings.
  */
 export default function EmonSelector() {
   const { t } = useTranslation();
@@ -36,7 +37,7 @@ export default function EmonSelector() {
   const activeName = emons.find((emon) => emon.id === activeEmon)?.name || defaultName;
 
   return (
-    <IonButtons slot="end">
+    <IonButtons slot="end" className="emon-selector">
       <IonButton
         id="emon-selector"
         onClick={() => setOpen(true)}

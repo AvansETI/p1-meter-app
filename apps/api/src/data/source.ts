@@ -1,4 +1,4 @@
-import type { Capabilities } from '@p1/shared';
+import type { Capabilities, LogEntry, LogLevel } from '@p1/shared';
 
 /** Latest instantaneous power of one household. */
 export interface PowerPoint {
@@ -36,6 +36,15 @@ export interface GasDayEnd {
   time: number;
   dayEnd: number;
   value: number;
+}
+
+/** Selection of kit log entries; `from` is inclusive, `to` exclusive. */
+export interface LogQuery {
+  /** Entries at this level or more severe. */
+  minLevel: LogLevel;
+  from: Date;
+  to: Date;
+  limit: number;
 }
 
 /** Read access to household data; InfluxDB in production, a fake in tests. */
@@ -81,6 +90,13 @@ export interface HouseholdDataSource {
   recentPower(signature: string): Promise<PowerWindow[]>;
   /** Number of distinct households (signatures) with data in the last `days` days. */
   activeSignatureCount(days: number): Promise<number>;
+  /** Kit log entries of one household, newest first, at most `query.limit`. */
+  logs(signature: string, query: LogQuery): Promise<LogEntry[]>;
+  /** Log entries strictly newer than the given time (ms) per household, oldest first (one query). */
+  logsSince(
+    signatures: string[],
+    afterBySignature: Map<string, number>,
+  ): Promise<Map<string, LogEntry[]>>;
   ping(): Promise<boolean>;
 }
 

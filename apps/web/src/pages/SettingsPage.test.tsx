@@ -135,6 +135,26 @@ describe('SettingsPage', () => {
     expect(measured.closest('ion-label')).toHaveTextContent('Gemeten');
   });
 
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('shows the Logs row only for kits with logs (hasLogs=%s)', async (hasLogs, rows) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const caps = { hasLogs };
+      const body = url.startsWith('/api/v1/session') ? sessionResponse(caps) : capabilities(caps);
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    });
+    renderPage();
+    await screen.findByText('Kit uit 2019');
+    expect(screen.queryAllByText('Loggings')).toHaveLength(rows);
+    if (hasLogs)
+      expect(screen.getByText('Loggings').closest('ion-item')).toHaveAttribute(
+        'router-link',
+        '/logs',
+      );
+  });
+
   describe('EMON name and list', () => {
     const SECOND = '2019-ETI-EMON-V01-A1B2C3-000001';
 
