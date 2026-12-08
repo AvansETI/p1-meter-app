@@ -55,6 +55,8 @@ export const SessionResponseSchema = z.object({
   sessionId: z.string(),
   signature: z.string(),
   capabilities: CapabilitiesSchema,
+  /** The EMON's name, when one is set (docs/design/2026-12-08-multiple-emons.md §4a). */
+  name: z.string().optional(),
 });
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 

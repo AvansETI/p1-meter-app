@@ -7,6 +7,7 @@ import {
 } from '@p1/shared';
 import type { FastifyPluginCallback, FastifyReply } from 'fastify';
 import type { CapabilityService } from '../data/capabilities';
+import type { NameStore } from '../db/names';
 import { UpstreamError } from '../data/source';
 import type { AttemptCounter, SessionStore } from '../sessions';
 import { fail, resolveHousehold } from './household';
@@ -14,6 +15,7 @@ import { fail, resolveHousehold } from './household';
 export interface SessionRouteOptions {
   sessions: SessionStore;
   capabilities: CapabilityService;
+  names: NameStore;
   failedLookups: AttemptCounter;
   dailyAttempts: AttemptCounter;
   limits: { perMinute: number; perDay: number; failedPerHour: number };
@@ -23,7 +25,7 @@ const sessionId = (header: string | string[] | undefined) =>
   typeof header === 'string' ? header : undefined;
 
 export const sessionRoutes: FastifyPluginCallback<SessionRouteOptions> = (app, options, done) => {
-  const { sessions, capabilities, failedLookups, dailyAttempts, limits } = options;
+  const { sessions, capabilities, names, failedLookups, dailyAttempts, limits } = options;
 
   /** Wraps detection so an unreachable InfluxDB becomes a 503 instead of a 500. */
   async function lookup(signature: string, reply: FastifyReply) {
@@ -72,10 +74,12 @@ export const sessionRoutes: FastifyPluginCallback<SessionRouteOptions> = (app, o
         return fail(reply, 404, 'not_found');
       }
 
+      const name = names.get(signature);
       return {
         sessionId: sessions.create(signature),
         signature,
         capabilities: found,
+        ...(name !== null && { name }),
       } satisfies SessionResponse;
     },
   );

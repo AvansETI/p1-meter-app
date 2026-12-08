@@ -1,10 +1,19 @@
 import type { GasSharedSettings } from '@p1/shared';
 import { createContext, useContext } from 'react';
-import type { GasSettings, Language, Settings, Theme } from './storage';
+import type { EmonEntry, GasSettings, Language, Settings, Theme } from './storage';
 
 export interface SettingsValue {
+  /** `settings.emonId` is derived: the id of the active EMON. */
   settings: Settings;
+  emons: EmonEntry[];
+  activeEmon: string | undefined;
+  /** Replaces the active EMON's id, adds the first one, or (undefined) removes the active one. */
   setEmonId: (emonId: string | undefined) => void;
+  /** Adds an EMON and activates it; a known id is only activated; the limit is respected. */
+  addEmon: (id: string) => void;
+  switchEmon: (id: string) => void;
+  removeEmon: (id: string) => void;
+  setEmonName: (id: string, name: string | undefined) => void;
   setTheme: (theme: Theme) => void;
   setLanguage: (language: Language) => void;
   setFestive: (festive: boolean) => void;

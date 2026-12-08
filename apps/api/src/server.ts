@@ -17,6 +17,8 @@ import { historyRoutes } from './routes/history';
 import { AdminSessions } from './admin/sessions';
 import { backupDaily, openDatabase } from './db/database';
 import { PresetRepository } from './db/presets';
+import { NameStore } from './db/names';
+import { NAME_WRITES_PER_HOUR, nameRoutes } from './routes/name';
 import { adminRoutes, presetRoutes } from './routes/presets';
 import { TariffRepository } from './db/tariffs';
 import { liveRoutes } from './routes/live';
@@ -129,6 +131,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
   const presets = new PresetRepository(db);
   // Every opened or used session counts its household as an active user (#63).
   const usage = new UsageTracker(db);
+  const names = new NameStore(db, (sig) => usage.hash(sig));
   const sessions = new SessionStore(config.SESSION_TTL_HOURS * HOUR_MS, undefined, (signature) => {
     try {
       usage.record(signature);
@@ -288,9 +291,17 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
       });
       await api.register(statsRoutes, { source, usage });
       await api.register(gasRoutes, { sessions, capabilities, gas });
+      await api.register(nameRoutes, {
+        sessions,
+        capabilities,
+        names,
+        writes: new AttemptCounter(HOUR_MS),
+        writesPerHour: NAME_WRITES_PER_HOUR,
+      });
       await api.register(sessionRoutes, {
         sessions,
         capabilities,
+        names,
         failedLookups: new AttemptCounter(HOUR_MS),
         dailyAttempts: new AttemptCounter(24 * HOUR_MS),
         limits: {

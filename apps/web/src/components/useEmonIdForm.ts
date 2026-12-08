@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useSession } from '../session/context';
 
 /** State and actions of the EMON ID form, independent of the input component. */
-export function useEmonIdForm(onDone?: () => void) {
-  const { start } = useSession();
+export function useEmonIdForm(onDone?: () => void, mode: 'change' | 'add' = 'change') {
+  const { start, add } = useSession();
   const [value, setValue] = useState('');
   const [error, setError] = useState<ApiErrorCode | undefined>();
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function useEmonIdForm(onDone?: () => void) {
     }
     setBusy(true);
     setError(undefined);
-    const result = await start(value);
+    const result = await (mode === 'add' ? add : start)(value);
     setBusy(false);
     if (result.ok) onDone?.();
     else setError(result.error);

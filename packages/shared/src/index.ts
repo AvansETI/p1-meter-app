@@ -8,3 +8,4 @@ export * from './tariffs';
 export * from './costs';
 export * from './gas';
 export * from './tariff-presets';
+export * from './name';

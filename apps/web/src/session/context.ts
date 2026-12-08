@@ -12,8 +12,14 @@ export interface SessionValue {
   state: SessionState;
   /** Checks an EMON ID entered by the user; on success it is stored and becomes active. */
   start: (emonId: string) => Promise<ApiResult<unknown>>;
-  /** Forgets the EMON ID and all session data. */
+  /** Removes the active EMON and its session data (the next EMON, if any, becomes active). */
   clear: () => Promise<void>;
+  /** Checks an EMON ID, adds it to the list and activates it; the cache is cleared. */
+  add: (emonId: string) => Promise<ApiResult<unknown>>;
+  /** Opens the target's session first; only on success it becomes active and the cache is cleared. */
+  switchTo: (emonId: string) => Promise<ApiResult<unknown>>;
+  /** Removes an EMON from the list; the session closes when none is left. */
+  remove: (emonId: string) => Promise<void>;
 }
 
 export const SessionContext = createContext<SessionValue | null>(null);

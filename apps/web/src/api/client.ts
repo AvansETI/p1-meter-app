@@ -20,7 +20,9 @@ import {
   VERSION_HEADER,
   SessionResponseSchema,
   PresetTableSchema,
+  NameResponseSchema,
   type ApiErrorCode,
+  type NameResponse,
   type Capabilities,
   type GasSeries,
   type History,
@@ -251,6 +253,23 @@ export class ApiClient {
         body: JSON.stringify({ settings }),
       },
       GasSettingsSavedSchema,
+    );
+  }
+
+  getName(): Promise<ApiResult<NameResponse>> {
+    return this.authorized('/name', {}, NameResponseSchema);
+  }
+
+  /** Sets the name of the active EMON; an empty name removes it. */
+  putName(name: string): Promise<ApiResult<NameResponse>> {
+    return this.authorized(
+      '/name',
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      },
+      NameResponseSchema,
     );
   }
 

@@ -74,9 +74,17 @@ export const DEFAULT_GAS_SETTINGS: GasSettings = {
   share: false,
 };
 
-const SettingsSchema = z.object({
-  version: z.literal(1),
-  emonId: z.string().optional(),
+/** At most this many EMONs per device (docs/design/2026-12-08-multiple-emons.md §4). */
+export const MAX_EMONS = 10;
+
+const EmonEntrySchema = z.object({
+  id: z.string().min(1),
+  /** Local cache of the server's name; absent means no name set. */
+  name: z.string().optional().catch(undefined),
+});
+export type EmonEntry = z.infer<typeof EmonEntrySchema>;
+
+const BaseSettingsShape = {
   theme: ThemeSchema.catch('system'),
   language: LanguageSchema.catch('system'),
   /** When the install banner was last dismissed (ISO); it returns after 30 days. */
@@ -90,26 +98,102 @@ const SettingsSchema = z.object({
   gasSyncedFor: z.string().optional().catch(undefined),
   /** A gas settings change has not reached the server yet. */
   gasDirty: z.boolean().optional().catch(undefined),
+};
+
+const SettingsV2Schema = z.object({
+  version: z.literal(2),
+  emons: z.array(EmonEntrySchema).catch([]),
+  /** Id of the active entry in `emons`. */
+  activeEmon: z.string().optional().catch(undefined),
+  ...BaseSettingsShape,
 });
-export type Settings = z.infer<typeof SettingsSchema>;
+
+const SettingsV1Schema = z.object({
+  version: z.literal(1),
+  emonId: z.string().optional(),
+  ...BaseSettingsShape,
+});
+
+type StoredV2 = z.infer<typeof SettingsV2Schema>;
+
+/** Dedupes, caps the list and makes `activeEmon` point at an entry (the first when it does not). */
+function repairEmons(settings: StoredV2): StoredV2 {
+  const emons = settings.emons
+    .filter((emon, index) => settings.emons.findIndex((other) => other.id === emon.id) === index)
+    .slice(0, MAX_EMONS);
+  const activeEmon = emons.some((emon) => emon.id === settings.activeEmon)
+    ? settings.activeEmon
+    : emons[0]?.id;
+  return { ...settings, emons, activeEmon };
+}
+
+const SettingsSchema = z.union([
+  SettingsV2Schema.transform(repairEmons),
+  SettingsV1Schema.transform(({ version, emonId, ...rest }): StoredV2 => {
+    void version;
+    return repairEmons({
+      ...rest,
+      version: 2,
+      emons: emonId ? [{ id: emonId }] : [],
+      activeEmon: emonId,
+    });
+  }),
+]);
+
+/** What is persisted. */
+export type StoredSettings = StoredV2;
+
+/** Stored settings plus the derived id of the active EMON; never persisted. */
+export type Settings = StoredSettings & { emonId?: string };
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 1,
+  version: 2,
+  emons: [],
   theme: 'system',
   language: 'system',
   festive: true,
   gas: DEFAULT_GAS_SETTINGS,
 };
 
+/** Drops the derived `emonId`; a given `emonId` without a list becomes the only entry (and is active). */
+export function toStored(settings: Settings): StoredSettings {
+  const { emonId, ...rest } = settings;
+  if (emonId === undefined || rest.emons.length > 0) return repairEmons(rest);
+  return repairEmons({ ...rest, emons: [{ id: emonId }], activeEmon: emonId });
+}
+
+/** The id of the active EMON, if any. */
+export function activeEmonId(settings: StoredSettings): string | undefined {
+  return settings.emons.find((emon) => emon.id === settings.activeEmon)?.id;
+}
+
+/** Adds and activates an EMON; a known id is only activated; past the limit nothing changes. */
+export function withEmonAdded(settings: StoredSettings, id: string): StoredSettings {
+  if (settings.emons.some((emon) => emon.id === id)) return { ...settings, activeEmon: id };
+  if (settings.emons.length >= MAX_EMONS) return settings;
+  return { ...settings, emons: [...settings.emons, { id }], activeEmon: id };
+}
+
+/** Removes an EMON; removing the active one activates the next (or else the previous) entry. */
+export function withEmonRemoved(settings: StoredSettings, id: string): StoredSettings {
+  const index = settings.emons.findIndex((emon) => emon.id === id);
+  if (index < 0) return settings;
+  const emons = settings.emons.filter((emon) => emon.id !== id);
+  if (settings.activeEmon !== id) return { ...settings, emons };
+  return { ...settings, emons, activeEmon: (emons[index] ?? emons[index - 1])?.id };
+}
+
 /** Reads settings; falls back to defaults when storage is unavailable or the data is invalid. */
-export function loadSettings(storage: Storage | undefined = globalThis.localStorage): Settings {
+export function loadSettings(
+  storage: Storage | undefined = globalThis.localStorage,
+): StoredSettings {
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
+    if (!raw) return toStored(DEFAULT_SETTINGS);
     const parsed = SettingsSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : DEFAULT_SETTINGS;
+    return parsed.success ? parsed.data : toStored(DEFAULT_SETTINGS);
   } catch {
-    return DEFAULT_SETTINGS;
+    return toStored(DEFAULT_SETTINGS);
   }
 }
 
@@ -119,7 +203,7 @@ export function saveSettings(
   storage: Storage | undefined = globalThis.localStorage,
 ): void {
   try {
-    storage?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    storage?.setItem(SETTINGS_KEY, JSON.stringify(toStored(settings)));
   } catch {
     // Ignore: the in-memory state still works.
   }

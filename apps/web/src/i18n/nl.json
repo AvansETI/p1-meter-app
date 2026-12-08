@@ -189,6 +189,21 @@
     "remove": "Verwijderen",
     "removeConfirmTitle": "EMON ID verwijderen?",
     "removeConfirmText": "De app vergeet je EMON ID en instellingen op dit apparaat. Je kunt het later opnieuw invoeren.",
+    "name": "Naam",
+    "nameTitle": "Naam van deze EMON",
+    "nameDefault": "Mijn huis",
+    "namePlaceholder": "Mijn huis",
+    "nameHint": "Zet geen gevoelige gegevens in de naam: iedereen die het EMON ID kent, kan de naam lezen.",
+    "nameFailed": "De naam kon niet worden opgeslagen.",
+    "save": "Opslaan",
+    "add": "EMON toevoegen",
+    "addTitle": "EMON toevoegen",
+    "myEmons": "Mijn EMON's",
+    "switchTo": "Wissel naar {{name}}",
+    "active": "actief",
+    "removeEmon": "{{name}} verwijderen",
+    "removeEmonConfirmTitle": "EMON verwijderen?",
+    "removeEmonConfirmText": "De app vergeet deze EMON en de bijbehorende instellingen op dit apparaat. Je kunt hem later opnieuw toevoegen.",
     "meterInfo": "Meterinformatie",
     "loading": "Gegevens ophalen…",
     "unavailable": "Meterinformatie is nu niet beschikbaar.",
@@ -1113,5 +1128,8 @@
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
     "degreeDaysSoFar": "Graaddagen tot nu"
+  },
+  "selector": {
+    "label": "Actieve EMON: {{name}}"
   }
 }
