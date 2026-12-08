@@ -5,8 +5,8 @@ import { api } from '../api/client';
 const RECONNECT_MS = 5_000;
 
 /**
- * New log entries over SSE, oldest first. Only entries after `after` are delivered; a new
- * `after` (or toggling `enabled`) reconnects, so a resume catches up on what was missed.
+ * New log entries over SSE, oldest first. Only entries after `after` are delivered;
+ * toggling `enabled` reconnects from the latest `after`, so a resume catches up on what was missed.
  */
 export function useLogStream(
   enabled: boolean,
@@ -14,8 +14,11 @@ export function useLogStream(
   onEntries: (entries: LogEntry[]) => void,
 ) {
   const onEntriesRef = useRef(onEntries);
+  // `after` is only read when connecting: a new entry must not reconnect the stream.
+  const afterRef = useRef(after);
   useEffect(() => {
     onEntriesRef.current = onEntries;
+    afterRef.current = after;
   });
 
   useEffect(() => {
@@ -28,7 +31,7 @@ export function useLogStream(
       if (stopped) return;
       // Verifies the session and silently reopens it when the API forgot it.
       const check = await api.getCapabilities();
-      const url = api.logStreamUrl(after);
+      const url = api.logStreamUrl(afterRef.current);
       if (stopped) return;
       if (!check.ok || !url) {
         reconnectTimer = setTimeout(() => void connect(), RECONNECT_MS);
@@ -52,5 +55,5 @@ export function useLogStream(
       source?.close();
       clearTimeout(reconnectTimer);
     };
-  }, [enabled, after]);
+  }, [enabled]);
 }

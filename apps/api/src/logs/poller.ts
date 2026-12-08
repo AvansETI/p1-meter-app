@@ -49,7 +49,20 @@ export class LogPoller {
     this.timer = undefined;
   }
 
+  private ticking = false;
+
   async tick(): Promise<void> {
+    // A slow query must not overlap the next tick: both would deliver the same entries.
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      await this.poll();
+    } finally {
+      this.ticking = false;
+    }
+  }
+
+  private async poll(): Promise<void> {
     const signatures = [...this.listeners.keys()];
     if (signatures.length === 0) return;
     const cursors = new Map(

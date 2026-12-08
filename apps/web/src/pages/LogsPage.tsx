@@ -1,4 +1,5 @@
 import {
+  IonBackButton,
   IonBadge,
   IonButton,
   IonButtons,
@@ -170,7 +171,7 @@ export default function LogsPage() {
       if (wanted.length === 0) return;
       setPage((prev) =>
         prev?.key === key
-          ? { ...prev, entries: merge(prev.entries, wanted.reverse(), 'start') }
+          ? { ...prev, entries: merge(prev.entries, [...wanted].reverse(), 'start') }
           : prev,
       );
     },
@@ -194,7 +195,11 @@ export default function LogsPage() {
     <IonPage>
       <IonHeader>
         <IonToolbar>
+          <IonButtons slot="start">
+            <IonBackButton defaultHref="/settings" text={t('settings.title')} />
+          </IonButtons>
           <IonTitle>{t('logs.title')}</IonTitle>
+          <EmonSelector />
           <IonButtons slot="end">
             <IonButton
               onClick={() => setPaused((value) => !value)}
@@ -209,7 +214,6 @@ export default function LogsPage() {
         <FestiveDecoration />
       </IonHeader>
       <IonContent>
-        <EmonSelector />
         <div className="ion-padding" style={FILTERS_STYLE}>
           <IonSegment
             aria-label={t('logs.level')}

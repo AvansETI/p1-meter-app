@@ -4,6 +4,7 @@ import type { LogPoller } from '../logs/poller';
 import {
   DEFAULT_LIMIT,
   MAX_LIMIT,
+  MAX_WINDOW_MS,
   resolveWindow,
   supportsLogs,
   type LogService,
@@ -83,8 +84,11 @@ export const logsRoutes: FastifyPluginCallback<LogsRouteOptions> = (app, options
       const sessionId = request.query.session;
       const signature = sessions.get(sessionId);
       if (!signature || !sessionId) return fail(reply, 401, 'session_expired');
-      const after = parseDate(request.query.after);
-      if (after === null) return fail(reply, 400, 'invalid_format');
+      const requested = parseDate(request.query.after);
+      if (requested === null) return fail(reply, 400, 'invalid_format');
+      // A stale `after` must not make every poll scan the whole history.
+      const oldest = Date.now() - MAX_WINDOW_MS;
+      const after = requested && requested.getTime() < oldest ? new Date(oldest) : requested;
       // No log for this kit: nothing to stream, and 204 stops EventSource from reconnecting.
       if (!supportsLogs(signature)) return reply.code(204).send();
       if ((openStreams.get(sessionId) ?? 0) >= maxStreams) return fail(reply, 429, 'rate_limited');
