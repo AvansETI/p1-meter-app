@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.3',
+    date: '2026-12-08',
+    en: 'Rename any EMON from the list, and give an EMON a name when you add its ID.',
+    nl: 'Hernoem elke EMON vanuit de lijst en geef een EMON een naam bij het invoeren van het ID.',
+  },
+  {
     version: '2026.12.2',
     date: '2026-12-08',
     en: 'Impossible jumps in the meter counters, for example after a replaced meter or a changed counter source, no longer show as huge usage or return.',
