@@ -5,7 +5,7 @@ import type { SessionResponse } from '@p1/shared';
 import { api, type ApiResult } from '../api/client';
 import { useSettings } from '../settings/context';
 import { SettingsProvider } from '../settings/SettingsProvider';
-import { DEFAULT_SETTINGS } from '../settings/storage';
+import { DEFAULT_SETTINGS, type Settings } from '../settings/storage';
 import { SessionProvider } from './SessionProvider';
 import { useSession } from './context';
 
@@ -34,13 +34,13 @@ function Probe() {
   );
 }
 
-function setup(ids: string[], active: string) {
+function setup(ids: string[], active: string, extra: Partial<Settings> = {}) {
   const queryClient = new QueryClient();
   const clear = vi.spyOn(queryClient, 'clear');
   const emons = ids.map((id) => ({ id }));
   render(
     <QueryClientProvider client={queryClient}>
-      <SettingsProvider initial={{ ...DEFAULT_SETTINGS, emons, activeEmon: active }}>
+      <SettingsProvider initial={{ ...DEFAULT_SETTINGS, emons, activeEmon: active, ...extra }}>
         <SessionProvider>
           <Probe />
         </SessionProvider>
@@ -58,6 +58,35 @@ function setup(ids: string[], active: string) {
 }
 
 describe('SessionProvider with multiple EMONs', () => {
+  it('sends a pending gas change under the old session before switching', async () => {
+    const order: string[] = [];
+    vi.spyOn(api, 'ensureSession').mockImplementation((id) => {
+      order.push(`session ${id}`);
+      return Promise.resolve(session(id));
+    });
+    const save = vi.spyOn(api, 'saveGasSettings').mockImplementation(() => {
+      order.push('save');
+      return Promise.resolve({ ok: true, data: {} } as never);
+    });
+    const { out, click } = setup(['A', 'B'], 'B', { gasDirty: true, gasSyncedFor: 'B' });
+    await waitFor(() => expect(out().status).toBe('ready'));
+    order.length = 0;
+    click('switch A');
+    await waitFor(() => expect(out().activeEmon).toBe('A'));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['save', 'session A']);
+  });
+
+  it('sends nothing when no gas change is pending', async () => {
+    vi.spyOn(api, 'ensureSession').mockImplementation((id) => Promise.resolve(session(id)));
+    const save = vi.spyOn(api, 'saveGasSettings');
+    const { out, click } = setup(['A', 'B'], 'B', { gasDirty: false, gasSyncedFor: 'B' });
+    await waitFor(() => expect(out().status).toBe('ready'));
+    click('switch A');
+    await waitFor(() => expect(out().activeEmon).toBe('A'));
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('names the active EMON from the session response', async () => {
     vi.spyOn(api, 'ensureSession').mockResolvedValue(session('A', 'Home'));
     const { out } = setup(['A'], 'A');

@@ -4,6 +4,7 @@ import type { SessionResponse } from '@p1/shared';
 import { SessionContext, type SessionState } from './context';
 import { api } from '../api/client';
 import { useSettings } from '../settings/context';
+import { sharedGas } from '../settings/storage';
 
 const readyState = (data: SessionResponse): SessionState => ({
   status: 'ready',
@@ -11,8 +12,17 @@ const readyState = (data: SessionResponse): SessionState => ({
 });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { settings, activeEmon, emons, setEmonId, addEmon, switchEmon, removeEmon, setEmonName } =
-    useSettings();
+  const {
+    settings,
+    activeEmon,
+    emons,
+    setEmonId,
+    addEmon,
+    switchEmon,
+    removeEmon,
+    setEmonName,
+    markGasSynced,
+  } = useSettings();
   const queryClient = useQueryClient();
   const [state, setState] = useState<SessionState>(() =>
     settings.emonId ? { status: 'loading' } : { status: 'none' },
@@ -55,8 +65,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [setEmonId, setEmonName],
   );
 
+  // A gas change of the current EMON that has not been sent yet goes out under its own session,
+  // before the session changes; afterwards it would be dropped (§8 of the multiple-emons design).
+  const flushGas = useCallback(async () => {
+    if (!settings.gasDirty || !activeEmon || settings.gasSyncedFor !== activeEmon) return;
+    const sent = sharedGas(settings.gas);
+    const result = await api.saveGasSettings(sent);
+    if (result.ok) markGasSynced(sent, activeEmon);
+  }, [settings.gas, settings.gasDirty, settings.gasSyncedFor, activeEmon, markGasSynced]);
+
   const add = useCallback(
     async (emonId: string) => {
+      await flushGas();
       const result = await api.openSession(emonId);
       if (result.ok) {
         // No data of the previous EMON may show for the new one.
@@ -68,12 +88,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       return result;
     },
-    [addEmon, setEmonName, queryClient],
+    [flushGas, addEmon, setEmonName, queryClient],
   );
 
   const switchTo = useCallback(
     async (emonId: string) => {
       const previous = state;
+      await flushGas();
       setState({ status: 'loading' });
       const result = await api.ensureSession(emonId);
       if (!result.ok) {
@@ -87,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setState(readyState(result.data));
       return result;
     },
-    [state, switchEmon, setEmonName, queryClient],
+    [state, flushGas, switchEmon, setEmonName, queryClient],
   );
 
   const remove = useCallback(
