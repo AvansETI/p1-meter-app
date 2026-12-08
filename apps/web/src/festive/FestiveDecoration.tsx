@@ -112,6 +112,23 @@ const INFO_MS = 10_000;
 function HolidayInfo({ season }: { season: Season }) {
   const { t } = useTranslation();
   const [event, setEvent] = useState<MouseEvent | undefined>();
+  const button = useRef<HTMLButtonElement>(null);
+
+  // The button takes no pointer events itself (it would cover the buttons in the title bar,
+  // such as the EMON selector); a tap on the bare header opens the information instead.
+  useEffect(() => {
+    const header = button.current?.closest('ion-header');
+    if (!header) return;
+    const onClick = (e: Event) => {
+      const target = e.target as Element | null;
+      if (target?.closest('button, a, input, select, ion-button, ion-buttons, ion-back-button')) {
+        return;
+      }
+      setEvent(e as MouseEvent);
+    };
+    header.addEventListener('click', onClick);
+    return () => header.removeEventListener('click', onClick);
+  }, []);
 
   useEffect(() => {
     if (!event) return;
@@ -123,6 +140,7 @@ function HolidayInfo({ season }: { season: Season }) {
   return (
     <>
       <button
+        ref={button}
         type="button"
         className="festive__info"
         aria-label={t('festive.about', { name })}

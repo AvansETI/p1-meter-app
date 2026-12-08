@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { IonButtons, IonHeader, IonToolbar } from '@ionic/react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import '../i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -96,6 +97,36 @@ describe('Decoration: every scene is well filled (#75)', () => {
     const button = container.querySelector('.festive__info')!;
     expect(button.closest('.festive')).toBeNull();
     fireEvent.click(button);
+    expect(await screen.findByText(/een snor staan/)).toBeInTheDocument();
+  });
+});
+
+describe('Decoration: title bar buttons', () => {
+  function renderInHeader() {
+    return render(
+      <IonHeader>
+        <IonToolbar>
+          <IonButtons slot="end">
+            <button>Thuis</button>
+          </IonButtons>
+          <span>Titel</span>
+        </IonToolbar>
+        <Decoration season="movember" />
+      </IonHeader>,
+    );
+  }
+
+  it('lets taps through to the buttons in the bar instead of catching them', () => {
+    const css = readFileSync(path.join(__dirname, 'festive.css'), 'utf8');
+    expect(/\n\.festive__info \{([^}]*)\}/.exec(css)?.[1]).toMatch(/pointer-events: none;/);
+    renderInHeader();
+    fireEvent.click(screen.getByText('Thuis'));
+    expect(screen.queryByText(/een snor staan/)).toBeNull();
+  });
+
+  it('opens the description on a tap on the bare bar', async () => {
+    renderInHeader();
+    fireEvent.click(screen.getByText('Titel'));
     expect(await screen.findByText(/een snor staan/)).toBeInTheDocument();
   });
 });
