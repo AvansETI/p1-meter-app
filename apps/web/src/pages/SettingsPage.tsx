@@ -4,6 +4,7 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonItem,
   IonLabel,
   IonList,
@@ -18,7 +19,8 @@ import {
   IonToggle,
   IonToolbar,
 } from '@ionic/react';
-import { formatDynamicPart, kitGeneration, type Capabilities } from '@p1/shared';
+import { checkmark } from 'ionicons/icons';
+import { EMON_NAME_MAX, formatDynamicPart, kitGeneration, type Capabilities } from '@p1/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ToolbarLogo from '../components/ToolbarLogo';
@@ -30,6 +32,7 @@ import { OFFERABLE, useInstall } from '../install/useInstall';
 import { useSession } from '../session/context';
 import { useSettings } from '../settings/context';
 import { LanguageSchema, ThemeSchema } from '../settings/storage';
+import { api } from '../api/client';
 import { dateFormat } from '../i18n/dates';
 
 const dateTime = () => dateFormat({ dateStyle: 'medium', timeStyle: 'short' });
@@ -77,10 +80,26 @@ function MeterInfo({ capabilities }: { capabilities: Capabilities }) {
 
 export default function SettingsPage() {
   const { t } = useTranslation();
-  const { settings, setTheme, setLanguage, setFestive, setGas } = useSettings();
-  const { state, clear } = useSession();
+  const { settings, emons, activeEmon, setTheme, setLanguage, setFestive, setGas, setEmonName } =
+    useSettings();
+  const { state, clear, switchTo, remove } = useSession();
   const [changing, setChanging] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameFailed, setNameFailed] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeId, setRemoveId] = useState<string | undefined>();
+  const defaultName = t('settings.nameDefault');
+  const activeName = emons.find((emon) => emon.id === activeEmon)?.name;
+
+  async function saveName(raw: string): Promise<void> {
+    if (!activeEmon) return;
+    const name = raw.trim();
+    setNameFailed(false);
+    const result = await api.putName(name);
+    if (result.ok) setEmonName(activeEmon, name || undefined);
+    else setNameFailed(true);
+  }
   const install = useInstall();
 
   return (
@@ -109,13 +128,59 @@ export default function SettingsPage() {
               </IonNote>
             </IonItem>
           ) : null}
+          {settings.emonId && (
+            <IonItem button detail={false} onClick={() => setEditingName(true)}>
+              <IonLabel className="ion-text-wrap">
+                <h3>{t('settings.name')}</h3>
+                {nameFailed && <p>{t('settings.nameFailed')}</p>}
+              </IonLabel>
+              <IonNote slot="end">{activeName || defaultName}</IonNote>
+            </IonItem>
+          )}
           <IonItem button detail={false} onClick={() => setChanging(true)}>
             <IonLabel color="primary">{t('settings.change')}</IonLabel>
+          </IonItem>
+          <IonItem button detail={false} onClick={() => setAdding(true)}>
+            <IonLabel color="primary">{t('settings.add')}</IonLabel>
           </IonItem>
           <IonItem button detail={false} onClick={() => setConfirmRemove(true)}>
             <IonLabel color="danger">{t('settings.remove')}</IonLabel>
           </IonItem>
         </IonList>
+
+        {emons.length >= 2 && (
+          <IonList inset>
+            <IonListHeader>{t('settings.myEmons')}</IonListHeader>
+            {emons.map((emon) => {
+              const name = emon.name || defaultName;
+              const isActive = emon.id === activeEmon;
+              return (
+                <IonItem key={emon.id}>
+                  <IonLabel
+                    onClick={isActive ? undefined : () => void switchTo(emon.id)}
+                    role={isActive ? undefined : 'button'}
+                    aria-label={isActive ? undefined : t('settings.switchTo', { name })}
+                  >
+                    <h3>{name}</h3>
+                    <p>{formatDynamicPart(emon.id)}</p>
+                  </IonLabel>
+                  {isActive && (
+                    <IonIcon icon={checkmark} slot="end" aria-label={t('settings.active')} />
+                  )}
+                  <IonButton
+                    slot="end"
+                    fill="clear"
+                    color="danger"
+                    aria-label={t('settings.removeEmon', { name })}
+                    onClick={() => setRemoveId(emon.id)}
+                  >
+                    {t('settings.remove')}
+                  </IonButton>
+                </IonItem>
+              );
+            })}
+          </IonList>
+        )}
 
         <IonList inset>
           <IonListHeader>{t('settings.meterInfo')}</IonListHeader>
@@ -255,6 +320,60 @@ export default function SettingsPage() {
             <EmonIdForm onDone={() => setChanging(false)} />
           </IonContent>
         </IonModal>
+
+        <IonModal isOpen={adding} onDidDismiss={() => setAdding(false)}>
+          <IonHeader>
+            <IonToolbar>
+              <IonTitle>{t('settings.addTitle')}</IonTitle>
+              <IonButtons slot="end">
+                <IonButton onClick={() => setAdding(false)}>{t('common.close')}</IonButton>
+              </IonButtons>
+            </IonToolbar>
+          </IonHeader>
+          <IonContent className="ion-padding">
+            <EmonIdForm mode="add" onDone={() => setAdding(false)} />
+          </IonContent>
+        </IonModal>
+
+        <IonAlert
+          isOpen={editingName}
+          header={t('settings.nameTitle')}
+          message={t('settings.nameHint')}
+          inputs={[
+            {
+              name: 'name',
+              type: 'text',
+              value: activeName ?? '',
+              placeholder: defaultName,
+              attributes: { maxlength: EMON_NAME_MAX },
+            },
+          ]}
+          buttons={[
+            { text: t('common.cancel'), role: 'cancel' },
+            {
+              text: t('settings.save'),
+              handler: (data: { name?: string }) => void saveName(data.name ?? ''),
+            },
+          ]}
+          onDidDismiss={() => setEditingName(false)}
+        />
+
+        <IonAlert
+          isOpen={removeId !== undefined}
+          header={t('settings.removeEmonConfirmTitle')}
+          message={t('settings.removeEmonConfirmText')}
+          buttons={[
+            { text: t('common.cancel'), role: 'cancel' },
+            {
+              text: t('settings.remove'),
+              role: 'destructive',
+              handler: () => {
+                if (removeId) void remove(removeId);
+              },
+            },
+          ]}
+          onDidDismiss={() => setRemoveId(undefined)}
+        />
 
         <IonAlert
           isOpen={confirmRemove}

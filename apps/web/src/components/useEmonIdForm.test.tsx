@@ -22,10 +22,13 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </QueryClientProvider>
 );
 
-function setup(onDone?: () => void) {
-  return renderHook(() => ({ form: useEmonIdForm(onDone), settings: useSettings().settings }), {
-    wrapper,
-  });
+function setup(onDone?: () => void, mode?: 'change' | 'add') {
+  return renderHook(
+    () => ({ form: useEmonIdForm(onDone, mode), settings: useSettings().settings }),
+    {
+      wrapper,
+    },
+  );
 }
 
 describe('useEmonIdForm', () => {
@@ -77,5 +80,35 @@ describe('useEmonIdForm', () => {
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('/api/v1/session');
     expect(JSON.parse(init?.body as string)).toEqual({ emonId: 'A1B2C3-000000' });
+  });
+
+  it('add mode keeps the current EMON and adds the new one', async () => {
+    // The first response is for the session the provider reopens for the stored EMON.
+    mockFetch({ status: 200, body: sessionResponse() }, { status: 200, body: sessionResponse() });
+    const { result } = renderHook(
+      () => ({ form: useEmonIdForm(undefined, 'add'), settings: useSettings() }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={new QueryClient()}>
+            <SettingsProvider
+              initial={{
+                ...DEFAULT_SETTINGS,
+                emons: [{ id: '2019-ETI-EMON-V01-FFFFFF-000000' }],
+                activeEmon: '2019-ETI-EMON-V01-FFFFFF-000000',
+              }}
+            >
+              <SessionProvider>{children}</SessionProvider>
+            </SettingsProvider>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    act(() => void result.current.form.input('a1b2c3000000'));
+    await act(() => result.current.form.submit());
+    expect(result.current.settings.emons.map((emon) => emon.id)).toEqual([
+      '2019-ETI-EMON-V01-FFFFFF-000000',
+      SIGNATURE,
+    ]);
+    expect(result.current.settings.activeEmon).toBe(SIGNATURE);
   });
 });
