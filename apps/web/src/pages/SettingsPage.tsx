@@ -19,7 +19,7 @@ import {
   IonToggle,
   IonToolbar,
 } from '@ionic/react';
-import { checkmark } from 'ionicons/icons';
+import { checkmark, documentTextOutline } from 'ionicons/icons';
 import { EMON_NAME_MAX, formatDynamicPart, kitGeneration, type Capabilities } from '@p1/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -308,6 +308,16 @@ export default function SettingsPage() {
           isOpen={install.sheetOpen}
           onClose={install.closeSheet}
         />
+
+        {/* On desktop Logs and About are their own items in the side menu. */}
+        {state.status === 'ready' && state.capabilities.hasLogs && (
+          <IonList inset className="settings__about">
+            <IonItem routerLink="/logs" routerDirection="forward">
+              <IonIcon aria-hidden="true" slot="start" icon={documentTextOutline} />
+              <IonLabel>{t('nav.logs')}</IonLabel>
+            </IonItem>
+          </IonList>
+        )}
 
         {/* On desktop About is its own item in the side menu. */}
         <AboutSection className="settings__about" />

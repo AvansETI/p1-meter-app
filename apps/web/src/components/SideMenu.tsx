@@ -8,7 +8,13 @@ import { navItems } from '../navigation';
 import BrandLogo from './BrandLogo';
 
 /** Desktop navigation; only visible when the split pane is expanded (≥ 992 px). */
-export default function SideMenu({ hasGas }: { hasGas: boolean }) {
+export default function SideMenu({
+  hasGas,
+  hasLogs = false,
+}: {
+  hasGas: boolean;
+  hasLogs?: boolean;
+}) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { isAdmin } = useAdmin();
@@ -19,7 +25,7 @@ export default function SideMenu({ hasGas }: { hasGas: boolean }) {
         <BrandLogo className="app-side-menu__logo" />
         <p className="app-side-menu__name">{t('app.shortName')}</p>
         <IonList lines="none">
-          {navItems(hasGas, true).map((item) => (
+          {navItems(hasGas, true, hasLogs).map((item) => (
             <Fragment key={item.tab}>
               {isAdmin && item.tab === 'about' && (
                 <IonItem

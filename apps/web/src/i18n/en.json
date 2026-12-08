@@ -13,7 +13,8 @@
     "history": "History",
     "settings": "Settings",
     "gas": "Gas analysis",
-    "about": "About"
+    "about": "About",
+    "logs": "Logs"
   },
   "admin": {
     "menu": "Admin",
@@ -146,6 +147,30 @@
     "gasChartLabel": "Bar chart of the gas use per hour over the last 24 hours",
     "gasGap": "(not split up)",
     "gasHourlyNote": "Your meter reports the gas reading once an hour; use shows up an hour later."
+  },
+  "logs": {
+    "title": "Logs",
+    "level": "Level",
+    "levelAll": "All",
+    "levelWarning": "Warning+",
+    "levelError": "Error",
+    "period": "Period",
+    "periodHour": "1 hour",
+    "periodDay": "24 hours",
+    "periodWeek": "7 days",
+    "levelBadge": {
+      "debug": "DEBUG",
+      "info": "INFO",
+      "warning": "WARNING",
+      "error": "ERROR"
+    },
+    "meta": "Firmware {{fw}} · uptime {{uptime}}",
+    "loadMore": "Load more",
+    "empty": "No logs in this period",
+    "error": "Could not load the logs.",
+    "pause": "Pause live updates",
+    "resume": "Resume live updates",
+    "paused": "Live updates paused"
   },
   "history": {
     "title": "History",
