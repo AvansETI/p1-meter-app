@@ -1,6 +1,6 @@
 # Multiple EMONs per device
 
-Issue: #103. Status: approved (2026-12-08).
+Issue: #103. Status: built (steps 0-5), not released.
 
 ## 1. Goal
 
