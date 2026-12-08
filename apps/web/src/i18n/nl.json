@@ -158,6 +158,10 @@
     "periodHour": "1 uur",
     "periodDay": "24 uur",
     "periodWeek": "7 dagen",
+    "periodCustom": "Eigen periode",
+    "from": "Van",
+    "to": "Tot",
+    "rangeInvalid": "Kies een periode van maximaal 30 dagen",
     "levelBadge": {
       "debug": "DEBUG",
       "info": "INFO",

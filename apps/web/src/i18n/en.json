@@ -158,6 +158,10 @@
     "periodHour": "1 hour",
     "periodDay": "24 hours",
     "periodWeek": "7 days",
+    "periodCustom": "Custom",
+    "from": "From",
+    "to": "To",
+    "rangeInvalid": "Choose a period of at most 30 days",
     "levelBadge": {
       "debug": "DEBUG",
       "info": "INFO",

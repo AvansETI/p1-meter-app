@@ -109,6 +109,37 @@ describe('LogsPage', () => {
     expect(Date.parse(last.get('to')!) - Date.parse(last.get('from')!)).toBe(7 * 24 * 3_600_000);
   });
 
+  it('requests a custom range and keeps the stream off for a range in the past', async () => {
+    const queries = setup([]);
+    await stream();
+    fireEvent.click(screen.getByText('Eigen periode'));
+    fireEvent.change(screen.getByLabelText('Van'), { target: { value: '2026-12-01T08:00' } });
+    fireEvent.change(screen.getByLabelText('Tot'), { target: { value: '2026-12-02T09:30' } });
+    await waitFor(() =>
+      expect(queries.at(-1)?.get('from')).toBe(new Date('2026-12-01T08:00').toISOString()),
+    );
+    expect(queries.at(-1)?.get('to')).toBe(new Date('2026-12-02T09:30').toISOString());
+    await waitFor(() => expect(FakeEventSource.instances[0]?.close).toHaveBeenCalled());
+  });
+
+  it('shows a hint and does not fetch for an invalid or too long range', async () => {
+    const queries = setup([]);
+    await waitFor(() => expect(queries).toHaveLength(1));
+    fireEvent.click(screen.getByText('Eigen periode'));
+    // The default custom range (last 24 hours) is valid and loads once.
+    await waitFor(() => expect(queries).toHaveLength(2));
+    const hint = 'Kies een periode van maximaal 30 dagen';
+    fireEvent.change(screen.getByLabelText('Van'), { target: { value: '2026-10-01T08:00' } });
+    fireEvent.change(screen.getByLabelText('Tot'), { target: { value: '2026-12-01T08:00' } });
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Tot'), { target: { value: '2026-09-01T08:00' } });
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Tot'), { target: { value: '' } });
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(queries).toHaveLength(2);
+  });
+
   it('loads the next page with nextBefore', async () => {
     const before = entry(1).time;
     const queries = setup([
