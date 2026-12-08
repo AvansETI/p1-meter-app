@@ -9,6 +9,7 @@ const SIG_V02 = '2026-MNEXT-EMON-V02-A1B2C3-000000';
 const CAPS: Capabilities = {
   hasGas: true,
   hasExport: true,
+  hasLogs: false,
   importCounter: 'energy_produced',
   counterOrientation: 'swapped',
   lastSeen: '2026-11-09T10:00:00Z',

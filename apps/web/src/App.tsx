@@ -23,6 +23,7 @@ import GasPage from './pages/GasPage';
 import GasSettingsPage from './pages/GasSettingsPage';
 import HistoryPage from './pages/HistoryPage';
 import LivePage from './pages/LivePage';
+import LogsPage from './pages/LogsPage';
 import SettingsPage from './pages/SettingsPage';
 import TariffsPage from './pages/TariffsPage';
 import WelcomePage from './pages/WelcomePage';
@@ -39,12 +40,13 @@ function MainLayout() {
   const { state } = useSession();
   const { settings } = useSettings();
   const hasGas = state.status === 'ready' && state.capabilities.hasGas;
+  const hasLogs = state.status === 'ready' && state.capabilities.hasLogs;
   const showGas = hasGas && settings.gas.enabled;
   useGasWarmup(settings.emonId, settings.gas, hasGas);
   useGasSettingsSync(settings.emonId, hasGas);
   return (
     <IonSplitPane contentId="main" when="lg">
-      <SideMenu hasGas={showGas} />
+      <SideMenu hasGas={showGas} hasLogs={hasLogs} />
       <div className="ion-page" id="main">
         <IonTabs>
           <IonRouterOutlet>
@@ -60,12 +62,22 @@ function MainLayout() {
               }
             />
             <Route path="/settings/gas" element={<GasSettingsPage />} />
+            <Route
+              path="/logs"
+              element={
+                state.status === 'ready' && !hasLogs ? (
+                  <Navigate to="/live" replace />
+                ) : (
+                  <LogsPage />
+                )
+              }
+            />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/live" replace />} />
           </IonRouterOutlet>
           <IonTabBar slot="bottom" className="app-tab-bar">
-            {navItems(showGas).map((item) => (
+            {navItems(showGas, false, hasLogs).map((item) => (
               <IonTabButton key={item.tab} tab={item.tab} href={item.path}>
                 <IonIcon aria-hidden="true" icon={item.icon} />
                 <IonLabel>{t(item.labelKey)}</IonLabel>

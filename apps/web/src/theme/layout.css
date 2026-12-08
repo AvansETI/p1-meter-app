@@ -1075,3 +1075,10 @@ ion-menu.app-side-menu ion-item.selected {
   border-radius: 2px;
   background: var(--marker);
 }
+
+/* The EMON selector overlaps the title and logo on a phone; there it is chosen in Settings. */
+@media (max-width: 991px) {
+  .emon-selector {
+    display: none;
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { API_BASE, isHealthResponse } from './api';
+import { API_BASE, LogEntrySchema, LogsResponseSchema, isHealthResponse } from './api';
 
 describe('API_BASE', () => {
   it('is versioned', () => {
@@ -18,4 +18,22 @@ describe('isHealthResponse', () => {
       expect(isHealthResponse(value)).toBe(false);
     },
   );
+});
+
+describe('log schemas', () => {
+  const entry = {
+    time: '2026-12-08T10:00:00Z',
+    level: 'warning',
+    message: 'wifi lost',
+    fw: '1.2.3',
+    uptimeMs: 5000,
+  };
+
+  it('accepts a page of entries', () => {
+    expect(LogsResponseSchema.safeParse({ entries: [entry], nextBefore: null }).success).toBe(true);
+  });
+
+  it('rejects an unknown level', () => {
+    expect(LogEntrySchema.safeParse({ ...entry, level: 'fatal' }).success).toBe(false);
+  });
 });

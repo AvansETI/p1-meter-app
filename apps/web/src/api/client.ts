@@ -7,6 +7,7 @@ import {
   CostsTodaySchema,
   TariffVersionSchema,
   LiveSnapshotSchema,
+  LogsResponseSchema,
   RecentSeriesSchema,
   StatsResponseSchema,
   TodayTotalsSchema,
@@ -32,6 +33,8 @@ import {
   type TariffVersion,
   type Period,
   type LiveSnapshot,
+  type LogLevel,
+  type LogsResponse,
   type RecentSeries,
   type TodayTotals,
   type SessionResponse,
@@ -342,6 +345,30 @@ export class ApiClient {
 
   getRecent(): Promise<ApiResult<RecentSeries>> {
     return this.authorized('/live/recent', {}, RecentSeriesSchema);
+  }
+
+  /** One page of kit logs, newest first; `before` is the `nextBefore` of the previous page. */
+  getLogs(query: {
+    minLevel: LogLevel;
+    from: string;
+    to: string;
+    before?: string;
+    limit?: number;
+  }): Promise<ApiResult<LogsResponse>> {
+    const params = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, String(value)]],
+      ),
+    ).toString();
+    return this.authorized(`/logs?${params}`, {}, LogsResponseSchema);
+  }
+
+  /** URL of the log event stream; only entries newer than `after` are delivered. */
+  logStreamUrl(after?: string): string | undefined {
+    if (!this.sessionId) return undefined;
+    const params = new URLSearchParams({ session: this.sessionId });
+    if (after) params.set('after', after);
+    return `${API_BASE}/logs/stream?${params.toString()}`;
   }
 
   /** URL of the live event stream; EventSource cannot send headers, so the session is a query parameter. */
