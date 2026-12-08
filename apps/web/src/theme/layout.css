@@ -1082,3 +1082,10 @@ ion-menu.app-side-menu ion-item.selected {
     display: none;
   }
 }
+
+/* The full EMON ID is long: let it wrap instead of overflowing the row. */
+.settings__emon-id {
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  text-align: end;
+}

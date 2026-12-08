@@ -215,6 +215,7 @@
     "emonId": "EMON ID",
     "kit": "Meter kit",
     "kitGeneration": "{{year}} kit",
+    "kitVersion": "{{version}} ({{year}})",
     "remove": "Remove",
     "removeConfirmTitle": "Remove EMON ID?",
     "removeConfirmText": "The app forgets your EMON ID and settings on this device. You can enter it again later.",

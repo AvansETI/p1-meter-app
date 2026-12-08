@@ -46,7 +46,6 @@ export default function EmonIdForm({
           autocapitalize="characters"
           autocomplete="off"
           spellcheck={false}
-          maxlength={13}
           aria-invalid={form.error ? 'true' : undefined}
           aria-describedby="emon-form-error"
           onIonInput={(event) => {
