@@ -1,53 +1,125 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { SessionResponse } from '@p1/shared';
 import { SessionContext, type SessionState } from './context';
 import { api } from '../api/client';
 import { useSettings } from '../settings/context';
 
+const readyState = (data: SessionResponse): SessionState => ({
+  status: 'ready',
+  capabilities: data.capabilities,
+});
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { settings, setEmonId } = useSettings();
+  const { settings, activeEmon, emons, setEmonId, addEmon, switchEmon, removeEmon, setEmonName } =
+    useSettings();
   const queryClient = useQueryClient();
   const [state, setState] = useState<SessionState>(() =>
     settings.emonId ? { status: 'loading' } : { status: 'none' },
   );
+  // The EMON whose session was opened by switchTo()/add(), so the effect does not open it twice.
+  const opened = useRef<string | undefined>(undefined);
 
   // Reopen the session for a stored EMON ID (app start, or after the API restarted).
   useEffect(() => {
     if (!settings.emonId) return;
+    if (opened.current === settings.emonId) return;
     let active = true;
+    setState((current) => (current.status === 'loading' ? current : { status: 'loading' }));
     void api.ensureSession(settings.emonId).then((result) => {
       if (!active) return;
-      setState(
-        result.ok
-          ? { status: 'ready', capabilities: result.data.capabilities }
-          : { status: 'error', error: result.error },
-      );
+      if (result.ok) {
+        opened.current = result.data.signature;
+        setEmonName(result.data.signature, result.data.name);
+        setState(readyState(result.data));
+      } else {
+        setState({ status: 'error', error: result.error });
+      }
     });
     return () => {
       active = false;
     };
-  }, [settings.emonId]);
+  }, [settings.emonId, setEmonName]);
 
   const start = useCallback(
     async (emonId: string) => {
       const result = await api.openSession(emonId);
       if (result.ok) {
-        setState({ status: 'ready', capabilities: result.data.capabilities });
+        opened.current = result.data.signature;
+        setEmonName(result.data.signature, result.data.name);
+        setState(readyState(result.data));
         setEmonId(result.data.signature);
       }
       return result;
     },
-    [setEmonId],
+    [setEmonId, setEmonName],
+  );
+
+  const add = useCallback(
+    async (emonId: string) => {
+      const result = await api.openSession(emonId);
+      if (result.ok) {
+        // No data of the previous EMON may show for the new one.
+        queryClient.clear();
+        opened.current = result.data.signature;
+        addEmon(result.data.signature);
+        setEmonName(result.data.signature, result.data.name);
+        setState(readyState(result.data));
+      }
+      return result;
+    },
+    [addEmon, setEmonName, queryClient],
+  );
+
+  const switchTo = useCallback(
+    async (emonId: string) => {
+      const previous = state;
+      setState({ status: 'loading' });
+      const result = await api.ensureSession(emonId);
+      if (!result.ok) {
+        setState(previous);
+        return result;
+      }
+      queryClient.clear();
+      opened.current = result.data.signature;
+      switchEmon(emonId);
+      setEmonName(emonId, result.data.name);
+      setState(readyState(result.data));
+      return result;
+    },
+    [state, switchEmon, setEmonName, queryClient],
+  );
+
+  const remove = useCallback(
+    async (emonId: string) => {
+      const wasActive = emonId === activeEmon;
+      const noneLeft = wasActive && emons.every((emon) => emon.id === emonId);
+      removeEmon(emonId);
+      if (!wasActive) return;
+      queryClient.clear();
+      if (noneLeft) {
+        opened.current = undefined;
+        await api.closeSession();
+        setState({ status: 'none' });
+      } else {
+        setState({ status: 'loading' });
+      }
+    },
+    [activeEmon, emons, removeEmon, queryClient],
   );
 
   const clear = useCallback(async () => {
-    await api.closeSession();
-    // Forget cached household data as well.
-    queryClient.clear();
-    setEmonId(undefined);
-    setState({ status: 'none' });
-  }, [setEmonId, queryClient]);
+    if (activeEmon) {
+      await remove(activeEmon);
+    } else {
+      await api.closeSession();
+      setState({ status: 'none' });
+    }
+  }, [activeEmon, remove]);
 
-  const value = useMemo(() => ({ state, start, clear }), [state, start, clear]);
+  const value = useMemo(
+    () => ({ state, start, clear, add, switchTo, remove }),
+    [state, start, clear, add, switchTo, remove],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
