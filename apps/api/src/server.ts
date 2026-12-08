@@ -22,6 +22,9 @@ import { NAME_WRITES_PER_HOUR, nameRoutes } from './routes/name';
 import { adminRoutes, presetRoutes } from './routes/presets';
 import { TariffRepository } from './db/tariffs';
 import { liveRoutes } from './routes/live';
+import { logsRoutes } from './routes/logs';
+import { LogPoller } from './logs/poller';
+import { LogService } from './logs/service';
 import { CostService } from './costs/service';
 import { CostViews } from './costs/views';
 import { CostCache } from './db/costs';
@@ -124,6 +127,9 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
   const live = new LiveService(source);
   const poller = new LivePoller(source, live, app.log, deps.pollIntervalMs);
   app.addHook('onClose', () => poller.stop());
+  const logs = new LogService(source);
+  const logPoller = new LogPoller(logs, app.log, deps.pollIntervalMs);
+  app.addHook('onClose', () => logPoller.stop());
 
   // App database (tariffs, #36): in memory for tests, a file in DATA_DIR otherwise.
   const db = openDatabase(config.NODE_ENV === 'test' ? ':memory:' : config.DATA_DIR);
@@ -278,6 +284,12 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         capabilities,
         live,
         poller,
+        heartbeatMs: deps.heartbeatMs,
+      });
+      await api.register(logsRoutes, {
+        sessions,
+        logs,
+        poller: logPoller,
         heartbeatMs: deps.heartbeatMs,
       });
       await api.register(presetRoutes, { presets });

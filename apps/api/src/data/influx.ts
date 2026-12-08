@@ -1,5 +1,14 @@
 import { InfluxDB, type QueryApi } from '@influxdata/influxdb-client';
-import { EMON_MEASUREMENT, SIGNATURE_PATTERN, type Capabilities } from '@p1/shared';
+import {
+  EMON_LOG_MEASUREMENT,
+  EMON_MEASUREMENT,
+  LOG_LEVELS,
+  LogLevelSchema,
+  SIGNATURE_PATTERN,
+  profileFor,
+  type Capabilities,
+  type LogEntry,
+} from '@p1/shared';
 import { dayKey } from '../usage/tracker';
 import { decideOrientation, type DayStats } from './orientation';
 import { plausibleIncrease } from './steps';
@@ -10,6 +19,7 @@ import {
   type GasData,
   type GasDayEnd,
   type HouseholdDataSource,
+  type LogQuery,
   type PowerPoint,
   type PowerWindow,
 } from './source';
@@ -42,6 +52,22 @@ function toPowerPoints(rows: Record<string, unknown>[]): Map<string, PowerPoint>
     points.set(signature, point);
   }
   return points;
+}
+
+/** Max log entries per poll for all households together. */
+const LOGS_SINCE_LIMIT = 500;
+
+/** Pivoted `kit_log` row → entry; rows without a valid time or level are dropped. */
+function toLogEntry(row: Record<string, unknown>): LogEntry | null {
+  const level = LogLevelSchema.safeParse(row.level);
+  if (typeof row._time !== 'string' || !level.success) return null;
+  return {
+    time: row._time,
+    level: level.data,
+    message: typeof row.message === 'string' ? row.message : '',
+    fw: typeof row.fw === 'string' ? row.fw : '',
+    uptimeMs: num(row.uptime_ms) ?? 0,
+  };
 }
 
 /** Flux string literal; JSON escaping is a valid subset of Flux string escaping. */
@@ -122,6 +148,7 @@ export class InfluxDataSource implements HouseholdDataSource {
     return {
       hasGas: max('gas_delivered') > 0,
       hasExport: max('power_produced') > 0,
+      hasLogs: profileFor(signature)?.supportsLogs ?? false,
       lastSeen,
       ...decideOrientation([...days.values()]),
     };
@@ -370,6 +397,58 @@ schema.tagValues(bucket: ${literal(this.options.bucket)}, tag: "signature", star
   |> count()`);
     const value = rows[0]?._value;
     return typeof value === 'number' ? value : 0;
+  }
+
+  async logs(signature: string, query: LogQuery): Promise<LogEntry[]> {
+    assertNormalized(signature);
+    const levels = LOG_LEVELS.slice(LOG_LEVELS.indexOf(query.minLevel))
+      .map((level) => `r.level == ${literal(level)}`)
+      .join(' or ');
+    const rows = await this.query(`
+from(bucket: ${literal(this.options.bucket)})
+  |> range(start: ${query.from.toISOString()}, stop: ${query.to.toISOString()})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_LOG_MEASUREMENT)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => ${levels})
+  |> filter(fn: (r) => r._field == "message" or r._field == "fw" or r._field == "uptime_ms")
+  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+  |> group()
+  |> sort(columns: ["_time"], desc: true)
+  |> limit(n: ${Math.trunc(query.limit)})`);
+    return rows.flatMap((row) => toLogEntry(row) ?? []);
+  }
+
+  async logsSince(
+    signatures: string[],
+    afterBySignature: Map<string, number>,
+  ): Promise<Map<string, LogEntry[]>> {
+    const result = new Map<string, LogEntry[]>();
+    for (let i = 0; i < signatures.length; i += LATEST_BATCH) {
+      const batch = signatures.slice(i, i + LATEST_BATCH);
+      batch.forEach(assertNormalized);
+      const start = Math.min(...batch.map((signature) => afterBySignature.get(signature) ?? 0));
+      const pattern = `/^(${batch.join('|')})$/`;
+      const rows = await this.query(`
+from(bucket: ${literal(this.options.bucket)})
+  |> range(start: ${new Date(start).toISOString()})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_LOG_MEASUREMENT)} and r.signature =~ ${pattern})
+  |> filter(fn: (r) => r._field == "message" or r._field == "fw" or r._field == "uptime_ms")
+  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+  |> group(columns: ["signature"])
+  |> sort(columns: ["_time"], desc: true)
+  |> limit(n: ${LOGS_SINCE_LIMIT})`);
+      for (const row of rows) {
+        const entry = toLogEntry(row);
+        const { signature } = row;
+        if (!entry || typeof signature !== 'string') continue;
+        if (Date.parse(entry.time) <= (afterBySignature.get(signature) ?? 0)) continue;
+        const list = result.get(signature) ?? [];
+        list.push(entry);
+        result.set(signature, list);
+      }
+    }
+    // Rows arrive newest first; listeners get oldest first.
+    for (const list of result.values()) list.reverse();
+    return result;
   }
 
   async ping(): Promise<boolean> {

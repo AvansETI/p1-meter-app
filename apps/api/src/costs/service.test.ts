@@ -13,6 +13,7 @@ import { quarterStarts } from './usage';
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
 const caps: Capabilities = {
   hasExport: false,
+  hasLogs: false,
   hasGas: false,
   importCounter: 'energy_consumed',
   counterOrientation: 'as-named',

@@ -43,6 +43,8 @@ export type SessionRequest = z.infer<typeof SessionRequestSchema>;
 export const CapabilitiesSchema = z.object({
   hasGas: z.boolean(),
   hasExport: z.boolean(),
+  /** Whether the kit has an event log (from its device profile). */
+  hasLogs: z.boolean(),
   /** Influx field that holds the import (grid → home) counter for this household. */
   importCounter: z.enum(['energy_consumed', 'energy_produced']),
   counterOrientation: z.enum(['as-named', 'swapped', 'unknown']),
@@ -50,6 +52,29 @@ export const CapabilitiesSchema = z.object({
   lastSeen: z.string(),
 });
 export type Capabilities = z.infer<typeof CapabilitiesSchema>;
+
+/** Log levels ordered by severity, least severe first. */
+export const LOG_LEVELS = ['debug', 'info', 'warning', 'error'] as const;
+export const LogLevelSchema = z.enum(LOG_LEVELS);
+export type LogLevel = z.infer<typeof LogLevelSchema>;
+
+export const LogEntrySchema = z.object({
+  /** ISO timestamp. */
+  time: z.string(),
+  level: LogLevelSchema,
+  message: z.string(),
+  fw: z.string(),
+  uptimeMs: z.number(),
+});
+export type LogEntry = z.infer<typeof LogEntrySchema>;
+
+export const LogsResponseSchema = z.object({
+  /** Newest first. */
+  entries: z.array(LogEntrySchema),
+  /** Pass as `before` for the next page; null on the last page. */
+  nextBefore: z.string().nullable(),
+});
+export type LogsResponse = z.infer<typeof LogsResponseSchema>;
 
 export const SessionResponseSchema = z.object({
   sessionId: z.string(),
