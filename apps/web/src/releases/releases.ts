@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.2',
+    date: '2026-12-08',
+    en: 'Impossible jumps in the meter counters, for example after a replaced meter or a changed counter source, no longer show as huge usage or return.',
+    nl: 'Onmogelijke sprongen in de meterstanden, bijvoorbeeld na een vervangen meter of een andere tellerbron, geven geen enorm verbruik of teruglevering meer.',
+  },
+  {
     version: '2026.12.1',
     date: '2026-12-08',
     en: 'Multiple EMONs per device: add more households, give each a name and switch between them.',
