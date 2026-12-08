@@ -54,18 +54,28 @@ export const sessionRoutes: FastifyPluginCallback<SessionRouteOptions> = (app, o
       const normalized = body.success ? normalizeEmonId(body.data.emonId) : { ok: false as const };
       if (!normalized.ok) return fail(reply, 400, 'invalid_format');
 
-      // Unknown and inactive IDs take the same path and get the same answer.
-      const result = await lookup(normalized.signature, reply);
-      if (result.reply) return result.reply;
-      if (!result.capabilities) {
+      // Unknown and inactive IDs take the same path and get the same answer. Without a prefix
+      // every profile is a candidate (newest first); the first one with data wins.
+      let signature: string | undefined;
+      let found: Capabilities | null = null;
+      for (const candidate of normalized.candidates) {
+        const result = await lookup(candidate, reply);
+        if (result.reply) return result.reply;
+        if (result.capabilities) {
+          signature = candidate;
+          found = result.capabilities;
+          break;
+        }
+      }
+      if (!signature || !found) {
         if (failedLookups.add(ip) >= limits.failedPerHour) failedLookups.restartWindow(ip);
         return fail(reply, 404, 'not_found');
       }
 
       return {
-        sessionId: sessions.create(normalized.signature),
-        signature: normalized.signature,
-        capabilities: result.capabilities,
+        sessionId: sessions.create(signature),
+        signature,
+        capabilities: found,
       } satisfies SessionResponse;
     },
   );

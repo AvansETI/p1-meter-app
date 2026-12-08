@@ -2,7 +2,7 @@ import { maskSignature } from '@p1/shared';
 import type { FastifyServerOptions } from 'fastify';
 import type { Config } from './config';
 
-const SIGNATURE_IN_TEXT = /\b\d{4}-[A-Z]{3}-[A-Z]{4}-V\d{2}-[0-9A-F]{6}-[0-9A-F]{6}\b/g;
+const SIGNATURE_IN_TEXT = /\b\d{4}-[A-Z]{3,5}-[A-Z]{4}-V\d{2}-[0-9A-F]{6}-[0-9A-F]{6}\b/g;
 
 /** Replaces every signature in strings, arrays and plain objects with its masked form. */
 export function maskSignatures<T>(value: T, depth = 0): T {
