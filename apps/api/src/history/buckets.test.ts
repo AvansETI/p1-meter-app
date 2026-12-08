@@ -87,7 +87,7 @@ describe('bucketDeltas', () => {
     const last = new Map([
       [base, 10],
       [starts[0]!, 11],
-      [starts[3]!, 311], // 300 kWh over ~4 h is below 100 kW
+      [starts[3]!, 311], // 300 kWh over ~4 h is below the limit
     ]);
     const deltas = bucketDeltas(last, starts, base, now, limit);
     expect(deltas[3]?.value).toBe(300);

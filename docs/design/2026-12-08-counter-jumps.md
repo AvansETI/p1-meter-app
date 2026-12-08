@@ -39,7 +39,7 @@ stay mis-oriented until the data is fixed.
 A step of a counter is **implausible** when it exceeds what the household connection can deliver
 in the time between the two readings:
 
-- electricity (`energy_consumed`, `energy_produced`): more than **100 kW** x elapsed hours
+- electricity (`energy_consumed`, `energy_produced`): more than **500 kW** x elapsed hours
   (a 3 x 80 A connection is ~55 kW),
 - gas (`gas_delivered`): more than **100 m3/h** x elapsed hours.
 
