@@ -80,10 +80,12 @@ Do not use the home-assistant MCP server in this project.
 ## Product rules
 
 - A household is identified by its **signature** (Influx tag `signature`), e.g.
-  `2019-ETI-EMON-V01-A1B2C3-000000`. The prefix (`2019-ETI-EMON-V01`) selects a device
-  profile; the dynamic part is derived from a MAC address.
-- Input: the prefix is prefilled, the user types only the dynamic part; case-insensitive,
-  dashes optional; normalize to the canonical form.
+  `2019-ETI-EMON-V01-A1B2C3-000000` (2019 kit) or `2026-MNEXT-EMON-V02-A1B2C3-000000`
+  (2026 kit). The prefix selects a device profile (`packages/shared/src/profile.ts`); the
+  dynamic part is derived from a MAC address.
+- Input: the user types only the dynamic part or pastes the full ID; case-insensitive,
+  dashes optional. Without a prefix the API tries every profile (newest first) and uses the
+  one with data; normalize to the canonical form.
 - Public access, no login (deliberate). Therefore: never enumerate signatures, respond
   neutrally to unknown signatures, rate-limit to prevent guessing.
 - One active signature and all settings are stored locally in the browser.

@@ -14,6 +14,11 @@ describe('maskSignatures', () => {
     expect(masked.nested.n).toBe(3);
   });
 
+  it('masks 2026 kit signatures too', () => {
+    const masked = maskSignatures({ msg: 'lookup for 2026-MNEXT-EMON-V02-A1B2C3-0F0F0F failed' });
+    expect(masked.msg).toBe('lookup for 2026-MNEXT-EMON-V02-…-0F0F failed');
+  });
+
   it('leaves non-plain objects alone', () => {
     const error = new Error('x');
     expect(maskSignatures({ err: error }).err).toBe(error);
