@@ -4,7 +4,7 @@
  * replaced. A 3 x 80 A connection is ~55 kW.
  */
 export const MAX_ELECTRICITY_KW = 55;
-export const MAX_GAS_M3_PER_HOUR = 100;
+export const MAX_GAS_M3_PER_HOUR = 10;
 
 /** The largest plausible step (kWh or m³) of a counter over `hours`. */
 export function maxCounterStep(field: string, hours: number): number {
