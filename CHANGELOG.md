@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.4] - 2026-12-08
+
+The EMON selector in the title bar works again during holidays, and the redundant Change row is gone from Settings.
+
 ## [2026.12.3] - 2026-12-08
 
 Rename any EMON from the list, and give an EMON a name when you add its ID.
@@ -140,6 +144,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.4]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.4
 [2026.12.3]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.3
 [2026.12.2]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.2
 [2026.12.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.1

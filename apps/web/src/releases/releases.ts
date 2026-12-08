@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.4',
+    date: '2026-12-08',
+    en: 'The EMON selector in the title bar works again during holidays, and the redundant Change row is gone from Settings.',
+    nl: 'De EMON-keuzelijst in de titelbalk werkt weer tijdens feestdagen en de overbodige rij Wijzigen is uit de instellingen.',
+  },
+  {
     version: '2026.12.3',
     date: '2026-12-08',
     en: 'Rename any EMON from the list, and give an EMON a name when you add its ID.',
