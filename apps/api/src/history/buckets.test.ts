@@ -70,6 +70,34 @@ describe('bucketDeltas', () => {
     expect(deltas[3]!.gapStart).toBe(starts[1]);
   });
 
+  it('ignores a jump no connection can deliver and continues from the new value', () => {
+    const limit = (hours: number) => 100 * hours;
+    const last = new Map([
+      [base, 10],
+      [starts[0]!, 11],
+      [starts[1]!, 54_626], // re-based counter
+      [starts[2]!, 54_627],
+    ]);
+    const deltas = bucketDeltas(last, starts, base, now, limit);
+    expect(deltas.map((x) => x.value)).toEqual([1, null, 1, null, null, null]);
+  });
+
+  it('does not hide real use after a gap: the limit grows with the elapsed time', () => {
+    const limit = (hours: number) => 100 * hours;
+    const last = new Map([
+      [base, 10],
+      [starts[0]!, 11],
+      [starts[3]!, 311], // 300 kWh over ~4 h is below the limit
+    ]);
+    const deltas = bucketDeltas(last, starts, base, now, limit);
+    expect(deltas[3]?.value).toBe(300);
+  });
+
+  it('shows nothing for the first reading of a counter', () => {
+    const deltas = bucketDeltas(new Map([[starts[0]!, 54_000]]), starts, base, now, () => 1);
+    expect(deltas.map((x) => x.value)).toEqual([null, null, null, null, null, null]);
+  });
+
   it('uses an older value as baseline and marks the gap from the baseline bucket', () => {
     const last = new Map([
       [base - 5 * H, 7],

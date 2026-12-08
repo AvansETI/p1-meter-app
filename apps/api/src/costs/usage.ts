@@ -1,8 +1,9 @@
-import { addDays, type PlainDate } from '@p1/shared';
+import { addDays, maxCounterStep, type PlainDate } from '@p1/shared';
 import { zonedToUtc } from '../time';
 import type { DayUsage, QuarterUsage } from './engine';
 
 const QUARTER_MS = 15 * 60_000;
+const HOUR_MS = 3_600_000;
 /**
  * Gaps up to an hour are normal (kits pause; gas meters report hourly) and spread without
  * marking the result as an estimate.
@@ -32,12 +33,13 @@ export interface CounterSeries {
  * Use per quarter hour from counter values (docs/design/2026-11-09-costs.md §3.2). Unlike the
  * history buckets, use during a gap is spread evenly over the gap's quarters (marked as
  * estimated when the gap is longer than an hour), so totals match the counters. Quarters after the last value or after `now` are
- * null (unknown); a counter going down (meter replaced) counts as 0.
+ * null (unknown); a counter going down (meter replaced) or jumping up implausibly (re-based) counts as 0.
  */
 export function quarterDeltas(
   series: CounterSeries,
   starts: number[],
   now: number,
+  field = 'energy_consumed',
 ): { values: Array<number | null>; estimated: boolean[] } {
   const values: Array<number | null> = starts.map(() => null);
   const estimated = starts.map(() => false);
@@ -57,12 +59,15 @@ export function quarterDeltas(
       return;
     }
     if (known !== undefined) {
-      const delta = value - known;
+      let delta = value - known;
       const gap = missed + pending.length;
+      // A step no connection can deliver (re-based counter) counts like a replaced counter.
+      const jump = delta > maxCounterStep(field, ((gap + 2) * QUARTER_MS) / HOUR_MS);
+      if (jump) delta = 0;
       const share = Math.max(0, delta) / (gap + 1);
       for (const j of [...pending, i]) {
         values[j] = share;
-        estimated[j] = gap > NORMAL_GAP_QUARTERS || delta < 0;
+        estimated[j] = gap > NORMAL_GAP_QUARTERS || delta < 0 || jump;
       }
     }
     known = value;
@@ -92,7 +97,7 @@ export function dayUsages(input: UsageInput): DayUsage[] {
   const starts = perDay.flat();
   const imports = quarterDeltas(input.importSeries, starts, input.now);
   const exports = input.exportSeries && quarterDeltas(input.exportSeries, starts, input.now);
-  const gas = input.gasSeries && quarterDeltas(input.gasSeries, starts, input.now);
+  const gas = input.gasSeries && quarterDeltas(input.gasSeries, starts, input.now, 'gas_delivered');
 
   let offset = 0;
   return input.days.map((date, d) => {
