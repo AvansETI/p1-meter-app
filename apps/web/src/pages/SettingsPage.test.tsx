@@ -150,6 +150,7 @@ describe('SettingsPage', () => {
           });
         }
         if (url.startsWith('/api/v1/session')) {
+          if (init?.method === 'DELETE') return json({});
           const sent = (JSON.parse(init?.body as string) as { emonId: string }).emonId;
           return json({
             ...sessionResponse({}),
@@ -195,6 +196,24 @@ describe('SettingsPage', () => {
       renderEmons([{ id: SIGNATURE }]);
       fireEvent.click(await screen.findByText('EMON toevoegen'));
       expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('renames an inactive EMON through a one-off session', async () => {
+      renderEmons([{ id: SIGNATURE, name: 'Thuis' }, { id: SECOND }]);
+      await screen.findByText('Gemeten');
+      const fetch = vi.mocked(globalThis.fetch);
+      fetch.mockClear();
+      fireEvent.click(screen.getByLabelText('Naam van Mijn huis wijzigen'));
+      const dialog = screen.getByRole('alertdialog', { name: 'Naam van deze EMON' });
+      fireEvent.change(dialog.querySelector('input')!, { target: { value: 'Vakantiehuis' } });
+      fireEvent.click(dialog.querySelectorAll('button')[1]!);
+      await waitFor(() => expect(screen.getByLabelText('Wissel naar Vakantiehuis')).toBeTruthy());
+      const calls = fetch.mock.calls.map(
+        ([url, init]) => `${init?.method ?? 'GET'} ${typeof url === 'string' ? url : ''}`,
+      );
+      expect(calls.some((call) => call.startsWith('PUT /api/v1/name'))).toBe(true);
+      // The active session is not replaced: no switch to the other EMON.
+      expect(screen.getByLabelText('Wissel naar Vakantiehuis')).toBeInTheDocument();
     });
 
     it('lists two EMONs, switches to the inactive one and removes with confirmation', async () => {

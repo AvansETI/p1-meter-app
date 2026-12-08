@@ -82,6 +82,41 @@ describe('useEmonIdForm', () => {
     expect(JSON.parse(init?.body as string)).toEqual({ emonId: 'A1B2C3-000000' });
   });
 
+  it('saves the optional name for the new EMON; a failing save does not block the ID', async () => {
+    const fetch = mockFetch(
+      { status: 200, body: sessionResponse() },
+      { status: 200, body: { name: 'Thuis' } },
+    );
+    const onDone = vi.fn();
+    const { result } = renderHook(
+      () => ({ form: useEmonIdForm(onDone), settings: useSettings() }),
+      { wrapper },
+    );
+    act(() => void result.current.form.input('a1b2c3000000'));
+    act(() => result.current.form.setName('  Thuis '));
+    await act(() => result.current.form.submit());
+    const [url, init] = fetch.mock.calls[1]!;
+    expect(url).toBe('/api/v1/name');
+    expect(JSON.parse(init?.body as string)).toEqual({ name: 'Thuis' });
+    expect(result.current.settings.emons).toEqual([{ id: SIGNATURE, name: 'Thuis' }]);
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('still accepts the ID when the name could not be saved', async () => {
+    mockFetch({ status: 200, body: sessionResponse() }, { status: 502, body: '<html>' });
+    const onDone = vi.fn();
+    const { result } = renderHook(
+      () => ({ form: useEmonIdForm(onDone), settings: useSettings() }),
+      { wrapper },
+    );
+    act(() => void result.current.form.input('a1b2c3000000'));
+    act(() => result.current.form.setName('Thuis'));
+    await act(() => result.current.form.submit());
+    expect(onDone).toHaveBeenCalled();
+    expect(result.current.settings.settings.emonId).toBe(SIGNATURE);
+    expect(result.current.settings.emons).toEqual([{ id: SIGNATURE }]);
+  });
+
   it('add mode keeps the current EMON and adds the new one', async () => {
     // The first response is for the session the provider reopens for the stored EMON.
     mockFetch({ status: 200, body: sessionResponse() }, { status: 200, body: sessionResponse() });

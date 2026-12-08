@@ -8,6 +8,7 @@ import {
   IonNote,
   IonSpinner,
 } from '@ionic/react';
+import { EMON_NAME_MAX } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import { useEmonIdForm } from './useEmonIdForm';
 
@@ -57,6 +58,19 @@ export default function EmonIdForm({
           {form.error ? t(`welcome.errors.${form.error}`) : ''}
         </p>
       </div>
+
+      <IonInput
+        className="emon-form__input"
+        label={t('welcome.nameLabel')}
+        labelPlacement="stacked"
+        fill="outline"
+        placeholder={t('settings.nameDefault')}
+        value={form.name}
+        autocomplete="off"
+        maxlength={EMON_NAME_MAX}
+        helperText={t('welcome.nameHelp')}
+        onIonInput={(event) => form.setName(String(event.detail.value ?? ''))}
+      />
 
       <IonButton type="submit" expand="block" disabled={form.busy}>
         {form.busy ? (
