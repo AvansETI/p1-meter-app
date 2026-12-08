@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.6] - 2026-12-08
+
+Settings shows the full EMON ID and the kit hardware version, a full EMON ID can be pasted, and the Logs page has a clearer layout with readable date fields in dark mode.
+
 ## [2026.12.5] - 2026-12-08
 
 New Logs page for 2026 kits with the event log of your EMON, filterable by level and period and updating live. On phones the EMON selector moved to Settings.
@@ -148,6 +152,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.6]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.6
 [2026.12.5]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.5
 [2026.12.4]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.4
 [2026.12.3]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.3

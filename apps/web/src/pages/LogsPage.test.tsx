@@ -8,6 +8,7 @@ import { FakeEventSource, installFakeEventSource } from '../test/eventsource';
 import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
 import { renderWithProviders } from '../test/render';
 import LogsPage from './LogsPage';
+import { formatUptime } from './formatUptime';
 
 vi.mock('@ionic/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ionic/react')>();
@@ -76,6 +77,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('formatUptime', () => {
+  it.each([
+    [2_000, '2s'],
+    [62_000, '1m 2s'],
+    [3_725_000, '1h 2m 5s'],
+    [90_061_000, '1d 1h 1m 1s'],
+    [3_600_000, '1h 0m 0s'],
+  ])('formats %i ms as %s', (ms, expected) => {
+    expect(formatUptime(ms)).toBe(expected);
+  });
+});
+
 describe('LogsPage', () => {
   it('lists entries newest first with level, firmware and uptime', async () => {
     setup([{ entries: [entry(2, { level: 'error' }), entry(1)], nextBefore: null }]);
@@ -83,7 +96,7 @@ describe('LogsPage', () => {
     expect(messages.map((m) => m.textContent)).toEqual(['message 2', 'message 1']);
     expect(screen.getByText('FOUT')).toBeInTheDocument();
     expect(screen.getByText('INFO')).toBeInTheDocument();
-    expect(screen.getAllByText('Firmware 1.2.3 · uptime 1h 2m 5s')).toHaveLength(2);
+    expect(screen.getAllByText('uptime 1h 2m 5s')).toHaveLength(2);
   });
 
   it('shows the empty state', async () => {

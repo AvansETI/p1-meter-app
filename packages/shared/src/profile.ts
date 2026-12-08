@@ -7,6 +7,8 @@ export interface DeviceProfile {
   liveMaxAgeSec: number;
   /** Whether the kit writes an event log (`EMON_LOG_MEASUREMENT`). */
   supportsLogs: boolean;
+  /** Hardware version of the kit board, shown in Settings. */
+  hardwareVersion: string;
 }
 
 /** InfluxDB measurement written by the parser for every kit generation. */
@@ -22,6 +24,7 @@ export const EMON_V01: DeviceProfile = {
   sampleIntervalSec: 20,
   liveMaxAgeSec: 300,
   supportsLogs: false,
+  hardwareVersion: '2.1',
 };
 
 /** 2026 kit (ESP32-C3). */
@@ -31,6 +34,7 @@ export const EMON_V02: DeviceProfile = {
   sampleIntervalSec: 20,
   liveMaxAgeSec: 300,
   supportsLogs: true,
+  hardwareVersion: '3.1',
 };
 
 /** All known profiles, newest first: the order in which candidates are looked up. */
