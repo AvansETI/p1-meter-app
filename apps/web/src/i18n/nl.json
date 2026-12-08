@@ -186,8 +186,6 @@
     "emonId": "EMON ID",
     "kit": "Meterkit",
     "kitGeneration": "Kit uit {{year}}",
-    "change": "Wijzigen",
-    "changeTitle": "EMON ID wijzigen",
     "remove": "Verwijderen",
     "removeConfirmTitle": "EMON ID verwijderen?",
     "removeConfirmText": "De app vergeet je EMON ID en instellingen op dit apparaat. Je kunt het later opnieuw invoeren.",
