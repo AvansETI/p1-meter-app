@@ -1,6 +1,6 @@
 # Multiple EMONs per device
 
-Issue: #103. Status: proposal, waiting for approval.
+Issue: #103. Status: approved (2026-12-08).
 
 ## 1. Goal
 
@@ -47,7 +47,7 @@ activeEmon?: string; // signature of the active entry
 
 ## 4a. Name on the server (`apps/api`, `packages/shared`)
 
-- **Table** (migration 9), keyed like the gas settings by the salted hash of the signature
+- **Table** (migration 10), keyed like the gas settings by the salted hash of the signature
   (`UsageTracker.hash`), because a name is personal data:
 
   ```sql
