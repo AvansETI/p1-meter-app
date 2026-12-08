@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.5',
+    date: '2026-12-08',
+    en: 'New Logs page for 2026 kits with the event log of your EMON, filterable by level and period and updating live. On phones the EMON selector moved to Settings.',
+    nl: 'Nieuwe pagina Loggings voor 2026-kits met het logboek van je EMON, te filteren op niveau en periode en live bijgewerkt. Op telefoons staat de EMON-keuze nu in de instellingen.',
+  },
+  {
     version: '2026.12.4',
     date: '2026-12-08',
     en: 'The EMON selector in the title bar works again during holidays, and the redundant Change row is gone from Settings.',
