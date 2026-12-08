@@ -32,6 +32,12 @@ describe('quarterDeltas', () => {
     ]);
   });
 
+  it('counts a jump no connection can deliver as 0 and marks it as an estimate', () => {
+    const result = quarterDeltas(series([10, 11, 54_000, 54_001], 9), starts.slice(0, 4), now);
+    expect(result.values).toEqual([1, 1, 0, 1]);
+    expect(result.estimated).toEqual([false, false, true, false]);
+  });
+
   it('spreads use over a gap; only gaps longer than an hour are estimates', () => {
     const short = quarterDeltas(series([10, undefined, undefined, 13], 9), starts.slice(0, 4), now);
     expect(short.values).toEqual([1, 1, 1, 1]);

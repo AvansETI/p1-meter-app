@@ -1,6 +1,6 @@
 # Counter jumps in the totals
 
-Issue: #105. Status: proposal, waiting for approval.
+Issue: #105. Status: approved; scope narrowed (see §1a).
 
 ## 1. Problem
 
@@ -19,6 +19,20 @@ leaves a bucket without a baseline empty (`null`).
 
 A negative step is already handled (`null`, the new value becomes the baseline). A jump **up**
 is not: it is indistinguishable from real use, except that it is physically impossible.
+
+## 1a. Root cause and scope (added after approval)
+
+The jump is caused by replacing the old `emon2influx` parser by the new one on 2026-12-08 around
+13:00 UTC. The old parser wrote production and consumption the wrong way round for the households
+detected as `swapped`; the new one writes them as named. At the switch one counter jumps up by the
+whole lifetime total and the other drops, for every household with swapped data (the 2019 and
+2026 kits of the same household showed identical figures).
+
+The proper fix is to correct the stored data (rewrite the swapped points in the bucket); that is
+done outside this app and takes time. Until then and as a general safeguard, this change only
+makes the app robust against an impossible step. It does **not** add a cut-over moment: the
+orientation detection stays as it is and follows the corrected data. Readings after the switch
+stay mis-oriented until the data is fixed.
 
 ## 2. Rule
 
