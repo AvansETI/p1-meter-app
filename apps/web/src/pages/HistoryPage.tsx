@@ -30,6 +30,7 @@ import { chevronBack, chevronForward } from 'ionicons/icons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Hourglass from '../components/Hourglass';
+import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { useDelayed } from '../components/useDelayed';
@@ -251,6 +252,7 @@ export default function HistoryPage() {
       <IonHeader>
         <IonToolbar>
           <IonTitle>{t('history.title')}</IonTitle>
+          <EmonSelector />
           <ToolbarLogo />
         </IonToolbar>
         <FestiveDecoration />

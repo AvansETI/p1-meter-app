@@ -1128,5 +1128,8 @@
     "fillExpected": "Fill in your expected annual use for a settlement forecast",
     "usedSoFar": "Used so far",
     "degreeDaysSoFar": "Degree days so far"
+  },
+  "selector": {
+    "label": "Active EMON: {{name}}"
   }
 }

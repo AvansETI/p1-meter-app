@@ -23,6 +23,7 @@ import { checkmark } from 'ionicons/icons';
 import { EMON_NAME_MAX, formatDynamicPart, kitGeneration, type Capabilities } from '@p1/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import EmonIdForm from '../components/EmonIdForm';
@@ -107,6 +108,7 @@ export default function SettingsPage() {
       <IonHeader>
         <IonToolbar>
           <IonTitle>{t('settings.title')}</IonTitle>
+          <EmonSelector />
           <ToolbarLogo />
         </IonToolbar>
         <FestiveDecoration />

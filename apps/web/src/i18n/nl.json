@@ -1128,5 +1128,8 @@
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
     "degreeDaysSoFar": "Graaddagen tot nu"
+  },
+  "selector": {
+    "label": "Actieve EMON: {{name}}"
   }
 }
