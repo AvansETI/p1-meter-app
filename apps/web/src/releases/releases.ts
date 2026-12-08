@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.0',
+    date: '2026-12-08',
+    en: 'Support for the 2026 meter kits: enter your EMON ID and the app finds your kit automatically.',
+    nl: 'Ondersteuning voor de meterkits van 2026: voer je EMON ID in en de app herkent je kit automatisch.',
+  },
+  {
     version: '2026.11.1',
     date: '2026-11-28',
     en: 'Export fees can be negative, for an extra payment such as a solar bonus.',
