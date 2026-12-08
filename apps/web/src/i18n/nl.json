@@ -168,7 +168,7 @@
       "warning": "WAARSCHUWING",
       "error": "FOUT"
     },
-    "meta": "Firmware {{fw}} · uptime {{uptime}}",
+    "uptime": "uptime {{uptime}}",
     "loadMore": "Meer laden",
     "empty": "Geen loggings in deze periode",
     "error": "De loggings konden niet worden geladen.",

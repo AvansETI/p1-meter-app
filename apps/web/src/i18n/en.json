@@ -168,7 +168,7 @@
       "warning": "WARNING",
       "error": "ERROR"
     },
-    "meta": "Firmware {{fw}} · uptime {{uptime}}",
+    "uptime": "uptime {{uptime}}",
     "loadMore": "Load more",
     "empty": "No logs in this period",
     "error": "Could not load the logs.",

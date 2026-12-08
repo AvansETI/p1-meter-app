@@ -28,6 +28,7 @@ import FestiveDecoration from '../festive/FestiveDecoration';
 import { dateFormat } from '../i18n/dates';
 import { useLogStream } from '../logs/useLogStream';
 import { useSession } from '../session/context';
+import { formatUptime } from './formatUptime';
 
 const MAX_ENTRIES = 1000;
 const PAGE_SIZE = 100;
@@ -78,22 +79,6 @@ function merge(current: LogEntry[], added: LogEntry[], where: 'start' | 'end'): 
   });
   const merged = where === 'start' ? [...fresh, ...current] : [...current, ...fresh];
   return merged.slice(0, MAX_ENTRIES);
-}
-
-function formatUptime(ms: number): string {
-  const total = Math.floor(ms / 1000);
-  const days = Math.floor(total / 86_400);
-  const hours = Math.floor((total % 86_400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  return [
-    days > 0 ? `${days}d` : '',
-    days + hours > 0 ? `${hours}h` : '',
-    `${minutes}m`,
-    `${seconds}s`,
-  ]
-    .filter(Boolean)
-    .join(' ');
 }
 
 /** Formats a date as the local "YYYY-MM-DDTHH:mm" value of a datetime-local input. */
@@ -281,6 +266,7 @@ export default function LogsPage() {
                 {t('logs.from')}{' '}
                 <input
                   type="datetime-local"
+                  className="logs__date"
                   value={from}
                   onChange={(event) => setFrom(event.target.value)}
                 />
@@ -289,6 +275,7 @@ export default function LogsPage() {
                 {t('logs.to')}{' '}
                 <input
                   type="datetime-local"
+                  className="logs__date"
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
                 />
@@ -314,16 +301,16 @@ export default function LogsPage() {
             {entries.map((entry) => (
               <IonItem key={entryKey(entry)}>
                 <IonLabel className="ion-text-wrap">
-                  <p>
-                    <time dateTime={entry.time}>{time().format(new Date(entry.time))}</time>{' '}
+                  <p className="logs__head">
+                    <span>
+                      <time dateTime={entry.time}>{time().format(new Date(entry.time))}</time>{' '}
+                      <IonNote className="logs__uptime">
+                        {t('logs.uptime', { uptime: formatUptime(entry.uptimeMs) })}
+                      </IonNote>
+                    </span>
                     <IonBadge color={BADGE_COLOR[entry.level]}>{levelBadge[entry.level]}</IonBadge>
                   </p>
                   <p style={MESSAGE_STYLE}>{entry.message}</p>
-                  <p>
-                    <IonNote>
-                      {t('logs.meta', { fw: entry.fw, uptime: formatUptime(entry.uptimeMs) })}
-                    </IonNote>
-                  </p>
                 </IonLabel>
               </IonItem>
             ))}
