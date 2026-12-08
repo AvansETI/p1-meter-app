@@ -168,7 +168,7 @@
       "warning": "WAARSCHUWING",
       "error": "FOUT"
     },
-    "meta": "Firmware {{fw}} · uptime {{uptime}}",
+    "uptime": "uptime {{uptime}}",
     "loadMore": "Meer laden",
     "empty": "Geen loggings in deze periode",
     "error": "De loggings konden niet worden geladen.",
@@ -215,6 +215,7 @@
     "emonId": "EMON ID",
     "kit": "Meterkit",
     "kitGeneration": "Kit uit {{year}}",
+    "kitVersion": "{{version}} ({{year}})",
     "remove": "Verwijderen",
     "removeConfirmTitle": "EMON ID verwijderen?",
     "removeConfirmText": "De app vergeet je EMON ID en instellingen op dit apparaat. Je kunt het later opnieuw invoeren.",

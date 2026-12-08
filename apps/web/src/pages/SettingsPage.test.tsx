@@ -97,9 +97,9 @@ describe('SettingsPage', () => {
   });
 
   it.each([
-    ['2019-ETI-EMON-V01-A1B2C3-000000', 'Kit uit 2019'],
-    ['2026-MNEXT-EMON-V02-A1B2C3-000000', 'Kit uit 2026'],
-  ])('shows the kit generation for %s', async (emonId, label) => {
+    ['2019-ETI-EMON-V01-A1B2C3-000000', '2.1 (2019)'],
+    ['2026-MNEXT-EMON-V02-A1B2C3-000000', '3.1 (2026)'],
+  ])('shows the kit hardware version for %s', async (emonId, label) => {
     renderPage({ emonId });
     expect(await screen.findByText(label)).toBeTruthy();
   });
@@ -146,7 +146,7 @@ describe('SettingsPage', () => {
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
     });
     renderPage();
-    await screen.findByText('Kit uit 2019');
+    await screen.findByText('2.1 (2019)');
     expect(screen.queryAllByText('Loggings')).toHaveLength(rows);
     if (hasLogs)
       expect(screen.getByText('Loggings').closest('ion-item')).toHaveAttribute(

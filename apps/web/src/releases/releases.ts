@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.6',
+    date: '2026-12-08',
+    en: 'Settings shows the full EMON ID and the kit hardware version, a full EMON ID can be pasted, and the Logs page has a clearer layout with readable date fields in dark mode.',
+    nl: 'Instellingen toont het volledige EMON ID en de hardwareversie van de kit, een volledig EMON ID is te plakken, en de Loggings-pagina heeft een duidelijkere opmaak met leesbare datumvelden in dark mode.',
+  },
+  {
     version: '2026.12.5',
     date: '2026-12-08',
     en: 'New Logs page for 2026 kits with the event log of your EMON, filterable by level and period and updating live. On phones the EMON selector moved to Settings.',

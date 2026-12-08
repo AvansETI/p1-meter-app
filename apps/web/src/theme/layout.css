@@ -1082,3 +1082,36 @@ ion-menu.app-side-menu ion-item.selected {
     display: none;
   }
 }
+
+/* The full EMON ID is long: let it wrap instead of overflowing the row. */
+.settings__emon-id {
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.logs__uptime {
+  font-size: 0.8125rem;
+}
+
+/* Native date-time fields follow the theme: dark background, light text in the dark theme. */
+.logs__date {
+  background: var(--ion-item-background, var(--ion-background-color));
+  color: var(--ion-text-color);
+  border: 1px solid var(--ion-border-color, rgb(128 128 128 / 50%));
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit;
+  color-scheme: light;
+}
+
+.ion-palette-dark .logs__date {
+  color-scheme: dark;
+}
+
+.logs__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}

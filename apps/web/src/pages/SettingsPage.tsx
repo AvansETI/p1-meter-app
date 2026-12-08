@@ -20,7 +20,13 @@ import {
   IonToolbar,
 } from '@ionic/react';
 import { checkmark, documentTextOutline } from 'ionicons/icons';
-import { EMON_NAME_MAX, formatDynamicPart, kitGeneration, type Capabilities } from '@p1/shared';
+import {
+  EMON_NAME_MAX,
+  formatDynamicPart,
+  kitGeneration,
+  profileFor,
+  type Capabilities,
+} from '@p1/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import EmonSelector from '../components/EmonSelector';
@@ -117,14 +123,17 @@ export default function SettingsPage() {
           <IonItem>
             <IonLabel>{t('settings.emonId')}</IonLabel>
             <IonNote slot="end" className="settings__emon-id">
-              {settings.emonId ? formatDynamicPart(settings.emonId) : '—'}
+              {settings.emonId ?? '—'}
             </IonNote>
           </IonItem>
           {settings.emonId && kitGeneration(settings.emonId) ? (
             <IonItem>
               <IonLabel>{t('settings.kit')}</IonLabel>
               <IonNote slot="end">
-                {t('settings.kitGeneration', { year: kitGeneration(settings.emonId) })}
+                {t('settings.kitVersion', {
+                  version: profileFor(settings.emonId)?.hardwareVersion,
+                  year: kitGeneration(settings.emonId),
+                })}
               </IonNote>
             </IonItem>
           ) : null}
