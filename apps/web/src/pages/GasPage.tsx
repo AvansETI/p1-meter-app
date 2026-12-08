@@ -18,6 +18,7 @@ import {
 import { today } from '../history/dates';
 import { lazy, Suspense, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import { dateFormat } from '../i18n/dates';
 import FestiveDecoration from '../festive/FestiveDecoration';
@@ -267,6 +268,7 @@ export default function GasPage() {
       <IonHeader>
         <IonToolbar>
           <IonTitle>{t('gas.title')}</IonTitle>
+          <EmonSelector />
           <ToolbarLogo />
         </IonToolbar>
         <FestiveDecoration />

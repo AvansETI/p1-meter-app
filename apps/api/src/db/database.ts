@@ -82,6 +82,12 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE preset_national  (year INTEGER PRIMARY KEY, json TEXT NOT NULL);
    CREATE TABLE preset_suppliers (id   TEXT    PRIMARY KEY, json TEXT NOT NULL);
    CREATE TABLE preset_grids     (id   TEXT    PRIMARY KEY, json TEXT NOT NULL);`,
+  // EMON names, keyed by the signature hash (#103).
+  `CREATE TABLE emon_names (
+     hash       TEXT PRIMARY KEY,
+     name       TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */

@@ -14,9 +14,15 @@ import { useEmonIdForm } from './useEmonIdForm';
 const WIKI_URL = 'https://github.com/AvansETI/SmartMeter_DIY/wiki/5.-Aansluiten-op-SmartMeter';
 
 /** EMON ID input with help and neutral error messages; used on Welcome and in Settings. */
-export default function EmonIdForm({ onDone }: { onDone?: () => void }) {
+export default function EmonIdForm({
+  onDone,
+  mode,
+}: {
+  onDone?: () => void;
+  mode?: 'change' | 'add';
+}) {
   const { t } = useTranslation();
-  const form = useEmonIdForm(onDone);
+  const form = useEmonIdForm(onDone, mode);
 
   return (
     <form

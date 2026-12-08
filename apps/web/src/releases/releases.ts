@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.1',
+    date: '2026-12-08',
+    en: 'Multiple EMONs per device: add more households, give each a name and switch between them.',
+    nl: "Meerdere EMON's op één apparaat: voeg meer huishoudens toe, geef ze een naam en wissel ertussen.",
+  },
+  {
     version: '2026.12.0',
     date: '2026-12-08',
     en: 'Support for the 2026 meter kits: enter your EMON ID and the app finds your kit automatically.',

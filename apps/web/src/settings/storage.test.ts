@@ -25,8 +25,9 @@ describe('settings storage', () => {
   it('round-trips settings', () => {
     const storage = memoryStorage();
     const settings = {
-      version: 1 as const,
-      emonId: 'X',
+      version: 2 as const,
+      emons: [{ id: 'X', name: 'Home' }],
+      activeEmon: 'X',
       theme: 'dark' as const,
       language: 'en' as const,
       festive: false,
@@ -36,15 +37,16 @@ describe('settings storage', () => {
     expect(loadSettings(storage)).toEqual(settings);
   });
 
-  it.each(['not json', '{"version":2}', '[]'])('falls back to defaults for %j', (raw) => {
+  it.each(['not json', '{"version":3}', '[]'])('falls back to defaults for %j', (raw) => {
     expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }))).toEqual(DEFAULT_SETTINGS);
   });
 
   it('repairs an unknown theme', () => {
     const raw = JSON.stringify({ version: 1, emonId: 'X', theme: 'neon' });
     expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }))).toEqual({
-      version: 1,
-      emonId: 'X',
+      version: 2,
+      emons: [{ id: 'X' }],
+      activeEmon: 'X',
       theme: 'system',
       language: 'system',
       festive: true,
@@ -85,6 +87,60 @@ describe('settings storage', () => {
     expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw })).festive).toBe(true);
     const old = JSON.stringify({ version: 1, theme: 'dark' });
     expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: old })).festive).toBe(true);
+  });
+
+  it('migrates v1 to v2 and keeps the other settings', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      emonId: 'X',
+      theme: 'dark',
+      tariffHintOff: true,
+      gasSyncedFor: 'X',
+      gasDirty: true,
+    });
+    expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }))).toEqual({
+      ...DEFAULT_SETTINGS,
+      emons: [{ id: 'X' }],
+      activeEmon: 'X',
+      theme: 'dark',
+      tariffHintOff: true,
+      gasSyncedFor: 'X',
+      gasDirty: true,
+    });
+  });
+
+  it('migrates v1 without an emonId to an empty list', () => {
+    const raw = JSON.stringify({ version: 1, theme: 'dark' });
+    const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
+    expect(loaded.emons).toEqual([]);
+    expect(loaded.activeEmon).toBeUndefined();
+  });
+
+  it('falls back to defaults for an invalid emon list item shape', () => {
+    const raw = JSON.stringify({ version: 2, emons: 'X', activeEmon: 'X' });
+    const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
+    expect(loaded.emons).toEqual([]);
+    expect(loaded.activeEmon).toBeUndefined();
+  });
+
+  it('dedupes, caps at 10 and repairs a dangling active EMON', () => {
+    const emons = Array.from({ length: 12 }, (_, i) => ({ id: `E${i}` }));
+    const raw = JSON.stringify({
+      version: 2,
+      emons: [{ id: 'E0' }, ...emons],
+      activeEmon: 'gone',
+    });
+    const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
+    expect(loaded.emons).toHaveLength(10);
+    expect(loaded.activeEmon).toBe('E0');
+  });
+
+  it('does not persist the derived emonId', () => {
+    const storage = memoryStorage();
+    saveSettings({ ...DEFAULT_SETTINGS, emonId: 'X' }, storage);
+    const stored: unknown = JSON.parse(storage.getItem(SETTINGS_KEY)!);
+    expect(stored).not.toHaveProperty('emonId');
+    expect(stored).toMatchObject({ emons: [{ id: 'X' }], activeEmon: 'X' });
   });
 
   it('survives storage that throws', () => {

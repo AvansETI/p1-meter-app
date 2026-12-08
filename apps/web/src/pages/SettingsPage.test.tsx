@@ -1,7 +1,8 @@
 import { IonApp } from '@ionic/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../i18n';
 import { SessionProvider } from '../session/SessionProvider';
@@ -10,6 +11,43 @@ import { DEFAULT_SETTINGS, type Settings } from '../settings/storage';
 import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
 import SettingsPage from './SettingsPage';
 
+vi.mock('@ionic/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@ionic/react')>();
+  const IonModal = (props: ComponentProps<typeof actual.IonModal>) =>
+    props.isOpen ? <div role="dialog">{props.children}</div> : null;
+  // Renders the alert with its inputs and buttons; a button gets the input values like Ionic does.
+  const IonAlert = (props: ComponentProps<typeof actual.IonAlert>) => {
+    const input = props.inputs?.[0];
+    return props.isOpen ? (
+      <div role="alertdialog" aria-label={props.header}>
+        <p>{props.message as string}</p>
+        {input && (
+          <input
+            aria-label={`${props.header} input`}
+            maxLength={Number(input.attributes?.maxlength)}
+            defaultValue={String(input.value ?? '')}
+          />
+        )}
+        {props.buttons?.map((button) =>
+          typeof button === 'string' ? null : (
+            <button
+              key={button.text}
+              onClick={(event) => {
+                const field = event.currentTarget.parentElement?.querySelector('input');
+                void button.handler?.(field ? { [String(input?.name)]: field.value } : undefined);
+                props.onDidDismiss?.({ detail: {} } as never);
+              }}
+            >
+              {button.text}
+            </button>
+          ),
+        )}
+      </div>
+    ) : null;
+  };
+  return { ...actual, IonModal, IonAlert };
+});
+
 afterEach(async () => {
   vi.restoreAllMocks();
   localStorage.clear();
@@ -17,11 +55,19 @@ afterEach(async () => {
 });
 
 function renderPage(settings: Partial<Settings> = {}) {
+  if (!vi.isMockFunction(globalThis.fetch)) mockDefaultFetch();
+  renderProviders(settings);
+}
+
+function mockDefaultFetch() {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const body = url.startsWith('/api/v1/session') ? sessionResponse({}) : capabilities({});
     return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
   });
+}
+
+function renderProviders(settings: Partial<Settings>) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SettingsProvider initial={{ ...DEFAULT_SETTINGS, emonId: SIGNATURE, ...settings }}>
@@ -87,5 +133,89 @@ describe('SettingsPage', () => {
     // Same label element as its title, not a separate note next to it (#46: iPhone layout).
     expect(measured.tagName).toBe('P');
     expect(measured.closest('ion-label')).toHaveTextContent('Gemeten');
+  });
+
+  describe('EMON name and list', () => {
+    const SECOND = '2019-ETI-EMON-V01-A1B2C3-000001';
+
+    function renderEmons(emons: Array<{ id: string; name?: string }>, activeEmon = emons[0]!.id) {
+      const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const json = (body: unknown) =>
+          Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+        if (url.startsWith('/api/v1/name')) {
+          return json({
+            name: (JSON.parse(init?.body as string) as { name: string }).name || null,
+          });
+        }
+        if (url.startsWith('/api/v1/session')) {
+          const sent = (JSON.parse(init?.body as string) as { emonId: string }).emonId;
+          return json({
+            ...sessionResponse({}),
+            name: sent.endsWith('000000') ? 'Thuis' : undefined,
+            signature: sent.startsWith('2019') ? sent : `2019-ETI-EMON-V01-${sent}`,
+          });
+        }
+        return json(capabilities({}));
+      });
+      renderPage({ emons, activeEmon });
+      return fetch;
+    }
+
+    it('shows the Name and Add rows with the default name and no list for one EMON', async () => {
+      renderEmons([{ id: SIGNATURE }]);
+      expect(await screen.findByText('Mijn huis')).toBeInTheDocument();
+      expect(screen.getByText('Naam')).toBeInTheDocument();
+      expect(screen.getByText('EMON toevoegen')).toBeInTheDocument();
+      expect(screen.queryByText("Mijn EMON's")).toBeNull();
+    });
+
+    it('saves a name and restores the default when it is cleared', async () => {
+      const fetch = renderEmons([{ id: SIGNATURE }]);
+      fireEvent.click(await screen.findByText('Naam'));
+      const field = screen.getByLabelText('Naam van deze EMON input');
+      expect(field).toHaveAttribute('maxlength', '30');
+      fireEvent.change(field, { target: { value: ' Zolder ' } });
+      fireEvent.click(screen.getByText('Opslaan'));
+      expect(await screen.findByText('Zolder')).toBeInTheDocument();
+      const put = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+      expect(JSON.parse(put[1]?.body as string)).toEqual({ name: 'Zolder' });
+
+      fireEvent.click(screen.getByText('Naam'));
+      fireEvent.change(screen.getByLabelText('Naam van deze EMON input'), {
+        target: { value: '' },
+      });
+      fireEvent.click(screen.getByText('Opslaan'));
+      expect(await screen.findByText('Mijn huis')).toBeInTheDocument();
+      expect(screen.queryByText('Zolder')).toBeNull();
+    });
+
+    it('opens the add form in a modal', async () => {
+      renderEmons([{ id: SIGNATURE }]);
+      fireEvent.click(await screen.findByText('EMON toevoegen'));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('lists two EMONs, switches to the inactive one and removes with confirmation', async () => {
+      renderEmons([{ id: SIGNATURE, name: 'Thuis' }, { id: SECOND }]);
+      expect(await screen.findByText("Mijn EMON's")).toBeInTheDocument();
+      expect(screen.getByText('A1B2C3-000001')).toBeInTheDocument();
+      expect(screen.getAllByText('Mijn huis').length).toBeGreaterThan(0);
+
+      await screen.findByText('Gemeten');
+      fireEvent.click(screen.getByLabelText('Wissel naar Mijn huis'));
+      await waitFor(() => expect(screen.queryByLabelText('Wissel naar Mijn huis')).toBeNull());
+      expect(screen.getByLabelText('Wissel naar Thuis')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText('Thuis verwijderen'));
+      expect(screen.getByRole('alertdialog', { name: 'EMON verwijderen?' })).toBeInTheDocument();
+      fireEvent.click(
+        screen
+          .getByRole('alertdialog', { name: 'EMON verwijderen?' })
+          .querySelectorAll('button')[1]!,
+      );
+      await waitFor(() => expect(screen.queryByText("Mijn EMON's")).toBeNull());
+    });
   });
 });

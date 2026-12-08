@@ -11,6 +11,7 @@ import type { LiveSnapshot, LiveStatus, TodayTotals } from '@p1/shared';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import Hourglass from '../components/Hourglass';
+import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { useDelayed } from '../components/useDelayed';
@@ -168,6 +169,7 @@ export default function LivePage() {
       <IonHeader>
         <IonToolbar>
           <IonTitle>{t('live.title')}</IonTitle>
+          <EmonSelector />
           <ToolbarLogo />
         </IonToolbar>
         <FestiveDecoration />
