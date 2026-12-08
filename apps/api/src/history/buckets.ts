@@ -53,7 +53,9 @@ export interface BucketDelta {
 /**
  * Use per bucket from the last counter value of each bucket (architecture §7.4):
  * empty bucket → null; first bucket after empty ones → whole delta marked with `gapStart`;
- * negative delta (counter replaced) → null; buckets after `now` → null without marking.
+ * negative delta (counter replaced) → null; a delta above `maxStep(hours)`, the most the counter
+ * can physically advance in the hours since the previous known value (a re-based counter), → null
+ * too; buckets after `now` → null without marking.
  * `last` maps a bucket start to the last counter value in it, including the baseline bucket
  * and possibly older ones (used when the baseline bucket itself is empty).
  */
@@ -62,15 +64,16 @@ export function bucketDeltas(
   bucketStarts: number[],
   baselineStart: number,
   now: number,
+  maxStep: (hours: number) => number = () => Infinity,
 ): BucketDelta[] {
   const all = [baselineStart, ...bucketStarts];
-  let known: { index: number; value: number } | undefined;
+  let known: { index: number; value: number; start: number } | undefined;
   // Baseline: the newest value at or before the baseline bucket (index -1 = older than that).
   for (const [start, value] of last) {
     if (start > baselineStart) continue;
     const index = start === baselineStart ? 0 : -1;
     if (!known || index > known.index || (index === known.index && start > baselineStart)) {
-      known = { index, value };
+      known = { index, value, start };
     }
   }
 
@@ -80,10 +83,15 @@ export function bucketDeltas(
     const value = last.get(start);
     if (value === undefined) return { start, value: null };
     const previous = known;
-    known = { index, value };
+    known = { index, value, start };
     if (!previous) return { start, value: null }; // no baseline to subtract from
     const delta = value - previous.value;
     if (delta < 0) return { start, value: null };
+    // The value before the baseline bucket has an unknown time, so it cannot be judged.
+    if (previous.index >= 0) {
+      const end = all[index + 1] ?? start + (start - (all[index - 1] ?? start));
+      if (delta > maxStep((end - previous.start) / HOUR_MS)) return { start, value: null };
+    }
     const result: BucketDelta = { start, value: round(delta) };
     if (previous.index < index - 1) {
       // Gap: the use since the bucket after the last known value is not broken down.

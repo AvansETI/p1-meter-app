@@ -2,6 +2,7 @@ import { InfluxDB, type QueryApi } from '@influxdata/influxdb-client';
 import { EMON_MEASUREMENT, SIGNATURE_PATTERN, type Capabilities } from '@p1/shared';
 import { dayKey } from '../usage/tracker';
 import { decideOrientation, type DayStats } from './orientation';
+import { plausibleIncrease } from './steps';
 import {
   UpstreamError,
   type CounterDeltas,
@@ -168,13 +169,23 @@ from(bucket: ${literal(this.options.bucket)})
   |> range(start: ${since.toISOString()})
   |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
-  |> spread()`);
-    const deltas: CounterDeltas = {};
+  |> aggregateWindow(every: 5m, fn: last, createEmpty: false, timeSrc: "_start")
+  |> keep(columns: ["_time", "_field", "_value"])
+  |> sort(columns: ["_time"])`);
+    // Steps that go down or are impossibly large (re-based counter) do not count.
+    const byField = new Map<CounterField, Array<{ time: number; value: number }>>();
     for (const row of rows) {
       const value = num(row._value);
-      if (value !== null && fields.includes(row._field as CounterField)) {
-        deltas[row._field as CounterField] = value;
-      }
+      const field = row._field as CounterField;
+      if (value === null || typeof row._time !== 'string' || !fields.includes(field)) continue;
+      const points = byField.get(field) ?? [];
+      points.push({ time: Date.parse(row._time), value });
+      byField.set(field, points);
+    }
+    const deltas: CounterDeltas = {};
+    for (const [field, points] of byField) {
+      points.sort((a, b) => a.time - b.time);
+      deltas[field] = plausibleIncrease(field, points);
     }
     return deltas;
   }

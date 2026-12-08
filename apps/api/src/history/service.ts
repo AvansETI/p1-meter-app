@@ -1,5 +1,6 @@
 import {
   formatPlainDate,
+  maxCounterStep,
   shiftPeriod,
   type Capabilities,
   type History,
@@ -91,7 +92,9 @@ export class HistoryService {
         const value = at[i + 1]?.[field];
         if (value !== undefined) last.set(start, value);
       });
-      return bucketDeltas(last, bounds.bucketStarts, bounds.baselineStart, now);
+      return bucketDeltas(last, bounds.bucketStarts, bounds.baselineStart, now, (hours) =>
+        maxCounterStep(field, hours),
+      );
     };
     const imports = deltas(importField);
     const exports = capabilities.hasExport ? deltas(exportField) : undefined;
