@@ -84,7 +84,6 @@ export default function SettingsPage() {
   const { settings, emons, activeEmon, setTheme, setLanguage, setFestive, setGas, setEmonName } =
     useSettings();
   const { state, clear, switchTo, remove } = useSession();
-  const [changing, setChanging] = useState(false);
   const [adding, setAdding] = useState(false);
   const [renameId, setRenameId] = useState<string | undefined>();
   const [nameFailed, setNameFailed] = useState(false);
@@ -138,9 +137,6 @@ export default function SettingsPage() {
               <IonNote slot="end">{activeName || defaultName}</IonNote>
             </IonItem>
           )}
-          <IonItem button detail={false} onClick={() => setChanging(true)}>
-            <IonLabel color="primary">{t('settings.change')}</IonLabel>
-          </IonItem>
           <IonItem button detail={false} onClick={() => setAdding(true)}>
             <IonLabel color="primary">{t('settings.add')}</IonLabel>
           </IonItem>
@@ -315,20 +311,6 @@ export default function SettingsPage() {
 
         {/* On desktop About is its own item in the side menu. */}
         <AboutSection className="settings__about" />
-
-        <IonModal isOpen={changing} onDidDismiss={() => setChanging(false)}>
-          <IonHeader>
-            <IonToolbar>
-              <IonTitle>{t('settings.changeTitle')}</IonTitle>
-              <IonButtons slot="end">
-                <IonButton onClick={() => setChanging(false)}>{t('common.close')}</IonButton>
-              </IonButtons>
-            </IonToolbar>
-          </IonHeader>
-          <IonContent className="ion-padding">
-            <EmonIdForm onDone={() => setChanging(false)} />
-          </IonContent>
-        </IonModal>
 
         <IonModal isOpen={adding} onDidDismiss={() => setAdding(false)}>
           <IonHeader>
