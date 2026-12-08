@@ -86,19 +86,18 @@ export default function SettingsPage() {
   const { state, clear, switchTo, remove } = useSession();
   const [changing, setChanging] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [editingName, setEditingName] = useState(false);
+  const [renameId, setRenameId] = useState<string | undefined>();
   const [nameFailed, setNameFailed] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removeId, setRemoveId] = useState<string | undefined>();
   const defaultName = t('settings.nameDefault');
   const activeName = emons.find((emon) => emon.id === activeEmon)?.name;
 
-  async function saveName(raw: string): Promise<void> {
-    if (!activeEmon) return;
+  async function saveName(id: string, raw: string): Promise<void> {
     const name = raw.trim();
     setNameFailed(false);
-    const result = await api.putName(name);
-    if (result.ok) setEmonName(activeEmon, name || undefined);
+    const result = id === activeEmon ? await api.putName(name) : await api.putNameFor(id, name);
+    if (result.ok) setEmonName(id, name || undefined);
     else setNameFailed(true);
   }
   const install = useInstall();
@@ -131,7 +130,7 @@ export default function SettingsPage() {
             </IonItem>
           ) : null}
           {settings.emonId && (
-            <IonItem button detail={false} onClick={() => setEditingName(true)}>
+            <IonItem button detail={false} onClick={() => setRenameId(activeEmon)}>
               <IonLabel className="ion-text-wrap">
                 <h3>{t('settings.name')}</h3>
                 {nameFailed && <p>{t('settings.nameFailed')}</p>}
@@ -169,6 +168,14 @@ export default function SettingsPage() {
                   {isActive && (
                     <IonIcon icon={checkmark} slot="end" aria-label={t('settings.active')} />
                   )}
+                  <IonButton
+                    slot="end"
+                    fill="clear"
+                    aria-label={t('settings.renameEmon', { name })}
+                    onClick={() => setRenameId(emon.id)}
+                  >
+                    {t('settings.renameShort')}
+                  </IonButton>
                   <IonButton
                     slot="end"
                     fill="clear"
@@ -338,14 +345,14 @@ export default function SettingsPage() {
         </IonModal>
 
         <IonAlert
-          isOpen={editingName}
+          isOpen={renameId !== undefined}
           header={t('settings.nameTitle')}
           message={t('settings.nameHint')}
           inputs={[
             {
               name: 'name',
               type: 'text',
-              value: activeName ?? '',
+              value: emons.find((emon) => emon.id === renameId)?.name ?? '',
               placeholder: defaultName,
               attributes: { maxlength: EMON_NAME_MAX },
             },
@@ -354,10 +361,12 @@ export default function SettingsPage() {
             { text: t('common.cancel'), role: 'cancel' },
             {
               text: t('settings.save'),
-              handler: (data: { name?: string }) => void saveName(data.name ?? ''),
+              handler: (data: { name?: string }) => {
+                if (renameId) void saveName(renameId, data.name ?? '');
+              },
             },
           ]}
-          onDidDismiss={() => setEditingName(false)}
+          onDidDismiss={() => setRenameId(undefined)}
         />
 
         <IonAlert

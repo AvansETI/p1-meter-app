@@ -273,6 +273,34 @@ export class ApiClient {
     );
   }
 
+  /**
+   * Sets the name of another EMON than the active one: a one-off session for it, so the active
+   * session and the cached data stay untouched (docs/design/2026-12-08-multiple-emons.md §4a).
+   */
+  async putNameFor(emonId: string, name: string): Promise<ApiResult<NameResponse>> {
+    const opened = await call(
+      '/session',
+      { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ emonId }) },
+      SessionResponseSchema,
+    );
+    if (!opened.ok) return opened;
+    const id = opened.data.sessionId;
+    const result = await call(
+      '/name',
+      {
+        method: 'PUT',
+        headers: { ...JSON_HEADERS, [SESSION_HEADER]: id },
+        body: JSON.stringify({ name }),
+      },
+      NameResponseSchema,
+    );
+    void fetch(`${API_BASE}/session`, {
+      method: 'DELETE',
+      headers: { [SESSION_HEADER]: id },
+    }).catch(() => undefined);
+    return result;
+  }
+
   /** Presets for the period editor; public (#94). */
   getPresets(): Promise<ApiResult<PresetTable>> {
     return call('/presets', {}, PresetTableSchema);
