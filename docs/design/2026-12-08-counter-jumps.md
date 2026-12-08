@@ -52,12 +52,12 @@ false positive hides real use for one bucket, a false negative shows nonsense fo
 
 ## 3. Where it applies
 
-| Place                                                         | Change                                                                                                                                                                                              |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `history/buckets.ts` `bucketDeltas` (day to year views)       | after the negative check, `null` when `delta > MAX x hours` between the previous known bucket start and this bucket's end; needs the counter kind (electricity or gas) as a parameter               |
-| `costs/usage.ts` `dayUsages` (quarter counters, costs, year)  | the same check per quarter step                                                                                                                                                                     |
-| `live/service.ts` today totals via `counterDeltas` (`spread`) | replace `spread()` by a step-wise sum: `elapsed()` + `difference()`, keep steps with `0 <= delta <= MAX x elapsed`; the live "today" figure then also ignores a jump (verify the Flux on real data) |
-| `data/orientation.ts` (swapped counters)                      | check that a jump cannot flip the detection; if it can, ignore implausible steps there too                                                                                                          |
+| Place                                                        | Change                                                                                                                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `history/buckets.ts` `bucketDeltas` (day to year views)      | after the negative check, `null` when `delta > MAX x hours` between the previous known bucket start and this bucket's end; needs the counter kind (electricity or gas) as a parameter |
+| `costs/usage.ts` `dayUsages` (quarter counters, costs, year) | the same check per quarter step                                                                                                                                                       |
+| `live/service.ts` today totals via `counterDeltas`           | a 5-minute `last` per counter summed in `data/steps.ts`: steps down or above the limit are skipped (both directions); checked against the real bucket                                 |
+| `data/orientation.ts` (swapped counters)                     | check that a jump cannot flip the detection; if it can, ignore implausible steps there too                                                                                            |
 
 ## 4. Not changed
 
