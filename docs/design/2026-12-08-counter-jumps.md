@@ -41,7 +41,7 @@ in the time between the two readings:
 
 - electricity (`energy_consumed`, `energy_produced`): more than **55 kW** x elapsed hours
   (the largest connection, 3 x 80 A, is ~55 kW),
-- gas (`gas_delivered`): more than **100 m3/h** x elapsed hours.
+- gas (`gas_delivered`): more than **10 m3/h** x elapsed hours.
 
 An implausible step is treated exactly like a counter replacement (negative step today): that
 bucket is `null`, the new value becomes the baseline for the next bucket, and totals that include
