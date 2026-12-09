@@ -60,9 +60,8 @@ export class HistoryService {
     const cached = this.cache.get(key);
     if (cached) return cached;
 
-    const importField = capabilities.importCounter;
-    const exportField: CounterField =
-      importField === 'energy_consumed' ? 'energy_produced' : 'energy_consumed';
+    const importField: CounterField = 'energy_consumed';
+    const exportField: CounterField = 'energy_produced';
     const fields: CounterField[] = [importField];
     if (capabilities.hasExport) fields.push(exportField);
     if (capabilities.hasGas) fields.push('gas_delivered');
@@ -173,10 +172,9 @@ export class HistoryService {
       const b = atCutoff?.[field];
       return a === undefined || b === undefined || b < a ? null : round(b - a);
     };
-    const importKwh = delta(capabilities.importCounter);
+    const importKwh = delta('energy_consumed');
     if (importKwh === null) return null;
-    const exportField: CounterField =
-      capabilities.importCounter === 'energy_consumed' ? 'energy_produced' : 'energy_consumed';
+    const exportField: CounterField = 'energy_produced';
     const totals: Totals = { importKwh, complete: true };
     if (capabilities.hasExport) {
       totals.exportKwh = delta(exportField);

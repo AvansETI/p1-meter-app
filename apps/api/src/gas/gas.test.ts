@@ -30,8 +30,6 @@ const CAPS: Capabilities = {
   hasGas: true,
   hasExport: false,
   hasLogs: false,
-  importCounter: 'energy_consumed',
-  counterOrientation: 'as-named',
   lastSeen: '2026-11-14T10:00:00Z',
 };
 const NOW = new Date('2026-11-15T12:00:00Z');

@@ -1,5 +1,7 @@
 # EMON ID entry and session
 
+> **Superseded (#114, 2026-12-09):** counter orientation detection was removed; `energy_consumed` is always import and `energy_produced` always export. See `2026-12-09-remove-counter-orientation.md`.
+
 - Issue: #5
 - Status: **approved** (2026-11-09)
 - Date: 2026-11-09

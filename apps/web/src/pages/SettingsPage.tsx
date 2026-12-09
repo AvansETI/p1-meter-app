@@ -52,11 +52,6 @@ function MeterInfo({ capabilities }: { capabilities: Capabilities }) {
     ...(capabilities.hasExport ? [t('settings.export')] : []),
     ...(capabilities.hasGas ? [t('settings.gas')] : []),
   ];
-  const counters = {
-    'as-named': t('settings.countersAsNamed'),
-    swapped: t('settings.countersSwapped'),
-    unknown: t('settings.countersUnknown'),
-  }[capabilities.counterOrientation];
 
   return (
     <>
@@ -66,15 +61,6 @@ function MeterInfo({ capabilities }: { capabilities: Capabilities }) {
         <IonLabel className="ion-text-wrap">
           <h3>{t('settings.measured')}</h3>
           <p>{measured.join(', ')}</p>
-        </IonLabel>
-      </IonItem>
-      <IonItem>
-        <IonLabel className="ion-text-wrap">
-          <h3>{t('settings.counters')}</h3>
-          <p>{counters}</p>
-          {capabilities.counterOrientation === 'swapped' && (
-            <p>{t('settings.countersSwappedHelp')}</p>
-          )}
         </IonLabel>
       </IonItem>
       <IonItem>

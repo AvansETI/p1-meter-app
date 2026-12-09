@@ -8,8 +8,6 @@ const CAPS: Capabilities = {
   hasGas: true,
   hasExport: false,
   hasLogs: false,
-  importCounter: 'energy_consumed',
-  counterOrientation: 'as-named',
   lastSeen: '2026-11-09T10:00:00Z',
 };
 

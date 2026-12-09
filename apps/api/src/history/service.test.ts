@@ -11,8 +11,6 @@ const caps = (overrides: Partial<Capabilities> = {}): Capabilities => ({
   hasGas: true,
   hasExport: true,
   hasLogs: false,
-  importCounter: 'energy_produced', // swapped meter: import is in energy_produced
-  counterOrientation: 'swapped',
   lastSeen: '2026-11-09T10:00:00Z',
   ...overrides,
 });
@@ -25,8 +23,8 @@ function weekCounters(date: PlainDate, skipDay?: number) {
   boundaries.forEach((t, i) => {
     if (i === skipDay) return;
     counters.set(t, {
-      energy_produced: 1000 + 10 * i,
-      energy_consumed: 500 + 2 * i,
+      energy_consumed: 1000 + 10 * i,
+      energy_produced: 500 + 2 * i,
       gas_delivered: 50 + i,
     });
   });
@@ -84,8 +82,8 @@ describe('HistoryService', () => {
     const current = weekCounters(d('2026-11-09'));
     const prev = periodBounds(d('2026-11-02'), 'week');
     const counters = new Map(current.counters);
-    counters.set(prev.start, { energy_produced: 900, energy_consumed: 480, gas_delivered: 40 });
-    counters.set(prev.end, { energy_produced: 980, energy_consumed: 490, gas_delivered: 45 });
+    counters.set(prev.start, { energy_consumed: 900, energy_produced: 480, gas_delivered: 40 });
+    counters.set(prev.end, { energy_consumed: 980, energy_produced: 490, gas_delivered: 45 });
     const service = new HistoryService(
       new FakeDataSource({ [SIG]: { capabilities: caps(), counters } }),
     );
