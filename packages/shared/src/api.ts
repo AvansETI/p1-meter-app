@@ -45,9 +45,6 @@ export const CapabilitiesSchema = z.object({
   hasExport: z.boolean(),
   /** Whether the kit has an event log (from its device profile). */
   hasLogs: z.boolean(),
-  /** Influx field that holds the import (grid → home) counter for this household. */
-  importCounter: z.enum(['energy_consumed', 'energy_produced']),
-  counterOrientation: z.enum(['as-named', 'swapped', 'unknown']),
   /** ISO timestamp of the most recent data point. */
   lastSeen: z.string(),
 });

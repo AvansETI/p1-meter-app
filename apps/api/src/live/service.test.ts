@@ -8,8 +8,6 @@ const caps = (overrides: Partial<Capabilities> = {}): Capabilities => ({
   hasGas: true,
   hasExport: true,
   hasLogs: false,
-  importCounter: 'energy_consumed',
-  counterOrientation: 'as-named',
   lastSeen: '2026-11-09T10:00:00Z',
   ...overrides,
 });
@@ -48,16 +46,6 @@ describe('LiveService.todayTotals', () => {
       exportKwh: 30.4,
       netKwh: -25,
       gasM3: 0.68,
-    });
-  });
-
-  it('corrects swapped counters', async () => {
-    const swapped = caps({ counterOrientation: 'swapped', importCounter: 'energy_produced' });
-    const live = new LiveService(new FakeDataSource({ [SIG]: { capabilities: swapped, deltas } }));
-    expect(await live.todayTotals(SIG, swapped)).toMatchObject({
-      importKwh: 30.4,
-      exportKwh: 5.4,
-      netKwh: 25,
     });
   });
 
