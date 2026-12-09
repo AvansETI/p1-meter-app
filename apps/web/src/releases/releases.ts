@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.7',
+    date: '2026-12-09',
+    en: 'Meter counters are no longer auto-corrected for swapped wiring: import and return are read as named, so totals and costs follow the corrected data.',
+    nl: 'Meettellers worden niet meer automatisch gecorrigeerd voor een omgewisselde aansluiting: afname en teruglevering worden gelezen zoals ze heten, zodat totalen en kosten de gecorrigeerde data volgen.',
+  },
+  {
     version: '2026.12.6',
     date: '2026-12-08',
     en: 'Settings shows the full EMON ID and the kit hardware version, a full EMON ID can be pasted, and the Logs page has a clearer layout with readable date fields in dark mode.',
