@@ -10,7 +10,6 @@ import {
   type LogEntry,
 } from '@p1/shared';
 import { dayKey } from '../usage/tracker';
-import { decideOrientation, type DayStats } from './orientation';
 import { plausibleIncrease } from './steps';
 import {
   UpstreamError,
@@ -123,34 +122,11 @@ export class InfluxDataSource implements HouseholdDataSource {
       return typeof value === 'number' ? value : 0;
     };
 
-    // Daily rows are keyed by window end time; assemble one DayStats per day.
-    const days = new Map<string, DayStats>();
-    const day = (time: string) => {
-      let stats = days.get(time);
-      if (!stats) {
-        stats = { points: 0, importKwh: null, deltaConsumed: null, deltaProduced: null };
-        days.set(time, stats);
-      }
-      return stats;
-    };
-    for (const row of rows) {
-      if (typeof row._time !== 'string' || typeof row._value !== 'number') continue;
-      if (row.result === 'count') day(row._time).points = row._value;
-      if (row.result === 'integral') day(row._time).importKwh = row._value;
-      if (row.result === 'spread' && row._field === 'energy_consumed') {
-        day(row._time).deltaConsumed = row._value;
-      }
-      if (row.result === 'spread' && row._field === 'energy_produced') {
-        day(row._time).deltaProduced = row._value;
-      }
-    }
-
     return {
       hasGas: max('gas_delivered') > 0,
       hasExport: max('power_produced') > 0,
       hasLogs: profileFor(signature)?.supportsLogs ?? false,
       lastSeen,
-      ...decideOrientation([...days.values()]),
     };
   }
 
@@ -483,14 +459,6 @@ maxes = data
   |> map(fn: (r) => ({_time: r._time, _value: r._value, key: r._field}))
 union(tables: [last, maxes]) |> yield(name: "summary")
 
-power |> aggregateWindow(every: 1d, fn: count, createEmpty: false) |> yield(name: "count")
-power
-  |> aggregateWindow(every: 1d, fn: (column, tables=<-) => tables |> integral(unit: 1h, column: column), createEmpty: false)
-  |> yield(name: "integral")
-data
-  |> filter(fn: (r) => r._field == "energy_consumed" or r._field == "energy_produced")
-  |> aggregateWindow(every: 1d, fn: spread, createEmpty: false)
-  |> yield(name: "spread")
 `;
   }
 

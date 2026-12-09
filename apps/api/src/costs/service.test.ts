@@ -15,8 +15,6 @@ const caps: Capabilities = {
   hasExport: false,
   hasLogs: false,
   hasGas: false,
-  importCounter: 'energy_consumed',
-  counterOrientation: 'as-named',
   lastSeen: '2026-01-10T00:00:00Z',
 };
 const jan = (day: number): PlainDate => ({ year: 2026, month: 1, day });

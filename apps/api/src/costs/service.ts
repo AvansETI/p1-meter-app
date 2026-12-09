@@ -213,9 +213,8 @@ export class CostService {
     days: PlainDate[],
     now: number,
   ): Promise<DayUsage[]> {
-    const importField = capabilities.importCounter;
-    const exportField: CounterField =
-      importField === 'energy_consumed' ? 'energy_produced' : 'energy_consumed';
+    const importField: CounterField = 'energy_consumed';
+    const exportField: CounterField = 'energy_produced';
     const fields: CounterField[] = [importField];
     if (capabilities.hasExport) fields.push(exportField);
     if (capabilities.hasGas) fields.push('gas_delivered');
