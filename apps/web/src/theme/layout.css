@@ -996,6 +996,9 @@ ion-menu.app-side-menu ion-item.selected {
   color: var(--app-text-muted);
   font-variant-numeric: tabular-nums;
 }
+.gas-band__scale--top {
+  margin-bottom: -2px;
+}
 .gas-band__scale span {
   position: absolute;
   transform: translateX(-50%);

@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.9',
+    date: '2026-12-11',
+    en: 'The Analyse menu can be collapsed, the day profile has a legend and explains empty seasons, comparison scales no longer overlap, and the profile fields line up with their units.',
+    nl: 'Het Analyse-menu kan worden ingeklapt, het dagprofiel heeft een legenda en legt lege seizoenen uit, de schalen in de vergelijking overlappen niet meer en de profielvelden staan netjes uitgelijnd met hun eenheden.',
+  },
+  {
     version: '2026.12.8',
     date: '2026-12-11',
     en: 'New Analyse menu with an electricity analysis (base load, day profile, trend, feed-in, peaks, costs) and comparisons with CBS and other households; the gas profile is now one shared household profile.',

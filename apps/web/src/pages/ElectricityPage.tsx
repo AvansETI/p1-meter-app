@@ -223,9 +223,15 @@ export default function ElectricityPage() {
                     ))}
                   </div>
                 </div>
-                <Suspense fallback={chartFallback}>
-                  <DayProfileChart profile={data.profiles[season]} />
-                </Suspense>
+                {Object.values(data.profiles[season]).some((line) =>
+                  line.some((v) => v !== null),
+                ) ? (
+                  <Suspense fallback={chartFallback}>
+                    <DayProfileChart profile={data.profiles[season]} />
+                  </Suspense>
+                ) : (
+                  <p className="history-hint">{t(`electricity.profileEmpty.${season}`)}</p>
+                )}
                 <p className="history-hint">{t('electricity.profileHint')}</p>
               </section>
 

@@ -85,6 +85,7 @@ export default function ProfilePage() {
     flag: 'ev' | 'battery',
     key: 'evKw' | 'evKm' | 'batteryKwh',
     label: string,
+    unit: string,
   ) => (
     <IonItem>
       <IonInput
@@ -92,9 +93,13 @@ export default function ProfilePage() {
         type="number"
         inputmode="decimal"
         min={0}
+        className="ion-text-end"
+        placeholder={t('profile.optional')}
         value={details[key] ?? ''}
         onIonChange={(e) => setDetail(flag, key, String(e.detail.value ?? ''))}
-      />
+      >
+        <span slot="end">{unit}</span>
+      </IonInput>
     </IonItem>
   );
 
@@ -165,13 +170,13 @@ export default function ProfilePage() {
           {flagSelect('ev')}
           {profile.ev === true && (
             <>
-              {detailInput('ev', 'evKw', t('profile.evKw'))}
-              {detailInput('ev', 'evKm', t('profile.evKm'))}
+              {detailInput('ev', 'evKw', t('profile.evKw'), 'kW')}
+              {detailInput('ev', 'evKm', t('profile.evKm'), 'km')}
             </>
           )}
           {flagSelect('battery')}
           {profile.battery === true &&
-            detailInput('battery', 'batteryKwh', t('profile.batteryKwh'))}
+            detailInput('battery', 'batteryKwh', t('profile.batteryKwh'), 'kWh')}
           <IonItem lines="none">
             <IonLabel className="ion-text-wrap">
               <p>{t('gas.profileHelp')}</p>
