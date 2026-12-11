@@ -20,7 +20,8 @@
     "title": "Analyse",
     "intro": "Analyses van je energieverbruik.",
     "profile": "Profiel",
-    "gas": "Gas"
+    "gas": "Gas",
+    "electricity": "Elektriciteit"
   },
   "admin": {
     "menu": "Admin",
@@ -1175,5 +1176,50 @@
     "evKw": "Laadvermogen (kW, optioneel)",
     "evKm": "Afstand per jaar (km, optioneel)",
     "batteryKwh": "Capaciteit (kWh, optioneel)"
+  },
+  "electricity": {
+    "title": "Elektriciteit",
+    "unavailable": "De analyse is nu niet beschikbaar.",
+    "notEnoughData": "Nog niet genoeg gegevens.",
+    "month": "Maand",
+    "baseTitle": "Basisverbruik",
+    "basePerYear": "{{kwh}} kWh per jaar",
+    "baseHint": "Laagste verbruik per nacht (00:00–05:00), mediaan over {{nights}} nachten van de laatste 90 dagen. Nachten met laden of een batterij tellen niet mee.",
+    "profileTitle": "Dagprofiel",
+    "profileChart": "Gemiddeld verbruik per uur van de dag",
+    "profileHint": "Gemiddeld verbruik per uur over de laatste 90 dagen. Uren met minder dan 5 metingen ontbreken.",
+    "weekday": "Werkdag",
+    "weekend": "Weekend",
+    "holiday": "Feestdag",
+    "season": {
+      "all": "Alles",
+      "winter": "Winter",
+      "summer": "Zomer"
+    },
+    "trendTitle": "Verloop per maand",
+    "monthsChart": "Verbruik per maand",
+    "forecast": "Verwachting voor dit jaar: {{kwh}} kWh, op basis van {{years}} eerder jaar.",
+    "noForecast": "Een verwachting volgt zodra er een vol jaar aan gegevens is.",
+    "solarTitle": "Terugleveren en eigen verbruik",
+    "feedIn": "Teruggeleverd: {{kwh}}",
+    "feedInShare": "{{percent}}% van wat u afneemt",
+    "daytimeExport": "in {{percent}}% van de daguren",
+    "selfUseEstimate": "Geschat eigen verbruik: minstens {{kwh}}",
+    "selfUseShort": "Eigen verbruik (schatting)",
+    "selfUseNote": "Dit is een schatting: er is geen meter voor opwek. Alleen het basisverbruik in uren met teruglevering is meegeteld, dus het echte eigen verbruik is hoger.",
+    "batteryNote": "Met een thuisbatterij zijn afname en teruglevering al beïnvloed en is de schatting minder betrouwbaar.",
+    "peaksTitle": "Pieken en vermogen",
+    "threshold": "Grens",
+    "peak": "Hoogste kwartier",
+    "hoursAbove": "Uren boven {{kw}} kW",
+    "hoursUnit": "u",
+    "peaksHint": "Gemiddeld vermogen per kwartier op de klok. Alleen afname telt mee.",
+    "costsTitle": "Kosten",
+    "costs": "Kosten",
+    "costsTotal": "in de gekozen periode",
+    "costsTotalPartial": "in de gekozen periode (minimaal: van sommige dagen zijn de kosten onbekend)",
+    "costsNoTariff": "Vul uw tarieven in om de kosten te zien.",
+    "fillTariffs": "Tarieven invullen",
+    "costsHours": "Kosten per uur op {{day}}"
   }
 }

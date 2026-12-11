@@ -20,7 +20,8 @@
     "title": "Analyse",
     "intro": "Analyses of your energy use.",
     "profile": "Profile",
-    "gas": "Gas"
+    "gas": "Gas",
+    "electricity": "Electricity"
   },
   "admin": {
     "menu": "Admin",
@@ -1175,5 +1176,50 @@
     "evKw": "Charge power (kW, optional)",
     "evKm": "Distance per year (km, optional)",
     "batteryKwh": "Capacity (kWh, optional)"
+  },
+  "electricity": {
+    "title": "Electricity",
+    "unavailable": "The analysis is not available right now.",
+    "notEnoughData": "Not enough data yet.",
+    "month": "Month",
+    "baseTitle": "Base load",
+    "basePerYear": "{{kwh}} kWh per year",
+    "baseHint": "Lowest use per night (00:00–05:00), median over {{nights}} nights of the last 90 days. Nights with charging or a battery are left out.",
+    "profileTitle": "Day profile",
+    "profileChart": "Mean use per hour of the day",
+    "profileHint": "Mean use per hour over the last 90 days. Hours with fewer than 5 samples are left out.",
+    "weekday": "Weekday",
+    "weekend": "Weekend",
+    "holiday": "Holiday",
+    "season": {
+      "all": "All",
+      "winter": "Winter",
+      "summer": "Summer"
+    },
+    "trendTitle": "Trend per month",
+    "monthsChart": "Use per month",
+    "forecast": "Expected for this year: {{kwh}} kWh, based on {{years}} earlier year.",
+    "noForecast": "A forecast follows once there is a full year of data.",
+    "solarTitle": "Feed-in and self-consumption",
+    "feedIn": "Fed in: {{kwh}}",
+    "feedInShare": "{{percent}}% of what you import",
+    "daytimeExport": "in {{percent}}% of daytime hours",
+    "selfUseEstimate": "Estimated self-consumption: at least {{kwh}}",
+    "selfUseShort": "Self-consumption (estimate)",
+    "selfUseNote": "This is an estimate: there is no generation meter. Only the base load in hours with feed-in is counted, so real self-consumption is higher.",
+    "batteryNote": "With a home battery, import and feed-in are already influenced by it and the estimate is less reliable.",
+    "peaksTitle": "Peaks and power",
+    "threshold": "Threshold",
+    "peak": "Highest quarter",
+    "hoursAbove": "Hours above {{kw}} kW",
+    "hoursUnit": "h",
+    "peaksHint": "Mean power per clock quarter. Only import counts.",
+    "costsTitle": "Costs",
+    "costs": "Costs",
+    "costsTotal": "in the chosen period",
+    "costsTotalPartial": "in the chosen period (at least: the costs of some days are unknown)",
+    "costsNoTariff": "Fill in your tariffs to see the costs.",
+    "fillTariffs": "Fill in tariffs",
+    "costsHours": "Costs per hour on {{day}}"
   }
 }

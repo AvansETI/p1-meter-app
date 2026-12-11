@@ -1,6 +1,7 @@
 import {
   API_BASE,
   CapabilitiesSchema,
+  ElectricityAnalysisSchema,
   GasSeriesSchema,
   HistorySchema,
   TariffsResponseSchema,
@@ -23,6 +24,7 @@ import {
   PresetTableSchema,
   NameResponseSchema,
   type ApiErrorCode,
+  type ElectricityAnalysis,
   type NameResponse,
   type Capabilities,
   type GasSeries,
@@ -234,6 +236,11 @@ export class ApiClient {
       ),
     ).toString();
     return this.authorized(`/gas/analysis?${params}`, {}, GasAnalysisSchema);
+  }
+
+  getElectricityAnalysis(threshold?: number): Promise<ApiResult<ElectricityAnalysis>> {
+    const params = threshold === undefined ? '' : `?threshold=${threshold}`;
+    return this.authorized(`/electricity/analysis${params}`, {}, ElectricityAnalysisSchema);
   }
 
   getGasHourly(station: number): Promise<ApiResult<GasHourly>> {
