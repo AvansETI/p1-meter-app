@@ -18,18 +18,12 @@ import {
   IonToolbar,
 } from '@ionic/react';
 import {
-  BUILD_PERIODS,
   DegreeDayMethodSchema,
-  DWELLING_TYPES,
   YearDivisionSchema,
-  FLOOR_AREAS,
-  HEATINGS,
   MAX_BASE_TEMPERATURE,
   MIN_BASE_TEMPERATURE,
   postcodeRegion,
-  RESIDENTS,
   STATIONS,
-  type GasProfile,
 } from '@p1/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,8 +36,6 @@ import { stationOf } from '../gas/station';
 import { useSession } from '../session/context';
 import { useSettings } from '../settings/context';
 
-/** Select value for "unknown"; IonSelect cannot hold undefined. */
-const UNKNOWN = '';
 const AUTO = 'auto';
 
 const BASES = Array.from(
@@ -57,7 +49,6 @@ const monthDay = (value: string) =>
   );
 const decimal = (v: number) => v.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
 
-/** Settings → Gas analysis (docs/design/2026-11-15-gas-analysis.md §7.2). */
 /** Expected annual use in m³, or undefined when the text is empty or out of range. */
 function parseExpected(text: string): number | undefined {
   const value = Number(text.replace(/\D/g, ''));
@@ -111,44 +102,12 @@ export default function GasSettingsPage() {
     value === undefined ? '' : String(Math.round(value * DAYS_PER_MONTH)),
   );
 
-  const updateProfile = (patch: Partial<GasProfile>) => {
-    const profile = Object.fromEntries(
-      Object.entries({ ...gas.profile, ...patch }).filter(([, v]) => v !== undefined),
-    ) as GasProfile;
-    setGas({ profile });
-  };
-
-  const select = <T extends string>(
-    field: 'type' | 'area' | 'period' | 'residents' | 'heating',
-    values: readonly T[],
-    label: (value: T) => string,
-  ) => (
-    <IonItem>
-      <IonSelect
-        label={t(`gas.profile.${field}`)}
-        interface="popover"
-        value={gas.profile[field] ?? UNKNOWN}
-        onIonChange={(e) => {
-          const value = e.detail.value as string;
-          updateProfile({ [field]: value === UNKNOWN ? undefined : value });
-        }}
-      >
-        <IonSelectOption value={UNKNOWN}>{t('gas.unknown')}</IonSelectOption>
-        {values.map((v) => (
-          <IonSelectOption key={v} value={v}>
-            {label(v)}
-          </IonSelectOption>
-        ))}
-      </IonSelect>
-    </IonItem>
-  );
-
   return (
     <IonPage>
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
-            <IonBackButton defaultHref="/settings" text={t('settings.title')} />
+            <IonBackButton defaultHref="/analysis/gas" text={t('gas.title')} />
           </IonButtons>
           <IonTitle>{t('gas.settingsTitle')}</IonTitle>
         </IonToolbar>
@@ -363,49 +322,6 @@ export default function GasSettingsPage() {
               />
             </IonItem>
           )}
-        </IonList>
-
-        <IonList inset>
-          <IonListHeader>{t('gas.profileTitle')}</IonListHeader>
-          {select('type', DWELLING_TYPES, (v) => t(`gas.type.${v}`))}
-          {select('area', FLOOR_AREAS, (v) => t(`gas.area.${v}`))}
-          {select('period', BUILD_PERIODS, (v) => t(`gas.period.${v}`))}
-          {select('residents', RESIDENTS, (v) => t(`gas.residents.${v}`))}
-          <IonItem>
-            <IonSelect
-              label={t('gas.profile.solar')}
-              interface="popover"
-              value={gas.profile.solar === undefined ? UNKNOWN : String(gas.profile.solar)}
-              onIonChange={(e) => {
-                const value = e.detail.value as string;
-                updateProfile({ solar: value === UNKNOWN ? undefined : value === 'true' });
-              }}
-            >
-              <IonSelectOption value={UNKNOWN}>{t('gas.unknown')}</IonSelectOption>
-              <IonSelectOption value="true">{t('gas.solarYes')}</IonSelectOption>
-              <IonSelectOption value="false">{t('gas.solarNo')}</IonSelectOption>
-            </IonSelect>
-          </IonItem>
-          {select('heating', HEATINGS, (v) => t(`gas.heating.${v}`))}
-          <IonItem lines="none">
-            <IonLabel className="ion-text-wrap">
-              <p>{t('gas.profileHelp')}</p>
-            </IonLabel>
-          </IonItem>
-        </IonList>
-
-        <IonList inset>
-          <IonListHeader>{t('gas.shareTitle')}</IonListHeader>
-          <IonItem>
-            <IonToggle checked={gas.share} onIonChange={(e) => setGas({ share: e.detail.checked })}>
-              <IonLabel className="ion-text-wrap">{t('gas.share')}</IonLabel>
-            </IonToggle>
-          </IonItem>
-          <IonItem lines="none">
-            <IonLabel className="ion-text-wrap">
-              <p>{t('gas.shareHelp')}</p>
-            </IonLabel>
-          </IonItem>
         </IonList>
       </IonContent>
     </IonPage>

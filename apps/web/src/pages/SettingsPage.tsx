@@ -73,8 +73,16 @@ function MeterInfo({ capabilities }: { capabilities: Capabilities }) {
 
 export default function SettingsPage() {
   const { t } = useTranslation();
-  const { settings, emons, activeEmon, setTheme, setLanguage, setFestive, setGas, setEmonName } =
-    useSettings();
+  const {
+    settings,
+    emons,
+    activeEmon,
+    setTheme,
+    setLanguage,
+    setFestive,
+    setAnalysisEnabled,
+    setEmonName,
+  } = useSettings();
   const { state, clear, switchTo, remove } = useSession();
   const [adding, setAdding] = useState(false);
   const [renameId, setRenameId] = useState<string | undefined>();
@@ -205,24 +213,17 @@ export default function SettingsPage() {
           </IonItem>
         </IonList>
 
-        {state.status === 'ready' && state.capabilities.hasGas && (
-          <IonList inset>
-            <IonListHeader>{t('settings.gasAnalysis')}</IonListHeader>
-            <IonItem>
-              <IonToggle
-                checked={settings.gas.enabled}
-                onIonChange={(event) => setGas({ enabled: event.detail.checked })}
-              >
-                {t('settings.gasEnabled')}
-              </IonToggle>
-            </IonItem>
-            {settings.gas.enabled && (
-              <IonItem routerLink="/settings/gas" detail>
-                <IonLabel>{t('gas.settingsTitle')}</IonLabel>
-              </IonItem>
-            )}
-          </IonList>
-        )}
+        <IonList inset>
+          <IonListHeader>{t('settings.analysis')}</IonListHeader>
+          <IonItem>
+            <IonToggle
+              checked={settings.analysis.enabled}
+              onIonChange={(event) => setAnalysisEnabled(event.detail.checked)}
+            >
+              {t('settings.analysisEnabled')}
+            </IonToggle>
+          </IonItem>
+        </IonList>
 
         <IonList inset>
           <IonListHeader>{t('settings.display')}</IonListHeader>

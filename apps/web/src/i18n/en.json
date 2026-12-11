@@ -12,9 +12,15 @@
     "live": "Live",
     "history": "History",
     "settings": "Settings",
-    "gas": "Gas analysis",
+    "analysis": "Analyse",
     "about": "About",
     "logs": "Logs"
+  },
+  "analysis": {
+    "title": "Analyse",
+    "intro": "Analyses of your energy use.",
+    "profile": "Profile",
+    "gas": "Gas"
   },
   "admin": {
     "menu": "Admin",
@@ -277,8 +283,8 @@
     "licensesError": "The licenses could not be loaded. Check your connection and try again.",
     "costs": "Costs",
     "tariffs": "Tariffs",
-    "gasAnalysis": "Gas",
-    "gasEnabled": "Show gas analysis"
+    "analysis": "Analyse",
+    "analysisEnabled": "Show Analyse"
   },
   "pwa": {
     "updated": "Updated to version {{version}}"

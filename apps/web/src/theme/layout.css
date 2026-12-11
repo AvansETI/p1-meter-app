@@ -32,6 +32,11 @@ ion-menu.app-side-menu ion-item {
   font-weight: 700;
 }
 
+ion-menu.app-side-menu ion-item.app-side-menu__sub {
+  --padding-start: 32px;
+  font-weight: 500;
+}
+
 ion-menu.app-side-menu ion-item.selected {
   --background: var(--ion-background-color);
   --color: var(--ion-color-primary);

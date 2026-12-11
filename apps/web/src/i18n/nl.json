@@ -12,9 +12,15 @@
     "live": "Live",
     "history": "Historie",
     "settings": "Instellingen",
-    "gas": "Gasanalyse",
+    "analysis": "Analyse",
     "about": "Over",
     "logs": "Loggings"
+  },
+  "analysis": {
+    "title": "Analyse",
+    "intro": "Analyses van je energieverbruik.",
+    "profile": "Profiel",
+    "gas": "Gas"
   },
   "admin": {
     "menu": "Admin",
@@ -277,8 +283,8 @@
     "licensesError": "De licenties konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "costs": "Kosten",
     "tariffs": "Tarieven",
-    "gasAnalysis": "Gas",
-    "gasEnabled": "Gasanalyse tonen"
+    "analysis": "Analyse",
+    "analysisEnabled": "Analyse tonen"
   },
   "pwa": {
     "updated": "Bijgewerkt naar versie {{version}}"

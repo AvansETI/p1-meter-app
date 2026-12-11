@@ -79,12 +79,12 @@ export function SettingsProvider({
       setGas: (patch) =>
         update((current) => ({
           gas: { ...current.gas, ...patch },
-          // Turning the analysis on or off stays on this device.
-          gasDirty: current.gasDirty || Object.keys(patch).some((key) => key !== 'enabled'),
+          gasDirty: true,
         })),
+      setAnalysisEnabled: (enabled) => update({ analysis: { enabled } }),
       adoptGas: (shared, emonId) =>
-        update((current) => ({
-          gas: { ...(shared ?? sharedGas(DEFAULT_GAS_SETTINGS)), enabled: current.gas.enabled },
+        update(() => ({
+          gas: shared ?? sharedGas(DEFAULT_GAS_SETTINGS),
           gasDirty: false,
           gasSyncedFor: emonId,
         })),

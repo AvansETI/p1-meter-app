@@ -59,10 +59,9 @@ export function useGasComparison(
 /** Shares (profile) or withdraws (null) the dwelling profile, then refreshes the comparison. */
 /**
  * Starts loading the gas analysis as soon as the session is known, while the splash screen
- * still shows: the first analysis of a household can take a while on the server.
+ * still shows (only when the Analyse switch is on and the household has gas): the first analysis of a household can take a while on the server.
  */
-export function useGasWarmup(emonId: string | undefined, gas: GasSettings, hasGas: boolean) {
-  const enabled = hasGas && gas.enabled;
+export function useGasWarmup(emonId: string | undefined, gas: GasSettings, enabled: boolean) {
   useGasAnalysis(emonId, gas, enabled);
   useGasHourly(emonId, gas, enabled);
   useGasComparison(emonId, gas.profile, enabled);
