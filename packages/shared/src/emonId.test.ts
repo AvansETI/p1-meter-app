@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatDynamicPart, formatEmonIdInput, maskSignature, normalizeEmonId } from './emonId';
-import { kitGeneration, profileFor } from './profile';
+import { kitGeneration, profileFor } from './profile/device';
 
 const V01 = '2019-ETI-EMON-V01-A1B2C3-000000';
 const V02 = '2026-MNEXT-EMON-V02-A1B2C3-000000';

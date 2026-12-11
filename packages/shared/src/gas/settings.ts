@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { DegreeDayMethodSchema, MAX_BASE_TEMPERATURE, MIN_BASE_TEMPERATURE } from './degreeDays';
-import { GasProfileSchema } from './profile';
+import { HouseholdProfileSchema } from '../profile/household';
 import { MonthDaySchema, YearDivisionSchema } from './years';
 
 export const GasSharedSettingsSchema = z
@@ -29,7 +29,7 @@ export const GasSharedSettingsSchema = z
     contractStart: MonthDaySchema.optional(),
     /** Expected annual use in m³ from the contract, for the settlement forecast. */
     expected: z.number().min(1).max(20000).optional(),
-    profile: GasProfileSchema.strict(),
+    profile: HouseholdProfileSchema.strict(),
     /** Share the profile to compare with similar households. */
     share: z.boolean(),
   })

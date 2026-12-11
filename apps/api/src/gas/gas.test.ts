@@ -433,6 +433,25 @@ describe('gas routes', () => {
     await app.close();
   });
 
+  it('accepts the shared profile with the new flags on /profile', async () => {
+    const { app, open, get } = await setup();
+    const session = await open(SIG);
+    const send = (method: 'PUT' | 'DELETE', payload?: Record<string, unknown>) =>
+      app.inject({ method, url: '/api/v1/profile', headers: { 'x-session': session }, payload });
+    expect((await send('PUT', { ev: 'maybe' })).statusCode).toBe(400);
+    expect((await send('PUT', { colour: 'red' })).statusCode).toBe(400);
+    expect(
+      (await send('PUT', { type: 'terraced', ev: true, heatPump: false, battery: true }))
+        .statusCode,
+    ).toBe(204);
+    const comparison = async () =>
+      (await get(session, '/api/v1/gas/comparison?type=terraced')).json<GasComparison>();
+    expect((await comparison()).shared).toBe(true);
+    expect((await send('DELETE')).statusCode).toBe(204);
+    expect((await comparison()).shared).toBe(false);
+    await app.close();
+  });
+
   it('stores the settings shared by every device', async () => {
     const { app, open, get } = await setup();
     const session = await open(SIG);
@@ -484,7 +503,8 @@ describe('gas routes', () => {
     });
     expect((await read()).settings).toMatchObject({ share: true, profile: { type: 'detached' } });
 
-    expect((await put({ settings }, await open(NO_GAS))).statusCode).toBe(404);
+    // Profile and settings also serve households without gas (electricity analysis).
+    expect((await put({ settings }, await open(NO_GAS))).statusCode).toBe(200);
     await app.close();
   });
 });

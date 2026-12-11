@@ -73,6 +73,11 @@ export function SettingsProvider({
           ...current,
           emons: current.emons.map((emon) => (emon.id === id ? { ...emon, name } : emon)),
         })),
+      setProfileDetails: (id, details) =>
+        update((current) => ({
+          ...current,
+          emons: current.emons.map((emon) => (emon.id === id ? { ...emon, details } : emon)),
+        })),
       setTheme: (theme) => update({ theme }),
       setLanguage: (language) => update({ language }),
       setFestive: (festive) => update({ festive }),

@@ -73,6 +73,20 @@ describe('settings storage', () => {
     expect(written.gas).not.toHaveProperty('enabled');
   });
 
+  it('keeps profile details per EMON and repairs invalid ones', () => {
+    const raw = JSON.stringify({
+      version: 2,
+      emons: [{ id: 'X', details: { evKw: 11, evKm: -5, batteryKwh: 'big' } }, { id: 'Y' }],
+      activeEmon: 'X',
+      gas: { profile: { ev: true, heatPump: false, battery: 'maybe' } },
+    });
+    const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
+    expect(loaded.emons[0]?.details).toEqual({ evKw: 11 });
+    expect(loaded.emons[1]?.details).toBeUndefined();
+    // An invalid profile falls back as a whole, like the other gas settings.
+    expect(loaded.gas.profile).toEqual({});
+  });
+
   it('prefers an existing analysis.enabled over the old key', () => {
     const raw = JSON.stringify({
       version: 2,

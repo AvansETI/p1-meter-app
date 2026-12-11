@@ -1063,7 +1063,7 @@
     "baselineAutoUnknown": "automatisch",
     "baselineHelp": "Leeg laten voor automatisch: de mediaan van warme dagen, zonder dagen zonder gasverbruik (afwezig).",
     "profileTitle": "Woningprofiel",
-    "profileHelp": "Indeling zoals het CBS die gebruikt. Wordt gebruikt voor de vergelijking met CBS-cijfers; dat profiel blijft op dit apparaat, tenzij je het hieronder deelt.",
+    "profileHelp": "Indeling zoals het CBS die gebruikt. Wordt gebruikt voor de vergelijking met CBS-cijfers; dat profiel blijft op dit apparaat, tenzij je het hieronder deelt. Details worden alleen voor je eigen schattingen gebruikt en blijven op dit apparaat.",
     "profile": {
       "type": "Woningtype",
       "area": "Woonoppervlak",
@@ -1160,9 +1160,20 @@
     "settlementNote": "Prognose in m³ tegenover je verwachte jaarverbruik; de eindafrekening hangt ook af van prijzen, vaste kosten en de vermindering energiebelasting.",
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
-    "degreeDaysSoFar": "Graaddagen tot nu"
+    "degreeDaysSoFar": "Graaddagen tot nu",
+    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking."
   },
   "selector": {
     "label": "Actieve EMON: {{name}}"
+  },
+  "profile": {
+    "heatPump": "Warmtepomp (volledig elektrisch)",
+    "ev": "Elektrische auto",
+    "battery": "Thuisbatterij",
+    "yes": "Ja",
+    "no": "Nee",
+    "evKw": "Laadvermogen (kW, optioneel)",
+    "evKm": "Afstand per jaar (km, optioneel)",
+    "batteryKwh": "Capaciteit (kWh, optioneel)"
   }
 }

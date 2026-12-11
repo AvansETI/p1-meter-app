@@ -4,34 +4,16 @@
  */
 import { z } from 'zod';
 
-export const DWELLING_TYPES = [
-  'apartment',
-  'terraced',
-  'endTerrace',
-  'semiDetached',
-  'detached',
-] as const;
-export const FLOOR_AREAS = ['lt50', '50to75', '75to100', '100to150', '150to250', 'gte250'] as const;
-export const BUILD_PERIODS = [
-  'lt1946',
-  '1946to1964',
-  '1965to1974',
-  '1975to1991',
-  '1992to2005',
-  '2006to2014',
-  'gte2015',
-] as const;
-export const RESIDENTS = ['1', '2', '3', '4', '5plus'] as const;
-export const HEATINGS = ['boiler', 'hybrid'] as const;
+import { FLOOR_AREAS, HouseholdProfileSchema, type HouseholdProfile } from '../profile/household';
 
-/** Every field is optional: unknown fields count as CBS "Total". */
-export const GasProfileSchema = z.object({
-  type: z.enum(DWELLING_TYPES).optional(),
-  area: z.enum(FLOOR_AREAS).optional(),
-  period: z.enum(BUILD_PERIODS).optional(),
-  residents: z.enum(RESIDENTS).optional(),
-  solar: z.boolean().optional(),
-  heating: z.enum(HEATINGS).optional(),
+/** The profile fields CBS has classes for: the others never go into a CBS query. */
+export const GasProfileSchema = HouseholdProfileSchema.pick({
+  type: true,
+  area: true,
+  period: true,
+  residents: true,
+  solar: true,
+  heating: true,
 });
 export type GasProfile = z.infer<typeof GasProfileSchema>;
 export type GasProfileField = keyof GasProfile;
@@ -88,7 +70,7 @@ export interface CbsKey {
   heating: string;
 }
 
-export function cbsKey(profile: GasProfile): CbsKey {
+export function cbsKey(profile: GasProfile | HouseholdProfile): CbsKey {
   return {
     type: CBS_CODES.type[profile.type ?? 'total'],
     area: CBS_CODES.area[profile.area ?? 'total'],
@@ -124,10 +106,11 @@ export const GROUP_FALLBACK: readonly GasProfileField[] = [
 ];
 
 /** The profile and its broader groups, narrowest first; never the empty profile. */
-export function groupCandidates(profile: GasProfile): GasProfile[] {
+export function groupCandidates(profile: GasProfile | HouseholdProfile): GasProfile[] {
   const result: GasProfile[] = [];
-  let current: GasProfile = Object.fromEntries(
-    Object.entries(profile).filter(([, v]) => v !== undefined),
+  // Only the CBS fields: ev, heat pump and battery never form a gas group.
+  let current: GasProfile = GasProfileSchema.parse(
+    Object.fromEntries(Object.entries(profile).filter(([, v]) => v !== undefined)),
   );
   for (const field of [undefined, ...GROUP_FALLBACK]) {
     if (field) {

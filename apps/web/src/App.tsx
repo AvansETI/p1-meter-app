@@ -47,7 +47,8 @@ function MainLayout() {
   const showAnalysis = settings.analysis.enabled;
   const showGas = hasGas && showAnalysis;
   useGasWarmup(settings.emonId, settings.gas, showGas);
-  useGasSettingsSync(settings.emonId, hasGas);
+  // The profile lives in these settings too, so households without gas sync them as well.
+  useGasSettingsSync(settings.emonId, showAnalysis);
   return (
     <IonSplitPane contentId="main" when="lg">
       <SideMenu showAnalysis={showAnalysis} hasGas={hasGas} hasLogs={hasLogs} />

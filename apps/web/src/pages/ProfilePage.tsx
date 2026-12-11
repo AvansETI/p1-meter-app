@@ -3,6 +3,7 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonInput,
   IonItem,
   IonLabel,
   IonList,
@@ -20,7 +21,7 @@ import {
   FLOOR_AREAS,
   HEATINGS,
   RESIDENTS,
-  type GasProfile,
+  type HouseholdProfile,
 } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import { useGasSaveFailed } from '../gas/sync';
@@ -32,16 +33,70 @@ const UNKNOWN = '';
 /** Analyse → Profile (docs/design/2026-12-11-electricity-analysis.md §4): the household facts. */
 export default function ProfilePage() {
   const { t } = useTranslation();
-  const { settings, setGas } = useSettings();
+  const { settings, activeEmon, setGas, setProfileDetails } = useSettings();
   const { gas } = settings;
   const saveFailed = useGasSaveFailed();
 
-  const updateProfile = (patch: Partial<GasProfile>) => {
+  const updateProfile = (patch: Partial<HouseholdProfile>) => {
     const profile = Object.fromEntries(
       Object.entries({ ...gas.profile, ...patch }).filter(([, v]) => v !== undefined),
-    ) as GasProfile;
+    ) as HouseholdProfile;
     setGas({ profile });
   };
+
+  const details = settings.emons.find((emon) => emon.id === activeEmon)?.details ?? {};
+  const profile = gas.profile;
+
+  /** Details follow their flag (§4.2): a detail means "yes"; "no" or "unknown" clears them. */
+  const setFlag = (flag: 'ev' | 'heatPump' | 'battery', value: boolean | undefined) => {
+    updateProfile({ [flag]: value });
+    if (value !== true && activeEmon) {
+      if (flag === 'ev') {
+        setProfileDetails(activeEmon, { ...details, evKw: undefined, evKm: undefined });
+      }
+      if (flag === 'battery') setProfileDetails(activeEmon, { ...details, batteryKwh: undefined });
+    }
+  };
+  const setDetail = (flag: 'ev' | 'battery', key: 'evKw' | 'evKm' | 'batteryKwh', text: string) => {
+    if (!activeEmon) return;
+    const value = Number(text.replace(',', '.'));
+    const next = text.trim() === '' || !Number.isFinite(value) ? undefined : value;
+    setProfileDetails(activeEmon, { ...details, [key]: next });
+    if (next !== undefined && profile[flag] !== true) updateProfile({ [flag]: true });
+  };
+  const flagSelect = (flag: 'ev' | 'heatPump' | 'battery') => (
+    <IonItem>
+      <IonSelect
+        label={t(`profile.${flag}`)}
+        interface="popover"
+        value={profile[flag] === undefined ? UNKNOWN : String(profile[flag])}
+        onIonChange={(e) => {
+          const value = e.detail.value as string;
+          setFlag(flag, value === UNKNOWN ? undefined : value === 'true');
+        }}
+      >
+        <IonSelectOption value={UNKNOWN}>{t('gas.unknown')}</IonSelectOption>
+        <IonSelectOption value="true">{t('profile.yes')}</IonSelectOption>
+        <IonSelectOption value="false">{t('profile.no')}</IonSelectOption>
+      </IonSelect>
+    </IonItem>
+  );
+  const detailInput = (
+    flag: 'ev' | 'battery',
+    key: 'evKw' | 'evKm' | 'batteryKwh',
+    label: string,
+  ) => (
+    <IonItem>
+      <IonInput
+        label={label}
+        type="number"
+        inputmode="decimal"
+        min={0}
+        value={details[key] ?? ''}
+        onIonChange={(e) => setDetail(flag, key, String(e.detail.value ?? ''))}
+      />
+    </IonItem>
+  );
 
   const select = <T extends string>(
     field: 'type' | 'area' | 'period' | 'residents' | 'heating',
@@ -106,6 +161,17 @@ export default function ProfilePage() {
             </IonSelect>
           </IonItem>
           {select('heating', HEATINGS, (v) => t(`gas.heating.${v}`))}
+          {flagSelect('heatPump')}
+          {flagSelect('ev')}
+          {profile.ev === true && (
+            <>
+              {detailInput('ev', 'evKw', t('profile.evKw'))}
+              {detailInput('ev', 'evKm', t('profile.evKm'))}
+            </>
+          )}
+          {flagSelect('battery')}
+          {profile.battery === true &&
+            detailInput('battery', 'batteryKwh', t('profile.batteryKwh'))}
           <IonItem lines="none">
             <IonLabel className="ion-text-wrap">
               <p>{t('gas.profileHelp')}</p>

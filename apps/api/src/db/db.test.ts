@@ -40,7 +40,38 @@ describe('migrations', () => {
       { version: 8 },
       { version: 9 },
       { version: 10 },
+      { version: 11 },
     ]);
+  });
+});
+
+describe('profiles migration', () => {
+  it('copies gas_profiles into profiles with the new flags unknown', () => {
+    const db = new DatabaseSync(':memory:');
+    // Run all migrations, then rebuild the state before the last one.
+    migrate(db);
+    db.exec(`DELETE FROM profiles; CREATE TABLE gas_profiles (
+      hash TEXT PRIMARY KEY, profile TEXT NOT NULL, updated_at TEXT NOT NULL);
+      INSERT INTO gas_profiles VALUES
+        ('h1', '{"type":"terraced","solar":true,"heating":"hybrid"}', '2026-12-01'),
+        ('h2', '{"residents":"2","solar":false}', '2026-12-02');
+      DELETE FROM schema_version WHERE version = (SELECT MAX(version) FROM schema_version);`);
+    db.exec('DROP TABLE profiles');
+    migrate(db);
+    const rows = db.prepare('SELECT * FROM profiles ORDER BY hash').all();
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      hash: 'h1',
+      type: 'terraced',
+      solar: 1,
+      heating: 'hybrid',
+      ev: null,
+      heat_pump: null,
+      battery: null,
+      updated: '2026-12-01',
+    });
+    expect(rows[1]).toMatchObject({ hash: 'h2', residents: '2', solar: 0, type: null });
+    expect(() => db.prepare('SELECT 1 FROM gas_profiles').get()).toThrow();
   });
 });
 
