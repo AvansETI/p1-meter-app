@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.8',
+    date: '2026-12-11',
+    en: 'New Analyse menu with an electricity analysis (base load, day profile, trend, feed-in, peaks, costs) and comparisons with CBS and other households; the gas profile is now one shared household profile.',
+    nl: 'Nieuw Analyse-menu met een elektriciteitsanalyse (basislast, dagprofiel, trend, teruglevering, pieken, kosten) en vergelijking met het CBS en andere huishoudens; het gasprofiel is nu één gedeeld huishoudprofiel.',
+  },
+  {
     version: '2026.12.7',
     date: '2026-12-09',
     en: 'Meter counters are no longer auto-corrected for swapped wiring: import and return are read as named, so totals and costs follow the corrected data.',
