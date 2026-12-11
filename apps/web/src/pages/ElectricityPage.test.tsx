@@ -1,4 +1,4 @@
-import type { ElectricityAnalysis } from '@p1/shared';
+import type { ElectricityAnalysis, ElectricityComparison } from '@p1/shared';
 import { screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,19 @@ vi.mock('../electricity/ElectricityCharts', () => ({
   MonthsChart: () => <div data-testid="months-chart" />,
 }));
 
+const noComparison: ElectricityComparison = { own: null, cbs: null };
+const figures = (mean: number) => ({
+  mean,
+  p10: mean * 0.5,
+  p20: mean * 0.6,
+  p30: mean * 0.7,
+  p40: mean * 0.8,
+  p50: mean * 0.9,
+  p60: mean,
+  p70: mean * 1.1,
+  p80: mean * 1.3,
+  p90: mean * 1.6,
+});
 const line = Array.from({ length: 24 }, () => 120);
 const analysis = (extra: Partial<ElectricityAnalysis> = {}): ElectricityAnalysis => ({
   from: '2026-01-01',
@@ -35,10 +48,11 @@ const analysis = (extra: Partial<ElectricityAnalysis> = {}): ElectricityAnalysis
   ...extra,
 });
 
-function setup(body: ElectricityAnalysis, profile = {}) {
+function setup(body: ElectricityAnalysis, profile = {}, cmp: ElectricityComparison = noComparison) {
   const fetch = mockApi({
     '/api/v1/session': { status: 200, body: sessionResponse({ hasGas: false }) },
     '/api/v1/electricity/analysis': { status: 200, body },
+    '/api/v1/electricity/comparison': { status: 200, body: cmp },
   });
   renderWithProviders(
     <MemoryRouter>
@@ -119,5 +133,35 @@ describe('ElectricityPage', () => {
     // Total and the November row.
     expect(await screen.findAllByText('€ 5,50')).toHaveLength(2);
     expect(screen.queryByText('Tarieven invullen')).toBeNull();
+  });
+
+  it('compares the own import with the CBS figures and states the attribution', async () => {
+    setup(
+      analysis(),
+      {},
+      {
+        own: { importKwh: 2800, perResidentKwh: 1400, netKwh: null },
+        cbs: {
+          year: 2025,
+          profile: { residents: '2' },
+          delivery: figures(3000),
+          perResident: figures(1500),
+          net: null,
+          medians: [{ year: 2025, p50: 2700 }],
+        },
+      },
+    );
+    expect(
+      await screen.findByText(/Jouw afname over de afgelopen 365 dagen: 2.800 kWh/),
+    ).toBeTruthy();
+    expect(screen.getByText('CBS-cijfers 2025')).toBeTruthy();
+    expect(screen.getByText(/Gemiddeld 3.000 kWh, mediaan 2.700 kWh/)).toBeTruthy();
+    expect(screen.getByText(/Per bewoner: jij 1.400 kWh, mediaan 1.350 kWh/)).toBeTruthy();
+    expect(screen.getByText(/CBS StatLine 85140NED \(CC BY 4.0\)/)).toBeTruthy();
+  });
+
+  it('explains when there is not enough data for an own value', async () => {
+    setup(analysis());
+    expect(await screen.findByText(/minstens 300 meetdagen en 500 kWh/)).toBeTruthy();
   });
 });

@@ -59,6 +59,8 @@ export const CBS_CODES = {
   },
   /** Gas-heated dwellings (individual boiler or block heating), by solar panels. */
   heating: { total: 'A050299', solar: 'A052167', noSolar: 'A052168' },
+  /** All dwellings (also without gas), by solar panels: the classes for electricity. */
+  allDwellings: { total: 'T001614', solar: 'A052165', noSolar: 'A052166' },
 } as const;
 
 /** CBS dimension codes of one table row. */
@@ -82,6 +84,16 @@ export function cbsKey(profile: GasProfile | HouseholdProfile): CbsKey {
         : profile.solar
           ? CBS_CODES.heating.solar
           : CBS_CODES.heating.noSolar,
+  };
+}
+
+/** CBS key for electricity: like `cbsKey`, but over all dwellings and ignoring `heating`. */
+export function cbsElectricityKey(profile: GasProfile | HouseholdProfile): CbsKey {
+  const codes = CBS_CODES.allDwellings;
+  return {
+    ...cbsKey(profile),
+    heating:
+      profile.solar === undefined ? codes.total : profile.solar ? codes.solar : codes.noSolar,
   };
 }
 

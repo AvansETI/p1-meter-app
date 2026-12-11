@@ -259,7 +259,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
 
   const costs = new CostService(source, prices, tariffs, new CostCache(db));
   const costViews = new CostViews(costs);
-  const electricity = new ElectricityService(source, costs);
+  const electricity = new ElectricityService(source, costs, () => openData.cbsElectricityRows());
 
   await app.register(
     async (api) => {

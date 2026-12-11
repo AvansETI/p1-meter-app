@@ -70,3 +70,24 @@ describe('GET /electricity/analysis', () => {
     expect(body).not.toHaveProperty('solar');
   });
 });
+
+describe('GET /electricity/comparison', () => {
+  it('requires a session', async () => {
+    const { get } = await setup();
+    expect((await get('/electricity/comparison', {})).statusCode).toBe(401);
+  });
+
+  it('validates the profile', async () => {
+    const { get } = await setup();
+    for (const query of ['?type=castle', '?solar=maybe', '?ev=1', '?unknown=1']) {
+      expect((await get(`/electricity/comparison${query}`)).statusCode, query).toBe(400);
+    }
+  });
+
+  it('answers without data or CBS rows with empty parts', async () => {
+    const { get } = await setup();
+    const res = await get('/electricity/comparison?solar=true&ev=true');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ own: null, cbs: null });
+  });
+});

@@ -12,6 +12,7 @@ import {
 import type { ElectricityAnalysis, Season } from '@p1/shared';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Comparison from '../electricity/Comparison';
 import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import {
@@ -19,6 +20,7 @@ import {
   saveThreshold,
   THRESHOLDS,
   useElectricityAnalysis,
+  useElectricityComparison,
 } from '../electricity/queries';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { formatEuro, formatKwh } from '../format';
@@ -157,6 +159,7 @@ export default function ElectricityPage() {
   const ready = state.status === 'ready';
   const analysis = useElectricityAnalysis(settings.emonId, threshold, ready);
   const data = analysis.data;
+  const comparison = useElectricityComparison(settings.emonId, settings.gas.profile, ready);
   const battery = settings.gas.profile.battery === true;
   // Feed-in is shown for solar households, or when the household has exported on 30+ days (§5.4).
   const showSolar =
@@ -305,6 +308,13 @@ export default function ElectricityPage() {
                 <h2 className="live__heading">{t('electricity.costsTitle')}</h2>
                 <Costs costs={data.costs} />
               </section>
+
+              {comparison.data && (
+                <section>
+                  <h2 className="live__heading">{t('electricity.compareTitle')}</h2>
+                  <Comparison comparison={comparison.data} profile={settings.gas.profile} />
+                </section>
+              )}
             </div>
           )}
         </div>

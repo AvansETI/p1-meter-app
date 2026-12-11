@@ -1,4 +1,4 @@
-import { DEFAULT_THRESHOLD_KW } from '@p1/shared';
+import { DEFAULT_THRESHOLD_KW, type HouseholdProfile } from '@p1/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { unwrap } from '../api/unwrap';
@@ -35,6 +35,19 @@ export function useElectricityAnalysis(
   return useQuery({
     queryKey: ['electricity-analysis', emonId, threshold],
     queryFn: () => unwrap(api.getElectricityAnalysis(threshold)),
+    enabled,
+    staleTime: STALE_MS,
+  });
+}
+
+export function useElectricityComparison(
+  emonId: string | undefined,
+  profile: HouseholdProfile,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['electricity-comparison', emonId, profile],
+    queryFn: () => unwrap(api.getElectricityComparison(profile)),
     enabled,
     staleTime: STALE_MS,
   });

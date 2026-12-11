@@ -3,7 +3,15 @@ import { REFERENCE_STATION } from '@p1/shared';
 import pino from 'pino';
 import { describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../db/database';
-import { cbsRowsUrl, parseCbsPeriods, parseCbsRows, type CbsRow } from './cbs';
+import {
+  cbsElectricityUrl,
+  cbsRowsUrl,
+  parseCbsElectricityRows,
+  parseCbsPeriods,
+  parseCbsRows,
+  type CbsElectricityRow,
+  type CbsRow,
+} from './cbs';
 import { OpenDataJob, type OpenDataFetchers } from './job';
 import { knmiHourlyBody, parseKnmiHourly, type WeatherHour } from './knmi';
 import { MemoryOpenDataStore } from './store';
@@ -66,6 +74,33 @@ describe('CBS', () => {
   });
 });
 
+describe('CBS electricity', () => {
+  it('asks for the all-dwellings classes with the electricity columns', () => {
+    const params = new URL(cbsElectricityUrl(2025, 'A052165')).searchParams;
+    expect(params.get('$filter')).toBe(
+      "Perioden eq '2025JJ00' and HoofdverwarmingEnZonnestroom eq 'A052165'",
+    );
+    expect(params.get('$select')).toContain('GemiddeldeElektriciteitslevering_23');
+    expect(params.get('$select')).toContain('NettoElektriciteitsleverPercentiel90_52');
+  });
+
+  it('parses delivery, per resident and net, and skips suppressed rows', () => {
+    const rows = parseCbsElectricityRows(fixture('cbs-electricity-rows.json'));
+    expect(rows).toHaveLength(7); // the last row has no figures
+    expect(rows[0]).toMatchObject({
+      year: 2025,
+      type: 'ZW25805',
+      residents: 'T001351',
+      heating: 'A052165',
+      delivery: { mean: 2590 },
+      perResident: { mean: 1140 },
+      net: { mean: 870 },
+    });
+    // One resident class has no per-resident figures.
+    expect(rows[1]!.perResident).toBeNull();
+  });
+});
+
 describe('MemoryOpenDataStore', () => {
   it('averages hours per local day and needs 20 hours', async () => {
     const store = new MemoryOpenDataStore();
@@ -107,6 +142,34 @@ function fakeFetchers() {
     cbsYears() {
       calls.push('cbs years');
       return Promise.resolve([2024, 2025]);
+    },
+    cbsElectricityRows(year, heating) {
+      calls.push(`electricity ${year} ${heating}`);
+      const figures = {
+        mean: 1,
+        p10: 1,
+        p20: 1,
+        p30: 1,
+        p40: 1,
+        p50: 1,
+        p60: 1,
+        p70: 1,
+        p80: 1,
+        p90: 1,
+      };
+      return Promise.resolve([
+        {
+          year,
+          type: 'T001100',
+          area: 'T001116',
+          period: 'T001018',
+          residents: 'T001351',
+          heating,
+          delivery: figures,
+          perResident: null,
+          net: null,
+        } satisfies CbsElectricityRow,
+      ]);
     },
     cbsRows(year, heating) {
       calls.push(`cbs ${year} ${heating}`);
@@ -156,9 +219,12 @@ describe('OpenDataJob', () => {
     expect(knmi[0]).toBe('knmi 260 2026-01-01');
     expect(knmi.at(-1)).toBe('knmi 260 2023-01-01');
     expect(job.ready(REFERENCE_STATION)).toBe(true);
-    // CBS: the year list plus 3 heating classes per year.
-    expect(calls.filter((c) => c.startsWith('cbs'))).toHaveLength(7);
+    // CBS gas: the year list plus 3 heating classes per year; the electricity pass lists again.
+    expect(calls.filter((c) => c.startsWith('cbs'))).toHaveLength(8);
     expect(await job.cbsRows()).toHaveLength(6);
+    // CBS electricity: 3 all-dwelling classes per year, reusing the year list.
+    expect(calls.filter((c) => c.startsWith('electricity'))).toHaveLength(6);
+    expect(await job.cbsElectricityRows()).toHaveLength(6);
 
     calls.length = 0;
     await job.tick();

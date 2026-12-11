@@ -2,6 +2,7 @@ import {
   API_BASE,
   CapabilitiesSchema,
   ElectricityAnalysisSchema,
+  ElectricityComparisonSchema,
   GasSeriesSchema,
   HistorySchema,
   TariffsResponseSchema,
@@ -25,6 +26,8 @@ import {
   NameResponseSchema,
   type ApiErrorCode,
   type ElectricityAnalysis,
+  type ElectricityComparison,
+  type HouseholdProfile,
   type NameResponse,
   type Capabilities,
   type GasSeries,
@@ -46,6 +49,7 @@ import {
   type GasComparison,
   type GasHourly,
   GasProfileSchema,
+  HouseholdProfileSchema,
   type GasProfile,
   type GasSettingsResponse,
   type GasSettingsSaved,
@@ -241,6 +245,16 @@ export class ApiClient {
   getElectricityAnalysis(threshold?: number): Promise<ApiResult<ElectricityAnalysis>> {
     const params = threshold === undefined ? '' : `?threshold=${threshold}`;
     return this.authorized(`/electricity/analysis${params}`, {}, ElectricityAnalysisSchema);
+  }
+
+  /** Own yearly import and the CBS figures for the profile, all fields (design §6). */
+  getElectricityComparison(profile: HouseholdProfile): Promise<ApiResult<ElectricityComparison>> {
+    const query = new URLSearchParams(
+      Object.entries(HouseholdProfileSchema.parse(profile)).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, String(value)]],
+      ),
+    ).toString();
+    return this.authorized(`/electricity/comparison?${query}`, {}, ElectricityComparisonSchema);
   }
 
   getGasHourly(station: number): Promise<ApiResult<GasHourly>> {

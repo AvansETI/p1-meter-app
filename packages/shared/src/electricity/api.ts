@@ -1,6 +1,15 @@
 /** Request and response shapes of the electricity analysis endpoints (design §7). */
 import { z } from 'zod';
 import { parsePlainDate } from '../calendar';
+import { CbsFiguresSchema } from '../gas/api';
+import {
+  BUILD_PERIODS,
+  DWELLING_TYPES,
+  FLOOR_AREAS,
+  HEATINGS,
+  HouseholdProfileSchema,
+  RESIDENTS,
+} from '../profile/household';
 import type {
   BaseLoad,
   DayProfile,
@@ -109,3 +118,47 @@ export const ElectricityAnalysisSchema: z.ZodType<ElectricityAnalysis> = z.objec
     complete: z.boolean(),
   }),
 });
+
+const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
+
+/** The household profile as query parameters (all optional); flags are "true"/"false". */
+export const ElectricityComparisonQuerySchema = z.object({
+  type: z.enum(DWELLING_TYPES).optional(),
+  area: z.enum(FLOOR_AREAS).optional(),
+  period: z.enum(BUILD_PERIODS).optional(),
+  residents: z.enum(RESIDENTS).optional(),
+  solar: flag.optional(),
+  heating: z.enum(HEATINGS).optional(),
+  ev: flag.optional(),
+  heatPump: flag.optional(),
+  battery: flag.optional(),
+});
+
+export const ElectricityComparisonSchema = z.object({
+  /** Import kWh per year over the last 365 days (design §6.1); null without enough data. */
+  own: z
+    .object({
+      importKwh: z.number(),
+      /** Per resident; null when the number of residents is unknown or "5 or more". */
+      perResidentKwh: z.number().nullable(),
+      /** Import minus export; only for households that export. */
+      netKwh: z.number().nullable(),
+    })
+    .nullable(),
+  /** The CBS row for the profile (possibly broadened), design §6.2; null when none. */
+  cbs: z
+    .object({
+      year: z.number(),
+      /** The (possibly broadened) profile CBS publishes figures for. */
+      profile: HouseholdProfileSchema,
+      /** Delivered kWh per dwelling per year. */
+      delivery: CbsFiguresSchema,
+      perResident: CbsFiguresSchema.nullable(),
+      /** Delivery minus feed-in; published for dwellings with solar panels. */
+      net: CbsFiguresSchema.nullable(),
+      /** CBS median delivery per year for the same profile. */
+      medians: z.array(z.object({ year: z.number(), p50: z.number() })),
+    })
+    .nullable(),
+});
+export type ElectricityComparison = z.infer<typeof ElectricityComparisonSchema>;
