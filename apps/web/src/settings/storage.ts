@@ -1,7 +1,7 @@
 import {
   DEFAULT_BASE_TEMPERATURE,
   DegreeDayMethodSchema,
-  GasProfileSchema,
+  HouseholdProfileSchema,
   MonthDaySchema,
   YearDivisionSchema,
   MAX_BASE_TEMPERATURE,
@@ -25,8 +25,6 @@ export type Language = z.infer<typeof LanguageSchema>;
  * The server keeps the shared part strictly (`GasSharedSettingsSchema`).
  */
 const GasSettingsSchema = z.object({
-  /** Show the Gas tab and load its data at start-up. */
-  enabled: z.boolean().catch(true),
   /** 2-digit postcode region, to pick the nearest KNMI station. */
   postcode: z
     .string()
@@ -51,21 +49,29 @@ const GasSettingsSchema = z.object({
   contractStart: MonthDaySchema.optional().catch(undefined),
   /** Expected annual use in m³ from the contract, for the settlement forecast (§11.2). */
   expected: z.number().min(1).max(20000).optional().catch(undefined),
-  profile: GasProfileSchema.catch({}),
+  profile: HouseholdProfileSchema.catch({}),
   /** Share the profile to compare with similar households. */
   share: z.boolean().catch(false),
 });
 export type GasSettings = z.infer<typeof GasSettingsSchema>;
 
-/** The part every device of the household shares; `enabled` stays per device. */
+/** The gas settings are shared by every device of the household as they are. */
 export function sharedGas(gas: GasSettings): GasSharedSettings {
-  const { enabled, ...shared } = gas;
-  void enabled;
-  return shared;
+  return gas;
 }
 
+/**
+ * Analyse area (docs/design/2026-12-11-electricity-analysis.md §3.3): a device preference,
+ * not shared per EMON. Replaces the former `gas.enabled`.
+ */
+const AnalysisSettingsSchema = z.object({
+  /** Show the Analyse menu and load its data at start-up. */
+  enabled: z.boolean().catch(true),
+});
+export type AnalysisSettings = z.infer<typeof AnalysisSettingsSchema>;
+export const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = { enabled: true };
+
 export const DEFAULT_GAS_SETTINGS: GasSettings = {
-  enabled: true,
   base: DEFAULT_BASE_TEMPERATURE,
   method: 'weighted',
   cooking: true,
@@ -77,8 +83,23 @@ export const DEFAULT_GAS_SETTINGS: GasSettings = {
 /** At most this many EMONs per device (docs/design/2026-12-08-multiple-emons.md §4). */
 export const MAX_EMONS = 10;
 
+/**
+ * Optional details of the profile flags (docs/design/2026-12-11-electricity-analysis.md §4.1):
+ * for own estimates only, so they stay on this device and never go to the server.
+ */
+const ProfileDetailsSchema = z.object({
+  /** EV charge power in kW. */
+  evKw: z.number().min(0.5).max(50).optional().catch(undefined),
+  /** EV yearly distance in km. */
+  evKm: z.number().min(0).max(200000).optional().catch(undefined),
+  /** Battery capacity in kWh. */
+  batteryKwh: z.number().min(0.1).max(500).optional().catch(undefined),
+});
+export type ProfileDetails = z.infer<typeof ProfileDetailsSchema>;
+
 const EmonEntrySchema = z.object({
   id: z.string().min(1),
+  details: ProfileDetailsSchema.optional().catch(undefined),
   /** Local cache of the server's name; absent means no name set. */
   name: z.string().optional().catch(undefined),
 });
@@ -94,6 +115,7 @@ const BaseSettingsShape = {
   /** Holiday decoration in the title bar (docs/design/2026-11-14-festive-decoration.md). */
   festive: z.boolean().catch(true),
   gas: GasSettingsSchema.catch(DEFAULT_GAS_SETTINGS),
+  analysis: AnalysisSettingsSchema.catch(DEFAULT_ANALYSIS_SETTINGS),
   /** Emon id the gas settings were last synced with (docs/design/2026-11-15-shared-gas-settings.md §6). */
   gasSyncedFor: z.string().optional().catch(undefined),
   /** A gas settings change has not reached the server yet. */
@@ -153,6 +175,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'system',
   festive: true,
   gas: DEFAULT_GAS_SETTINGS,
+  analysis: DEFAULT_ANALYSIS_SETTINGS,
 };
 
 /** Drops the derived `emonId`; a given `emonId` without a list becomes the only entry (and is active). */
@@ -183,6 +206,18 @@ export function withEmonRemoved(settings: StoredSettings, id: string): StoredSet
   return { ...settings, emons, activeEmon: (emons[index] ?? emons[index - 1])?.id };
 }
 
+/**
+ * Before `analysis` existed the switch was `gas.enabled`: it takes over that value. The old key
+ * is dropped by the schema on the next write.
+ */
+function migrateAnalysis(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || 'analysis' in raw) return raw;
+  const gas = (raw as { gas?: unknown }).gas;
+  if (typeof gas !== 'object' || gas === null) return raw;
+  const enabled = (gas as { enabled?: unknown }).enabled;
+  return typeof enabled === 'boolean' ? { ...raw, analysis: { enabled } } : raw;
+}
+
 /** Reads settings; falls back to defaults when storage is unavailable or the data is invalid. */
 export function loadSettings(
   storage: Storage | undefined = globalThis.localStorage,
@@ -190,7 +225,7 @@ export function loadSettings(
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw) return toStored(DEFAULT_SETTINGS);
-    const parsed = SettingsSchema.safeParse(JSON.parse(raw));
+    const parsed = SettingsSchema.safeParse(migrateAnalysis(JSON.parse(raw)));
     return parsed.success ? parsed.data : toStored(DEFAULT_SETTINGS);
   } catch {
     return toStored(DEFAULT_SETTINGS);

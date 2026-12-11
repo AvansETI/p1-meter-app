@@ -32,6 +32,7 @@ describe('settings storage', () => {
       language: 'en' as const,
       festive: false,
       gas: { ...DEFAULT_GAS_SETTINGS, postcode: '35', profile: { type: 'terraced' as const } },
+      analysis: { enabled: false },
     };
     saveSettings(settings, storage);
     expect(loadSettings(storage)).toEqual(settings);
@@ -51,7 +52,48 @@ describe('settings storage', () => {
       language: 'system',
       festive: true,
       gas: DEFAULT_GAS_SETTINGS,
+      analysis: { enabled: true },
     });
+  });
+
+  it.each([false, true])('takes the old gas.enabled=%s over as analysis.enabled', (enabled) => {
+    const raw = JSON.stringify({
+      version: 2,
+      emons: [{ id: 'X' }],
+      activeEmon: 'X',
+      gas: { enabled, base: 17 },
+    });
+    const storage = memoryStorage({ [SETTINGS_KEY]: raw });
+    const loaded = loadSettings(storage);
+    expect(loaded.analysis).toEqual({ enabled });
+    expect(loaded.gas.base).toBe(17);
+    // The old key is gone after the next write.
+    saveSettings(loaded, storage);
+    const written = JSON.parse(storage.getItem(SETTINGS_KEY) ?? '{}') as { gas: object };
+    expect(written.gas).not.toHaveProperty('enabled');
+  });
+
+  it('keeps profile details per EMON and repairs invalid ones', () => {
+    const raw = JSON.stringify({
+      version: 2,
+      emons: [{ id: 'X', details: { evKw: 11, evKm: -5, batteryKwh: 'big' } }, { id: 'Y' }],
+      activeEmon: 'X',
+      gas: { profile: { ev: true, heatPump: false, battery: 'maybe' } },
+    });
+    const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
+    expect(loaded.emons[0]?.details).toEqual({ evKw: 11 });
+    expect(loaded.emons[1]?.details).toBeUndefined();
+    // An invalid profile falls back as a whole, like the other gas settings.
+    expect(loaded.gas.profile).toEqual({});
+  });
+
+  it('prefers an existing analysis.enabled over the old key', () => {
+    const raw = JSON.stringify({
+      version: 2,
+      gas: { enabled: false },
+      analysis: { enabled: true },
+    });
+    expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw })).analysis.enabled).toBe(true);
   });
 
   it('repairs invalid gas settings field by field', () => {

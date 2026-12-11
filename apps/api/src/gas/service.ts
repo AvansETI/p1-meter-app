@@ -12,7 +12,6 @@ import {
   degreeDaysToDate,
   cbsKey,
   forecastYear,
-  GasProfileSchema,
   groupCandidates,
   heatingLine,
   matchesGroup,
@@ -40,6 +39,7 @@ import {
   type GasHourly,
   type GasHourSample,
   type GasProfile,
+  type HouseholdProfile,
   GasSharedSettingsSchema,
   type GasSettingsResponse,
   type GasSharedSettings,
@@ -47,6 +47,7 @@ import {
 import { LRUCache } from 'lru-cache';
 import type { z } from 'zod';
 import type { GasDayEnd, HouseholdDataSource } from '../data/source';
+import { loadSharedProfiles } from '../db/profiles';
 import type { TariffRepository } from '../db/tariffs';
 import { detectHourlyUpdates } from '../live/gas';
 import type { CbsRow } from '../opendata/cbs';
@@ -382,17 +383,8 @@ export class GasService {
     return new Map(rows.map((row) => [row.hash, row.annual_m3]));
   }
 
-  private sharedProfiles(): Map<string, GasProfile> {
-    const rows = this.db.prepare('SELECT hash, profile FROM gas_profiles').all() as Array<{
-      hash: string;
-      profile: string;
-    }>;
-    return new Map(
-      rows.flatMap((row) => {
-        const parsed = GasProfileSchema.safeParse(JSON.parse(row.profile));
-        return parsed.success ? [[row.hash, parsed.data] as const] : [];
-      }),
-    );
+  private sharedProfiles(): Map<string, HouseholdProfile> {
+    return loadSharedProfiles(this.db);
   }
 
   /**
@@ -515,8 +507,8 @@ export class GasService {
     return at;
   }
 
-  /** Legacy profile endpoints (removed after 0.13): keep the stored settings in step. */
-  setSharedProfile(signature: string, profile: GasProfile | null): void {
+  /** The profile endpoints: keep the stored settings in step with the shared profile. */
+  setSharedProfile(signature: string, profile: HouseholdProfile | null): void {
     this.transaction(() => {
       if (profile) this.shareProfile(signature, profile);
       else this.unshareProfile(signature);
@@ -530,14 +522,31 @@ export class GasService {
     });
   }
 
-  shareProfile(signature: string, profile: GasProfile): void {
+  shareProfile(signature: string, profile: HouseholdProfile): void {
+    const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
     this.db
-      .prepare('INSERT OR REPLACE INTO gas_profiles (hash, profile, updated_at) VALUES (?, ?, ?)')
-      .run(this.hash(signature), JSON.stringify(profile), this.now().toISOString());
+      .prepare(
+        `INSERT OR REPLACE INTO profiles
+           (hash, type, area, period, residents, solar, heating, ev, heat_pump, battery, updated)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        this.hash(signature),
+        profile.type ?? null,
+        profile.area ?? null,
+        profile.period ?? null,
+        profile.residents ?? null,
+        flag(profile.solar),
+        profile.heating ?? null,
+        flag(profile.ev),
+        flag(profile.heatPump),
+        flag(profile.battery),
+        this.now().toISOString(),
+      );
   }
 
   unshareProfile(signature: string): void {
-    this.db.prepare('DELETE FROM gas_profiles WHERE hash = ?').run(this.hash(signature));
+    this.db.prepare('DELETE FROM profiles WHERE hash = ?').run(this.hash(signature));
   }
 
   private transaction(work: () => void): void {

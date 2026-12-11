@@ -12,9 +12,16 @@
     "live": "Live",
     "history": "History",
     "settings": "Settings",
-    "gas": "Gas analysis",
+    "analysis": "Analyse",
     "about": "About",
     "logs": "Logs"
+  },
+  "analysis": {
+    "title": "Analyse",
+    "intro": "Analyses of your energy use.",
+    "profile": "Profile",
+    "gas": "Gas",
+    "electricity": "Electricity"
   },
   "admin": {
     "menu": "Admin",
@@ -277,8 +284,8 @@
     "licensesError": "The licenses could not be loaded. Check your connection and try again.",
     "costs": "Costs",
     "tariffs": "Tariffs",
-    "gasAnalysis": "Gas",
-    "gasEnabled": "Show gas analysis"
+    "analysis": "Analyse",
+    "analysisEnabled": "Show Analyse"
   },
   "pwa": {
     "updated": "Updated to version {{version}}"
@@ -1057,7 +1064,7 @@
     "baselineAutoUnknown": "automatic",
     "baselineHelp": "Leave empty for automatic: the median of warm days, without days with no gas use (away).",
     "profileTitle": "Home profile",
-    "profileHelp": "Classes as used by CBS. Used for the comparison with CBS figures; the profile stays on this device unless you share it below.",
+    "profileHelp": "Classes as used by CBS. Used for the comparison with CBS figures; the profile stays on this device unless you share it below. Details are only used for your own estimates and stay on this device.",
     "profile": {
       "type": "Home type",
       "area": "Floor area",
@@ -1154,9 +1161,85 @@
     "settlementNote": "Forecast in m³ against your expected annual use; the settlement also depends on prices, fixed costs and the reduction of energy tax.",
     "fillExpected": "Fill in your expected annual use for a settlement forecast",
     "usedSoFar": "Used so far",
-    "degreeDaysSoFar": "Degree days so far"
+    "degreeDaysSoFar": "Degree days so far",
+    "heatPumpNoComparison": "A full heat pump has no meaningful gas heating, so there is no gas comparison."
   },
   "selector": {
     "label": "Active EMON: {{name}}"
+  },
+  "profile": {
+    "heatPump": "Heat pump (electric)",
+    "ev": "Electric vehicle",
+    "battery": "Home battery",
+    "yes": "Yes",
+    "no": "No",
+    "evKw": "Charge power (kW, optional)",
+    "evKm": "Distance per year (km, optional)",
+    "batteryKwh": "Capacity (kWh, optional)"
+  },
+  "electricity": {
+    "title": "Electricity",
+    "unavailable": "The analysis is not available right now.",
+    "notEnoughData": "Not enough data yet.",
+    "month": "Month",
+    "baseTitle": "Base load",
+    "basePerYear": "{{kwh}} kWh per year",
+    "baseHint": "Lowest use per night (00:00–05:00), median over {{nights}} nights of the last 90 days. Nights with charging or a battery are left out.",
+    "profileTitle": "Day profile",
+    "profileChart": "Mean use per hour of the day",
+    "profileHint": "Mean use per hour over the last 90 days. Hours with fewer than 5 samples are left out.",
+    "weekday": "Weekday",
+    "weekend": "Weekend",
+    "holiday": "Holiday",
+    "season": {
+      "all": "All",
+      "winter": "Winter",
+      "summer": "Summer"
+    },
+    "trendTitle": "Trend per month",
+    "monthsChart": "Use per month",
+    "forecast": "Expected for this year: {{kwh}} kWh, based on {{years}} earlier year.",
+    "noForecast": "A forecast follows once there is a full year of data.",
+    "solarTitle": "Feed-in and self-consumption",
+    "feedIn": "Fed in: {{kwh}}",
+    "feedInShare": "{{percent}}% of what you import",
+    "daytimeExport": "in {{percent}}% of daytime hours",
+    "selfUseEstimate": "Estimated self-consumption: at least {{kwh}}",
+    "selfUseShort": "Self-consumption (estimate)",
+    "selfUseNote": "This is an estimate: there is no generation meter. Only the base load in hours with feed-in is counted, so real self-consumption is higher.",
+    "batteryNote": "With a home battery, import and feed-in are already influenced by it and the estimate is less reliable.",
+    "peaksTitle": "Peaks and power",
+    "threshold": "Threshold",
+    "peak": "Highest quarter",
+    "hoursAbove": "Hours above {{kw}} kW",
+    "hoursUnit": "h",
+    "peaksHint": "Mean power per clock quarter. Only import counts.",
+    "compareTitle": "Comparison",
+    "compareOwnReference": "Your import over the last 365 days: {{kwh}} kWh.",
+    "compareOwnUnknown": "A comparison needs at least 300 days of readings and 500 kWh of import in the past year.",
+    "compareCbs": "CBS figures {{year}}",
+    "allDwellings": "All dwellings",
+    "compareCbsMean": "Mean {{mean}} kWh, median {{median}} kWh import per year.",
+    "compareCbsPerResident": "Per resident: you {{own}} kWh, median {{median}} kWh.",
+    "compareCbsPerResidentMedian": "Per resident: median {{median}} kWh.",
+    "compareCbsNet": "Net (import minus feed-in): you {{own}} kWh, median {{median}} kWh.",
+    "compareCbsNetMedian": "Net (import minus feed-in): median {{median}} kWh.",
+    "compareCbsNote": "CBS figures include households with an electric car or heat pump. With your own car or heat pump the comparison is less accurate.",
+    "compareCbsNoteFlags": "You have an electric car or heat pump: your import is higher than a typical household's, so the comparison is indicative.",
+    "compareAttribution": "Comparison: CBS StatLine 85140NED (CC BY 4.0)",
+    "compareAll": "All households with a meter kit",
+    "compareGroup": "Similar homes: {{group}}",
+    "comparePercentile": "You import less than {{share}}% of these {{count}} households.",
+    "compareNoOwn": "Distribution over {{count}} households.",
+    "compareTooFew": "There are not enough households for a comparison yet.",
+    "groupTooSmall": "Fewer than 5 similar homes share their profile so far.",
+    "compareNoCbs": "CBS has no figures for this profile yet.",
+    "costsTitle": "Costs",
+    "costs": "Costs",
+    "costsTotal": "in the chosen period",
+    "costsTotalPartial": "in the chosen period (at least: the costs of some days are unknown)",
+    "costsNoTariff": "Fill in your tariffs to see the costs.",
+    "fillTariffs": "Fill in tariffs",
+    "costsHours": "Costs per hour on {{day}}"
   }
 }

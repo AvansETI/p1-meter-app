@@ -12,9 +12,16 @@
     "live": "Live",
     "history": "Historie",
     "settings": "Instellingen",
-    "gas": "Gasanalyse",
+    "analysis": "Analyse",
     "about": "Over",
     "logs": "Loggings"
+  },
+  "analysis": {
+    "title": "Analyse",
+    "intro": "Analyses van je energieverbruik.",
+    "profile": "Profiel",
+    "gas": "Gas",
+    "electricity": "Elektriciteit"
   },
   "admin": {
     "menu": "Admin",
@@ -277,8 +284,8 @@
     "licensesError": "De licenties konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "costs": "Kosten",
     "tariffs": "Tarieven",
-    "gasAnalysis": "Gas",
-    "gasEnabled": "Gasanalyse tonen"
+    "analysis": "Analyse",
+    "analysisEnabled": "Analyse tonen"
   },
   "pwa": {
     "updated": "Bijgewerkt naar versie {{version}}"
@@ -1057,7 +1064,7 @@
     "baselineAutoUnknown": "automatisch",
     "baselineHelp": "Leeg laten voor automatisch: de mediaan van warme dagen, zonder dagen zonder gasverbruik (afwezig).",
     "profileTitle": "Woningprofiel",
-    "profileHelp": "Indeling zoals het CBS die gebruikt. Wordt gebruikt voor de vergelijking met CBS-cijfers; dat profiel blijft op dit apparaat, tenzij je het hieronder deelt.",
+    "profileHelp": "Indeling zoals het CBS die gebruikt. Wordt gebruikt voor de vergelijking met CBS-cijfers; dat profiel blijft op dit apparaat, tenzij je het hieronder deelt. Details worden alleen voor je eigen schattingen gebruikt en blijven op dit apparaat.",
     "profile": {
       "type": "Woningtype",
       "area": "Woonoppervlak",
@@ -1154,9 +1161,85 @@
     "settlementNote": "Prognose in m³ tegenover je verwachte jaarverbruik; de eindafrekening hangt ook af van prijzen, vaste kosten en de vermindering energiebelasting.",
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
-    "degreeDaysSoFar": "Graaddagen tot nu"
+    "degreeDaysSoFar": "Graaddagen tot nu",
+    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking."
   },
   "selector": {
     "label": "Actieve EMON: {{name}}"
+  },
+  "profile": {
+    "heatPump": "Warmtepomp (volledig elektrisch)",
+    "ev": "Elektrische auto",
+    "battery": "Thuisbatterij",
+    "yes": "Ja",
+    "no": "Nee",
+    "evKw": "Laadvermogen (kW, optioneel)",
+    "evKm": "Afstand per jaar (km, optioneel)",
+    "batteryKwh": "Capaciteit (kWh, optioneel)"
+  },
+  "electricity": {
+    "title": "Elektriciteit",
+    "unavailable": "De analyse is nu niet beschikbaar.",
+    "notEnoughData": "Nog niet genoeg gegevens.",
+    "month": "Maand",
+    "baseTitle": "Basisverbruik",
+    "basePerYear": "{{kwh}} kWh per jaar",
+    "baseHint": "Laagste verbruik per nacht (00:00–05:00), mediaan over {{nights}} nachten van de laatste 90 dagen. Nachten met laden of een batterij tellen niet mee.",
+    "profileTitle": "Dagprofiel",
+    "profileChart": "Gemiddeld verbruik per uur van de dag",
+    "profileHint": "Gemiddeld verbruik per uur over de laatste 90 dagen. Uren met minder dan 5 metingen ontbreken.",
+    "weekday": "Werkdag",
+    "weekend": "Weekend",
+    "holiday": "Feestdag",
+    "season": {
+      "all": "Alles",
+      "winter": "Winter",
+      "summer": "Zomer"
+    },
+    "trendTitle": "Verloop per maand",
+    "monthsChart": "Verbruik per maand",
+    "forecast": "Verwachting voor dit jaar: {{kwh}} kWh, op basis van {{years}} eerder jaar.",
+    "noForecast": "Een verwachting volgt zodra er een vol jaar aan gegevens is.",
+    "solarTitle": "Terugleveren en eigen verbruik",
+    "feedIn": "Teruggeleverd: {{kwh}}",
+    "feedInShare": "{{percent}}% van wat u afneemt",
+    "daytimeExport": "in {{percent}}% van de daguren",
+    "selfUseEstimate": "Geschat eigen verbruik: minstens {{kwh}}",
+    "selfUseShort": "Eigen verbruik (schatting)",
+    "selfUseNote": "Dit is een schatting: er is geen meter voor opwek. Alleen het basisverbruik in uren met teruglevering is meegeteld, dus het echte eigen verbruik is hoger.",
+    "batteryNote": "Met een thuisbatterij zijn afname en teruglevering al beïnvloed en is de schatting minder betrouwbaar.",
+    "peaksTitle": "Pieken en vermogen",
+    "threshold": "Grens",
+    "peak": "Hoogste kwartier",
+    "hoursAbove": "Uren boven {{kw}} kW",
+    "hoursUnit": "u",
+    "peaksHint": "Gemiddeld vermogen per kwartier op de klok. Alleen afname telt mee.",
+    "compareTitle": "Vergelijking",
+    "compareOwnReference": "Jouw afname over de afgelopen 365 dagen: {{kwh}} kWh.",
+    "compareOwnUnknown": "Voor een vergelijking zijn minstens 300 meetdagen en 500 kWh afname in het afgelopen jaar nodig.",
+    "compareCbs": "CBS-cijfers {{year}}",
+    "allDwellings": "Alle woningen",
+    "compareCbsMean": "Gemiddeld {{mean}} kWh, mediaan {{median}} kWh afname per jaar.",
+    "compareCbsPerResident": "Per bewoner: jij {{own}} kWh, mediaan {{median}} kWh.",
+    "compareCbsPerResidentMedian": "Per bewoner: mediaan {{median}} kWh.",
+    "compareCbsNet": "Netto (afname min teruglevering): jij {{own}} kWh, mediaan {{median}} kWh.",
+    "compareCbsNetMedian": "Netto (afname min teruglevering): mediaan {{median}} kWh.",
+    "compareCbsNote": "CBS-cijfers bevatten ook huishoudens met een elektrische auto of warmtepomp. Met een eigen auto of warmtepomp is de vergelijking minder zuiver.",
+    "compareCbsNoteFlags": "Jij hebt een elektrische auto of warmtepomp: jouw afname is hoger dan bij een gemiddeld huishouden, dus de vergelijking is indicatief.",
+    "compareAttribution": "Vergelijking: CBS StatLine 85140NED (CC BY 4.0)",
+    "compareAll": "Alle huishoudens met een meterkit",
+    "compareGroup": "Vergelijkbare woningen: {{group}}",
+    "comparePercentile": "Je neemt minder af dan {{share}}% van deze {{count}} huishoudens.",
+    "compareNoOwn": "Verdeling over {{count}} huishoudens.",
+    "compareTooFew": "Er zijn nog te weinig huishoudens voor een vergelijking.",
+    "groupTooSmall": "Er zijn nog geen 5 vergelijkbare woningen die hun profiel delen.",
+    "compareNoCbs": "CBS heeft nog geen cijfers voor dit profiel.",
+    "costsTitle": "Kosten",
+    "costs": "Kosten",
+    "costsTotal": "in de gekozen periode",
+    "costsTotalPartial": "in de gekozen periode (minimaal: van sommige dagen zijn de kosten onbekend)",
+    "costsNoTariff": "Vul uw tarieven in om de kosten te zien.",
+    "fillTariffs": "Tarieven invullen",
+    "costsHours": "Kosten per uur op {{day}}"
   }
 }

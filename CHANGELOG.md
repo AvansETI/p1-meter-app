@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.8] - 2026-12-11
+
+New Analyse menu with an electricity analysis (base load, day profile, trend, feed-in, peaks, costs) and comparisons with CBS and other households; the gas profile is now one shared household profile.
+
 ## [2026.12.7] - 2026-12-09
 
 Meter counters are no longer auto-corrected for swapped wiring: import and return are read as named, so totals and costs follow the corrected data.
@@ -156,6 +160,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.8]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.8
 [2026.12.7]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.7
 [2026.12.6]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.6
 [2026.12.5]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.5

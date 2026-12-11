@@ -1,6 +1,8 @@
 import {
   API_BASE,
   CapabilitiesSchema,
+  ElectricityAnalysisSchema,
+  ElectricityComparisonSchema,
   GasSeriesSchema,
   HistorySchema,
   TariffsResponseSchema,
@@ -23,6 +25,9 @@ import {
   PresetTableSchema,
   NameResponseSchema,
   type ApiErrorCode,
+  type ElectricityAnalysis,
+  type ElectricityComparison,
+  type HouseholdProfile,
   type NameResponse,
   type Capabilities,
   type GasSeries,
@@ -43,6 +48,8 @@ import {
   type GasAnalysisQuery,
   type GasComparison,
   type GasHourly,
+  GasProfileSchema,
+  HouseholdProfileSchema,
   type GasProfile,
   type GasSettingsResponse,
   type GasSettingsSaved,
@@ -54,8 +61,9 @@ import { reportServerVersion } from '../pwa/serverVersion';
 
 /** Query string of the profile; empty fields are left out. */
 function profileQuery(profile: GasProfile): string {
+  // Only the CBS fields: the flags (ev, heat pump, battery) have no class there.
   return new URLSearchParams(
-    Object.entries(profile).flatMap(([key, value]) =>
+    Object.entries(GasProfileSchema.parse(profile)).flatMap(([key, value]) =>
       value === undefined ? [] : [[key, String(value)]],
     ),
   ).toString();
@@ -232,6 +240,21 @@ export class ApiClient {
       ),
     ).toString();
     return this.authorized(`/gas/analysis?${params}`, {}, GasAnalysisSchema);
+  }
+
+  getElectricityAnalysis(threshold?: number): Promise<ApiResult<ElectricityAnalysis>> {
+    const params = threshold === undefined ? '' : `?threshold=${threshold}`;
+    return this.authorized(`/electricity/analysis${params}`, {}, ElectricityAnalysisSchema);
+  }
+
+  /** Own yearly import and the CBS figures for the profile, all fields (design §6). */
+  getElectricityComparison(profile: HouseholdProfile): Promise<ApiResult<ElectricityComparison>> {
+    const query = new URLSearchParams(
+      Object.entries(HouseholdProfileSchema.parse(profile)).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, String(value)]],
+      ),
+    ).toString();
+    return this.authorized(`/electricity/comparison?${query}`, {}, ElectricityComparisonSchema);
   }
 
   getGasHourly(station: number): Promise<ApiResult<GasHourly>> {

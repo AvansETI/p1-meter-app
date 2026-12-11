@@ -2,7 +2,7 @@ import {
   GasAnalysisQuerySchema,
   GasComparisonQuerySchema,
   GasHourlyQuerySchema,
-  GasProfileSchema,
+  HouseholdProfileSchema,
   GasSettingsBodySchema,
   SESSION_HEADER,
   type GasAnalysis,
@@ -30,15 +30,18 @@ export interface GasRouteOptions {
 export const gasRoutes: FastifyPluginCallback<GasRouteOptions> = (app, options, done) => {
   const deps = { sessions: options.sessions, capabilities: options.capabilities, log: app.log };
 
-  /** The household behind the session, only when it has gas; otherwise the error is sent. */
-  async function household(request: FastifyRequest, reply: FastifyReply) {
+  /**
+   * The household behind the session, only when it has gas unless `gasOnly` is false (profile
+   * and settings serve the electricity analysis too); otherwise the error is sent.
+   */
+  async function household(request: FastifyRequest, reply: FastifyReply, gasOnly = true) {
     const header = request.headers[SESSION_HEADER];
     const found = await resolveHousehold(
       deps,
       typeof header === 'string' ? header : undefined,
       reply,
     );
-    if (found && !found.capabilities.hasGas) {
+    if (found && gasOnly && !found.capabilities.hasGas) {
       await fail(reply, 404, 'not_found');
       return undefined;
     }
@@ -78,25 +81,29 @@ export const gasRoutes: FastifyPluginCallback<GasRouteOptions> = (app, options, 
     return result === undefined ? reply : (result satisfies GasComparison);
   });
 
-  app.put('/gas/profile', async (request, reply) => {
-    const body = GasProfileSchema.strict().safeParse(request.body);
-    if (!body.success) return fail(reply, 400, 'invalid_format');
-    const found = await household(request, reply);
-    if (!found) return reply;
-    options.gas.setSharedProfile(found.signature, body.data);
-    return reply.code(204).send();
-  });
+  // `/profile` serves both analyses; `/gas/profile` stays as an alias for one release so
+  // installed clients keep working (docs/design/2026-12-11-electricity-analysis.md §4.4).
+  for (const path of ['/profile', '/gas/profile']) {
+    app.put(path, async (request, reply) => {
+      const body = HouseholdProfileSchema.strict().safeParse(request.body);
+      if (!body.success) return fail(reply, 400, 'invalid_format');
+      const found = await household(request, reply, false);
+      if (!found) return reply;
+      options.gas.setSharedProfile(found.signature, body.data);
+      return reply.code(204).send();
+    });
 
-  app.delete('/gas/profile', async (request, reply) => {
-    const found = await household(request, reply);
-    if (!found) return reply;
-    options.gas.setSharedProfile(found.signature, null);
-    return reply.code(204).send();
-  });
+    app.delete(path, async (request, reply) => {
+      const found = await household(request, reply, false);
+      if (!found) return reply;
+      options.gas.setSharedProfile(found.signature, null);
+      return reply.code(204).send();
+    });
+  }
 
   /** Settings shared by every device of the household (shared settings design §5). */
   app.get('/gas/settings', async (request, reply) => {
-    const found = await household(request, reply);
+    const found = await household(request, reply, false);
     if (!found) return reply;
     return options.gas.settings(found.signature) satisfies GasSettingsResponse;
   });
@@ -104,7 +111,7 @@ export const gasRoutes: FastifyPluginCallback<GasRouteOptions> = (app, options, 
   app.put('/gas/settings', async (request, reply) => {
     const body = GasSettingsBodySchema.safeParse(request.body);
     if (!body.success) return fail(reply, 400, 'invalid_format');
-    const found = await household(request, reply);
+    const found = await household(request, reply, false);
     if (!found) return reply;
     const updatedAt = options.gas.saveSettings(found.signature, body.data.settings);
     return { updatedAt } satisfies GasSettingsSaved;

@@ -86,6 +86,8 @@ export interface HouseholdDataSource {
   gasDayEnds(signature: string, from: Date, to?: Date): Promise<GasDayEnd[]>;
   /** Households with gas data since `from`; internal use only, never sent to a client. */
   gasSignatures(from: Date): Promise<string[]>;
+  /** Households with electricity data since `from`; internal use only, never sent to a client. */
+  signatures(from: Date): Promise<string[]>;
   /** 5-minute mean power over the last 24 hours. */
   recentPower(signature: string): Promise<PowerWindow[]>;
   /** Number of distinct households (signatures) with data in the last `days` days. */

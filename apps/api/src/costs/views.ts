@@ -54,13 +54,13 @@ export function toProfileCost(cost: DayCost | Unknown): ProfileCost {
   };
 }
 
-interface Value {
+export interface Value {
   eur: number | null;
   estimated: boolean;
 }
 
 /** Day totals per date (the current day pro rata), for one contract. */
-function dayValues(entries: DayEntry[], now: number): Map<string, Value> {
+export function dayValues(entries: DayEntry[], now: number): Map<string, Value> {
   return new Map(
     entries.map(({ date, cost }): [string, Value] => {
       if (typeof cost === 'string') return [date, { eur: null, estimated: false }];
@@ -85,7 +85,7 @@ function sum(values: Value[]): Value {
 }
 
 /** Hour buckets of one day from the per-quarter results (design §7.1). */
-function hourValues(
+export function hourValues(
   usage: DayUsage,
   result: DayResult | undefined,
   hourStarts: number[],

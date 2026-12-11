@@ -88,6 +88,35 @@ const MIGRATIONS: string[] = [
      name       TEXT NOT NULL,
      updated_at TEXT NOT NULL
    );`,
+  // One shared household profile for the gas and electricity analyses (#116), replacing
+  // gas_profiles; the new flags start unknown (NULL).
+  `CREATE TABLE profiles (
+     hash       TEXT PRIMARY KEY,
+     type       TEXT,
+     area       TEXT,
+     period     TEXT,
+     residents  TEXT,
+     solar      INTEGER,
+     heating    TEXT,
+     ev         INTEGER,
+     heat_pump  INTEGER,
+     battery    INTEGER,
+     updated    TEXT NOT NULL
+   );
+   INSERT INTO profiles (hash, type, area, period, residents, solar, heating, updated)
+     SELECT hash, json_extract(profile, '$.type'), json_extract(profile, '$.area'),
+            json_extract(profile, '$.period'), json_extract(profile, '$.residents'),
+            json_extract(profile, '$.solar'), json_extract(profile, '$.heating'), updated_at
+     FROM gas_profiles;
+   DROP TABLE gas_profiles;`,
+  // Yearly import and export per household for the app comparison of the electricity
+  // analysis (#116), under the salted hash of the signature.
+  `CREATE TABLE electricity_reference (
+     hash        TEXT PRIMARY KEY,
+     import_kwh  REAL NOT NULL,
+     export_kwh  REAL NOT NULL,
+     updated_day TEXT NOT NULL
+   );`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */

@@ -30,6 +30,7 @@ import {
 import { dayProfile, temperatureCurve, type GasHourSample } from './hourly';
 import { postcodeRegion, stationForPostcode } from './postcodes';
 import {
+  cbsElectricityKey,
   cbsKey,
   CBS_CODES,
   groupCandidates,
@@ -37,6 +38,7 @@ import {
   percentileRank,
   quantile,
 } from './profile';
+import { hasFullHeatPump } from '../profile/household';
 import { nearestStation, STATIONS } from './stations';
 
 /** Days from `start` with a temperature pattern and gas = 1 + 0.3 × plain degree days (18 °C). */
@@ -388,5 +390,39 @@ describe('profile', () => {
     expect(quantile(values, 0.1)).toBe(140);
     expect(percentileRank(values, 300)).toBe(50);
     expect(percentileRank(values, 50)).toBe(0);
+  });
+});
+
+describe('household profile flags', () => {
+  it('maps a profile onto the all-dwellings CBS classes for electricity', () => {
+    expect(cbsElectricityKey({}).heating).toBe(CBS_CODES.allDwellings.total);
+    expect(cbsElectricityKey({ solar: true, heating: 'hybrid' }).heating).toBe(
+      CBS_CODES.allDwellings.solar,
+    );
+    expect(cbsElectricityKey({ solar: false }).heating).toBe(CBS_CODES.allDwellings.noSolar);
+  });
+
+  it('keep ev, heat pump and battery out of the gas groups and CBS key', () => {
+    const profile = {
+      type: 'terraced',
+      solar: true,
+      ev: true,
+      heatPump: false,
+      battery: true,
+    } as const;
+    for (const group of groupCandidates(profile)) {
+      expect(group).not.toHaveProperty('ev');
+      expect(group).not.toHaveProperty('heatPump');
+      expect(group).not.toHaveProperty('battery');
+    }
+    expect(cbsKey(profile)).toEqual(cbsKey({ type: 'terraced', solar: true }));
+  });
+
+  it('treats a heat pump without hybrid or boiler as a full heat pump', () => {
+    expect(hasFullHeatPump({ heatPump: true })).toBe(true);
+    expect(hasFullHeatPump({ heatPump: true, heating: 'hybrid' })).toBe(false);
+    expect(hasFullHeatPump({ heatPump: true, heating: 'boiler' })).toBe(false);
+    expect(hasFullHeatPump({ heatPump: false })).toBe(false);
+    expect(hasFullHeatPump({})).toBe(false);
   });
 });

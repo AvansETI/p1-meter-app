@@ -3,11 +3,15 @@ import { REFERENCE_STATION } from '@p1/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { FetchError } from '../prices/job';
 import {
+  CBS_ELECTRICITY_CODES,
   CBS_HEATING_CODES,
+  cbsElectricityUrl,
   cbsPeriodsUrl,
   cbsRowsUrl,
+  parseCbsElectricityRows,
   parseCbsPeriods,
   parseCbsRows,
+  type CbsElectricityRow,
   type CbsRow,
 } from './cbs';
 import {
@@ -46,6 +50,7 @@ export interface OpenDataFetchers {
   knmiDaily(station: number, firstYear: number, lastYear: number): Promise<DailyWeather[]>;
   cbsYears(): Promise<number[]>;
   cbsRows(year: number, heating: string): Promise<CbsRow[]>;
+  cbsElectricityRows(year: number, heating: string): Promise<CbsElectricityRow[]>;
 }
 
 export function httpOpenDataFetchers(): OpenDataFetchers {
@@ -75,6 +80,8 @@ export function httpOpenDataFetchers(): OpenDataFetchers {
       ),
     cbsYears: async () => parseCbsPeriods(await request(cbsPeriodsUrl())),
     cbsRows: async (year, heating) => parseCbsRows(await request(cbsRowsUrl(year, heating))),
+    cbsElectricityRows: async (year, heating) =>
+      parseCbsElectricityRows(await request(cbsElectricityUrl(year, heating))),
   };
 }
 
@@ -97,6 +104,7 @@ export class OpenDataJob {
   private readonly lastRecent = new Map<number, number>();
   private readonly failedUntil = new Map<string, number>();
   private cbsCache: CbsRow[] | undefined;
+  private cbsElectricityCache: CbsElectricityRow[] | undefined;
   /** Stations whose weather was complete after the last pass. */
   private readonly complete = new Set<number>();
   /** Hears every station that received new weather (to drop caches). */
@@ -151,6 +159,12 @@ export class OpenDataJob {
     return this.complete.has(station);
   }
 
+  /** All stored CBS electricity rows, loaded once and refreshed after new years arrive. */
+  async cbsElectricityRows(): Promise<CbsElectricityRow[]> {
+    this.cbsElectricityCache ??= await this.store.cbsElectricityRows();
+    return this.cbsElectricityCache;
+  }
+
   /** All stored CBS rows, loaded once and refreshed after new years arrive. */
   async cbsRows(): Promise<CbsRow[]> {
     this.cbsCache ??= await this.store.cbsRows();
@@ -169,10 +183,14 @@ export class OpenDataJob {
           this.again = false;
           await this.weather();
           await this.cbs();
+          await this.cbsElectricity();
           // Load the CBS rows now rather than on the first comparison (tens of thousands of
           // rows); inside the loop, so a station requested meanwhile is not left waiting.
           await this.cbsRows().catch((error: unknown) =>
             this.log.warn({ err: error }, 'loading CBS rows failed'),
+          );
+          await this.cbsElectricityRows().catch((error: unknown) =>
+            this.log.warn({ err: error }, 'loading CBS electricity rows failed'),
           );
         } while (this.again);
       } finally {
@@ -326,5 +344,46 @@ export class OpenDataJob {
       this.log.warn({ err: error }, 'CBS store unavailable');
     }
     this.cbsStatus = ok ? 'ok' : 'backoff';
+  }
+
+  /**
+   * CBS electricity figures (design §6.2): a separate pass with its own check date, so years
+   * already stored for gas are fetched again for the electricity columns.
+   */
+  private async cbsElectricity(): Promise<void> {
+    const now = this.now();
+    const checked = this.meta('cbs_electricity_checked');
+    if (checked && now.getTime() - Date.parse(checked) < CBS_CHECK_EVERY_MS) return;
+    let ok: boolean;
+    try {
+      const stored = new Set(await this.store.cbsElectricityYears());
+      let available: number[] = [];
+      ok = await this.attempt('cbs-electricity:periods', async () => {
+        available = await this.fetchers.cbsYears();
+      });
+      for (const year of available.filter((y) => !stored.has(y))) {
+        const rows: CbsElectricityRow[] = [];
+        let complete = true;
+        for (const heating of CBS_ELECTRICITY_CODES) {
+          complete &&= await this.attempt(`cbs-electricity:${year}:${heating}`, async () => {
+            rows.push(...(await this.fetchers.cbsElectricityRows(year, heating)));
+          });
+        }
+        if (complete) {
+          await this.store.writeCbsElectricity(rows);
+          this.cbsElectricityCache = undefined;
+        }
+        ok &&= complete;
+      }
+      if (ok) {
+        this.db
+          .prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)')
+          .run('cbs_electricity_checked', now.toISOString());
+      }
+    } catch (error) {
+      ok = false;
+      this.log.warn({ err: error }, 'CBS electricity store unavailable');
+    }
+    if (!ok) this.cbsStatus = 'backoff';
   }
 }

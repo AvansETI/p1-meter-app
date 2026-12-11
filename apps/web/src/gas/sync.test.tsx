@@ -70,10 +70,10 @@ describe('gas settings sync', () => {
     renderWithProviders(<Probe />, {
       emonId: SIGNATURE,
       gasSyncedFor: SIGNATURE,
-      gas: { ...DEFAULT_GAS_SETTINGS, enabled: false },
+      analysis: { enabled: false },
     });
     await waitFor(() => expect(shown().gas.method).toBe('plain'));
-    expect(shown().gas.enabled).toBe(false);
+    expect(shown().analysis.enabled).toBe(false);
     expect(puts).toHaveLength(0);
   });
 

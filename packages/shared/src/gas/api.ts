@@ -10,10 +10,10 @@ import {
   BUILD_PERIODS,
   DWELLING_TYPES,
   FLOOR_AREAS,
-  GasProfileSchema,
   HEATINGS,
   RESIDENTS,
-} from './profile';
+} from '../profile/household';
+import { GasProfileSchema } from './profile';
 import { STATION_CODES } from './stations';
 import { MonthDaySchema, YearDivisionSchema, type YearDivision } from './years';
 
@@ -181,7 +181,7 @@ export const GasHourlySchema = z.object({
 });
 export type GasHourly = z.infer<typeof GasHourlySchema>;
 
-const DistributionSchema = z.object({
+export const DistributionSchema = z.object({
   n: z.number(),
   /** The household's percentile (rounded to 5); null without its own reference value. */
   percentile: z.number().nullable(),
@@ -193,7 +193,7 @@ const DistributionSchema = z.object({
 });
 export type Distribution = z.infer<typeof DistributionSchema>;
 
-const CbsFiguresSchema = z.object({
+export const CbsFiguresSchema = z.object({
   mean: z.number(),
   p10: z.number(),
   p20: z.number(),

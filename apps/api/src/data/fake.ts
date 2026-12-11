@@ -149,6 +149,10 @@ export class FakeDataSource implements HouseholdDataSource {
     );
   }
 
+  signatures(): Promise<string[]> {
+    return this.run(() => Object.keys(this.households));
+  }
+
   gasSignatures(): Promise<string[]> {
     return this.run(() =>
       Object.entries(this.households)

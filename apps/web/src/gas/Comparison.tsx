@@ -62,7 +62,7 @@ export function Band({
 }
 
 /** What the parts of a band mean. */
-function BandLegend() {
+export function BandLegend() {
   const { t } = useTranslation();
   return (
     <ul className="gas-band-legend">
@@ -87,7 +87,13 @@ function BandLegend() {
 }
 
 /** The (possibly broadened) home profile CBS figures are for, one field per line. */
-function ProfileList({ profile }: { profile: GasProfile }) {
+export function ProfileList({
+  profile,
+  empty = 'gas.allDwellings',
+}: {
+  profile: GasProfile;
+  empty?: 'gas.allDwellings' | 'electricity.allDwellings';
+}) {
   const { t } = useTranslation();
   const rows = (
     [
@@ -101,7 +107,7 @@ function ProfileList({ profile }: { profile: GasProfile }) {
       ],
     ] as const
   ).filter(([, value]) => value);
-  if (rows.length === 0) return <p className="gas-compare__lead">{t('gas.allDwellings')}</p>;
+  if (rows.length === 0) return <p className="gas-compare__lead">{t(empty)}</p>;
   return (
     <dl className="gas-profile">
       {rows.map(([field, value]) => (
@@ -114,7 +120,7 @@ function ProfileList({ profile }: { profile: GasProfile }) {
   );
 }
 
-const cbsBand = (f: CbsFigures): BandValues => ({
+export const cbsBand = (f: CbsFigures): BandValues => ({
   p10: f.p10,
   // CBS publishes deciles; P20/P80 stand in for the quartiles of the inner band.
   p25: f.p20,
