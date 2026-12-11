@@ -14,7 +14,9 @@
     "settings": "Instellingen",
     "analysis": "Analyse",
     "about": "Over",
-    "logs": "Loggings"
+    "logs": "Loggings",
+    "collapseAnalysis": "Analyse inklappen",
+    "expandAnalysis": "Analyse uitklappen"
   },
   "analysis": {
     "title": "Analyse",
@@ -1168,14 +1170,15 @@
     "label": "Actieve EMON: {{name}}"
   },
   "profile": {
-    "heatPump": "Warmtepomp (volledig elektrisch)",
+    "heatPump": "Elektrische warmtepomp",
     "ev": "Elektrische auto",
     "battery": "Thuisbatterij",
     "yes": "Ja",
     "no": "Nee",
-    "evKw": "Laadvermogen (kW, optioneel)",
-    "evKm": "Afstand per jaar (km, optioneel)",
-    "batteryKwh": "Capaciteit (kWh, optioneel)"
+    "evKw": "Laadvermogen",
+    "evKm": "Afstand per jaar",
+    "batteryKwh": "Capaciteit",
+    "optional": "optioneel"
   },
   "electricity": {
     "title": "Elektriciteit",
@@ -1188,6 +1191,11 @@
     "profileTitle": "Dagprofiel",
     "profileChart": "Gemiddeld verbruik per uur van de dag",
     "profileHint": "Gemiddeld verbruik per uur over de laatste 90 dagen. Uren met minder dan 5 metingen ontbreken.",
+    "profileEmpty": {
+      "all": "Nog geen dagprofiel: er zijn te weinig metingen in de laatste 90 dagen.",
+      "winter": "Geen winterdata in de laatste 90 dagen (winter is november t/m februari).",
+      "summer": "Geen zomerdata in de laatste 90 dagen (zomer is mei t/m augustus)."
+    },
     "weekday": "Werkdag",
     "weekend": "Weekend",
     "holiday": "Feestdag",
