@@ -1,5 +1,5 @@
 import type { DayProfile, MonthTotal } from '@p1/shared';
-import { useCallback } from 'react';
+import { useCallback, useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatKwh } from '../format';
 import { dateFormat } from '../i18n/dates';
@@ -21,35 +21,41 @@ const watts = (v: number) => `${Math.round(v).toLocaleString('nl-NL')} W`;
 /** Day profile: weekdays, weekends and holidays. */
 export function DayProfileChart({ profile }: { profile: DayProfile }) {
   const { t } = useTranslation();
+  const lines = useMemo(
+    () =>
+      [
+        { name: t('electricity.weekday'), data: profile.weekday, variable: '--app-line-weekday' },
+        { name: t('electricity.weekend'), data: profile.weekend, variable: '--app-line-weekend' },
+        { name: t('electricity.holiday'), data: profile.holiday, variable: '--app-line-holiday' },
+      ].filter((l) => l.data.some((v) => v !== null)),
+    [profile, t],
+  );
   const build = useCallback(
     () =>
       profileOption(
-        [
-          {
-            name: t('electricity.weekday'),
-            data: profile.weekday,
-            color: css('--app-data-import'),
-          },
-          { name: t('electricity.weekend'), data: profile.weekend, color: css('--app-data-gas') },
-          {
-            name: t('electricity.holiday'),
-            data: profile.holiday,
-            color: css('--app-data-export'),
-          },
-        ].filter((l) => l.data.some((v) => v !== null)),
+        lines.map((l) => ({ name: l.name, data: l.data, color: css(l.variable) })),
         theme(),
         { unit: 'W', format: watts },
       ),
-    [profile, t],
+    [lines],
   );
   const ref = useEChart(build);
   return (
-    <div
-      ref={ref}
-      className="history-chart"
-      role="img"
-      aria-label={t('electricity.profileChart')}
-    />
+    <>
+      <div
+        ref={ref}
+        className="history-chart"
+        role="img"
+        aria-label={t('electricity.profileChart')}
+      />
+      <p className="gas-legend">
+        {lines.map((l) => (
+          <span key={l.variable} style={{ '--marker': `var(${l.variable})` } as CSSProperties}>
+            {l.name}
+          </span>
+        ))}
+      </p>
+    </>
   );
 }
 

@@ -39,6 +39,10 @@ export function Band({
   const pos = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
   return (
     <div className="gas-band" role="img" aria-label={label}>
+      {/* The median sits above the track: it is rarely far from P10 and would overlap its label. */}
+      <div className="gas-band__scale gas-band__scale--top">
+        <span style={{ left: pos(values.p50) }}>{format(values.p50)}</span>
+      </div>
       <div className="gas-band__track">
         <span
           className="gas-band__outer"
@@ -51,10 +55,8 @@ export function Band({
         <span className="gas-band__median" style={{ left: pos(values.p50) }} />
         {own !== null && <span className="gas-band__own" style={{ left: pos(own) }} />}
       </div>
-      {/* Each value under its own position: the median is rarely in the middle. */}
       <div className="gas-band__scale">
         <span style={{ left: pos(values.p10) }}>{format(values.p10)}</span>
-        <span style={{ left: pos(values.p50) }}>{format(values.p50)}</span>
         <span style={{ left: pos(values.p90) }}>{format(values.p90)}</span>
       </div>
     </div>

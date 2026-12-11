@@ -65,6 +65,9 @@
   --app-data-import: #293d66;
   --app-data-export: #189c71;
   --app-data-gas: #6f55c2;
+  --app-line-weekday: #293d66;
+  --app-line-weekend: #c0701a;
+  --app-line-holiday: #b53a4a;
 }
 
 /* Dark theme: .ion-palette-dark is set on <html> by public/theme-init.js and src/theme/theme.ts. */
@@ -130,4 +133,7 @@
   --app-data-import: #8fa8dc;
   --app-data-export: #3ccb96;
   --app-data-gas: #a894e6;
+  --app-line-weekday: #8fa8dc;
+  --app-line-weekend: #f0b45c;
+  --app-line-holiday: #ef8a96;
 }

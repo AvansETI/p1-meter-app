@@ -1,5 +1,5 @@
 import type { ElectricityAnalysis, ElectricityComparison } from '@p1/shared';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SIGNATURE, sessionResponse } from '../test/fixtures';
@@ -184,6 +184,23 @@ describe('ElectricityPage', () => {
   it('says there are too few households when the app comparison is empty', async () => {
     setup(analysis());
     expect(await screen.findByText(/te weinig huishoudens voor een vergelijking/)).toBeTruthy();
+  });
+
+  it('explains an empty season instead of drawing an empty chart', async () => {
+    const empty = Array.from({ length: 24 }, () => null);
+    setup(
+      analysis({
+        profiles: {
+          all: { weekday: line, weekend: line, holiday: empty },
+          winter: { weekday: line, weekend: line, holiday: empty },
+          summer: { weekday: empty, weekend: empty, holiday: empty },
+        },
+      }),
+    );
+    expect(await screen.findByTestId('profile-chart')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Zomer' }));
+    expect(screen.getByText(/Geen zomerdata in de laatste 90 dagen/)).toBeTruthy();
+    expect(screen.queryByTestId('profile-chart')).toBeNull();
   });
 
   it('explains when there is not enough data for an own value', async () => {

@@ -14,7 +14,9 @@
     "settings": "Settings",
     "analysis": "Analyse",
     "about": "About",
-    "logs": "Logs"
+    "logs": "Logs",
+    "collapseAnalysis": "Collapse Analyse",
+    "expandAnalysis": "Expand Analyse"
   },
   "analysis": {
     "title": "Analyse",
@@ -1173,9 +1175,10 @@
     "battery": "Home battery",
     "yes": "Yes",
     "no": "No",
-    "evKw": "Charge power (kW, optional)",
-    "evKm": "Distance per year (km, optional)",
-    "batteryKwh": "Capacity (kWh, optional)"
+    "evKw": "Charge power",
+    "evKm": "Distance per year",
+    "batteryKwh": "Capacity",
+    "optional": "optional"
   },
   "electricity": {
     "title": "Electricity",
@@ -1188,6 +1191,11 @@
     "profileTitle": "Day profile",
     "profileChart": "Mean use per hour of the day",
     "profileHint": "Mean use per hour over the last 90 days. Hours with fewer than 5 samples are left out.",
+    "profileEmpty": {
+      "all": "No day profile yet: too few readings in the last 90 days.",
+      "winter": "No winter data in the last 90 days (winter is November to February).",
+      "summer": "No summer data in the last 90 days (summer is May to August)."
+    },
     "weekday": "Weekday",
     "weekend": "Weekend",
     "holiday": "Holiday",
