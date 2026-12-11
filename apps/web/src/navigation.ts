@@ -46,6 +46,12 @@ export const NAV_ITEMS = [
 export const ANALYSIS_ENTRIES = [
   { id: 'profile', path: '/analysis/profile', labelKey: 'analysis.profile', icon: personOutline },
   {
+    id: 'electricity',
+    path: '/analysis/electricity',
+    labelKey: 'analysis.electricity',
+    icon: flashOutline,
+  },
+  {
     id: 'gas',
     path: '/analysis/gas',
     labelKey: 'analysis.gas',

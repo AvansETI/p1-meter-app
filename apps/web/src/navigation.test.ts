@@ -15,7 +15,7 @@ describe('navigation', () => {
   });
 
   it('lists Gas under Analyse only for households with gas', () => {
-    expect(analysisEntries(true).map((e) => e.id)).toEqual(['profile', 'gas']);
-    expect(analysisEntries(false).map((e) => e.id)).toEqual(['profile']);
+    expect(analysisEntries(true).map((e) => e.id)).toEqual(['profile', 'electricity', 'gas']);
+    expect(analysisEntries(false).map((e) => e.id)).toEqual(['profile', 'electricity']);
   });
 });

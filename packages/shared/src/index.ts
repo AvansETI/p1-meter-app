@@ -10,3 +10,4 @@ export * from './gas';
 export * from './tariff-presets';
 export * from './name';
 export * from './counters';
+export * from './electricity';
