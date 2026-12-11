@@ -40,6 +40,7 @@ import { LiveService } from './live/service';
 import { AttemptCounter, SessionStore } from './sessions';
 import { gasRoutes } from './routes/gas';
 import { electricityRoutes } from './routes/electricity';
+import { ElectricityReferenceJob } from './electricity/reference';
 import { ElectricityService } from './electricity/service';
 import { GasService } from './gas/service';
 import { ReferenceJob } from './gas/reference';
@@ -259,7 +260,21 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
 
   const costs = new CostService(source, prices, tariffs, new CostCache(db));
   const costViews = new CostViews(costs);
-  const electricity = new ElectricityService(source, costs, () => openData.cbsElectricityRows());
+  const electricity = new ElectricityService(source, costs, () => openData.cbsElectricityRows(), {
+    db,
+    hash: (sig) => usage.hash(sig),
+  });
+  if (config.NODE_ENV !== 'test') {
+    const electricityReference = new ElectricityReferenceJob(
+      source,
+      capabilities,
+      electricity,
+      db,
+      app.log,
+    );
+    electricityReference.start();
+    app.addHook('onClose', () => electricityReference.stop());
+  }
 
   await app.register(
     async (api) => {

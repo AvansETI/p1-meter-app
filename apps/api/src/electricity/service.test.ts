@@ -1,8 +1,9 @@
 import { addDays, formatPlainDate, parsePlainDate, type Capabilities } from '@p1/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { CostService } from '../costs/service';
 import { FakeDataSource } from '../data/fake';
 import type { CounterField } from '../data/source';
+import { openDatabase } from '../db/database';
 import { zonedHour, zonedToUtc } from '../time';
 import { ElectricityService, InvalidRange } from './service';
 
@@ -19,6 +20,7 @@ const caps = (overrides: Partial<Capabilities> = {}): Capabilities => ({
 });
 
 const noCbs = () => Promise.resolve([]);
+const newStore = () => ({ db: openDatabase(':memory:'), hash: (sig: string) => `h-${sig}` });
 const noCosts = { configured: () => false } as unknown as CostService;
 
 /**
@@ -53,7 +55,7 @@ function household(withExport: boolean, since = { year: 2026, month: 7, day: 31 
 
 describe('ElectricityService', () => {
   it('computes base load, profile and peaks from quarter counters', async () => {
-    const service = new ElectricityService(household(false), noCosts, noCbs);
+    const service = new ElectricityService(household(false), noCosts, noCbs, newStore());
     const result = await service.analysis(SIG, caps(), {}, now);
     expect(result.to).toBe('2026-12-10');
     expect(result.baseLoad).toMatchObject({ watts: 50 });
@@ -74,7 +76,7 @@ describe('ElectricityService', () => {
   });
 
   it('estimates self-consumption for households with export', async () => {
-    const service = new ElectricityService(household(true), noCosts, noCbs);
+    const service = new ElectricityService(household(true), noCosts, noCbs, newStore());
     const result = await service.analysis(SIG, caps({ hasExport: true }), {}, now);
     expect(result.solar).toBeDefined();
     expect(result.solar!.exportDays).toBeGreaterThan(30);
@@ -105,7 +107,7 @@ describe('ElectricityService', () => {
           ],
         }),
     } as unknown as CostService;
-    const service = new ElectricityService(household(false), costs, noCbs);
+    const service = new ElectricityService(household(false), costs, noCbs, newStore());
     const result = await service.analysis(
       SIG,
       caps(),
@@ -125,7 +127,7 @@ describe('ElectricityService', () => {
 
   it('caches per range until the next hour', async () => {
     const source = household(false);
-    const service = new ElectricityService(source, noCosts, noCbs);
+    const service = new ElectricityService(source, noCosts, noCbs, newStore());
     await service.analysis(SIG, caps(), {}, now);
     const calls = source.calls;
     await service.analysis(SIG, caps(), {}, now);
@@ -133,7 +135,7 @@ describe('ElectricityService', () => {
   });
 
   it('rejects ranges in the future or longer than a year', () => {
-    const service = new ElectricityService(household(false), noCosts, noCbs);
+    const service = new ElectricityService(household(false), noCosts, noCbs, newStore());
     for (const query of [
       { from: '2026-12-11', to: '2026-12-11' },
       { from: '2025-01-01', to: '2026-12-10' },
@@ -176,8 +178,17 @@ describe('ElectricityService comparison', () => {
     row(2025, 'A052165', 'T001351', 2600),
     row(2025, 'A052166', 'T001351', 3100),
   ];
+  let store = newStore();
+  beforeEach(() => {
+    store = newStore();
+  });
   const service = (withExport = false, since?: { year: number; month: number; day: number }) =>
-    new ElectricityService(household(withExport, since), noCosts, () => Promise.resolve(rows));
+    new ElectricityService(
+      household(withExport, since),
+      noCosts,
+      () => Promise.resolve(rows),
+      store,
+    );
 
   it('picks the CBS row of the latest year for the profile', async () => {
     const result = await service().comparison(SIG, caps(), { residents: '2' }, now);
@@ -222,5 +233,67 @@ describe('ElectricityService comparison', () => {
   it('has no own value without 300 valid days (data since August only)', async () => {
     const result = await service().comparison(SIG, caps(), {}, now);
     expect(result.own).toBeNull();
+  });
+
+  describe('app households', () => {
+    const since = { year: 2025, month: 10, day: 1 };
+    const day = '2026-12-10';
+    const addHousehold = (
+      hash: string,
+      kwh: number,
+      profile: { residents?: string; ev?: number } = {},
+    ) => {
+      store.db
+        .prepare(
+          'INSERT INTO electricity_reference (hash, import_kwh, export_kwh, updated_day) VALUES (?, ?, 0, ?)',
+        )
+        .run(hash, kwh, day);
+      store.db
+        .prepare('INSERT INTO profiles (hash, residents, ev, updated) VALUES (?, ?, ?, ?)')
+        .run(hash, profile.residents ?? null, profile.ev ?? null, day);
+    };
+    const share = (profile: { residents: string; ev: number }) =>
+      store.db
+        .prepare('INSERT INTO profiles (hash, residents, ev, updated) VALUES (?, ?, ?, ?)')
+        .run(`h-${SIG}`, profile.residents, profile.ev, day);
+
+    it('compares with all households and the narrowest group of at least 5', async () => {
+      for (const [i, kwh] of [900, 1200, 1600, 2000, 2600].entries()) {
+        addHousehold(`other-${i}`, kwh, { residents: '2', ev: 0 });
+      }
+      share({ residents: '2', ev: 1 });
+      const result = await service(false, since).comparison(
+        SIG,
+        caps(),
+        { residents: '2', ev: true },
+        now,
+      );
+      expect(result.shared).toBe(true);
+      expect(result.all).toMatchObject({ n: 6 });
+      expect(result.all!.percentile).not.toBeNull();
+      // Only the own household has EV, so the group drops it and keeps the residents.
+      expect(result.group).toMatchObject({ n: 6, profile: { residents: '2' } });
+      expect(JSON.stringify(result)).not.toContain('other-');
+    });
+
+    it('gives no group to a household that does not share, and nothing below 5 households', async () => {
+      for (const [i, kwh] of [900, 1200].entries()) addHousehold(`other-${i}`, kwh);
+      const result = await service(false, since).comparison(SIG, caps(), {}, now);
+      expect(result.shared).toBe(false);
+      expect(result.all).toBeNull();
+      expect(result.group).toBeNull();
+    });
+
+    it('ignores stored values of households that stopped sending data', async () => {
+      for (let i = 0; i < 5; i++) {
+        store.db
+          .prepare(
+            'INSERT INTO electricity_reference (hash, import_kwh, export_kwh, updated_day) VALUES (?, 1000, 0, ?)',
+          )
+          .run(`old-${i}`, '2026-11-01');
+      }
+      const result = await service(false, since).comparison(SIG, caps(), {}, now);
+      expect(result.all).toBeNull();
+    });
   });
 });

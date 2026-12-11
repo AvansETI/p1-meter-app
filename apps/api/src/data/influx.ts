@@ -349,6 +349,19 @@ schema.tagValues(
     );
   }
 
+  async signatures(from: Date): Promise<string[]> {
+    const rows = await this.query(`import "influxdata/influxdb/schema"
+schema.tagValues(
+  bucket: ${literal(this.options.bucket)},
+  tag: "signature",
+  predicate: (r) => r._field == "energy_consumed",
+  start: ${from.toISOString()},
+)`);
+    return rows.flatMap((row) =>
+      typeof row._value === 'string' && SIGNATURE_PATTERN.test(row._value) ? [row._value] : [],
+    );
+  }
+
   async recentPower(signature: string): Promise<PowerWindow[]> {
     assertNormalized(signature);
     const rows = await this.query(`

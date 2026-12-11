@@ -109,6 +109,14 @@ const MIGRATIONS: string[] = [
             json_extract(profile, '$.solar'), json_extract(profile, '$.heating'), updated_at
      FROM gas_profiles;
    DROP TABLE gas_profiles;`,
+  // Yearly import and export per household for the app comparison of the electricity
+  // analysis (#116), under the salted hash of the signature.
+  `CREATE TABLE electricity_reference (
+     hash        TEXT PRIMARY KEY,
+     import_kwh  REAL NOT NULL,
+     export_kwh  REAL NOT NULL,
+     updated_day TEXT NOT NULL
+   );`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */
