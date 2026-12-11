@@ -1,6 +1,8 @@
 import {
   IonButton,
   IonContent,
+  IonBackButton,
+  IonButtons,
   IonHeader,
   IonPage,
   IonSkeletonText,
@@ -267,6 +269,9 @@ export default function GasPage() {
     <IonPage>
       <IonHeader>
         <IonToolbar>
+          <IonButtons slot="start">
+            <IonBackButton defaultHref="/analysis" text={t('analysis.title')} />
+          </IonButtons>
           <IonTitle>{t('gas.title')}</IonTitle>
           <EmonSelector />
           <ToolbarLogo />
@@ -285,7 +290,7 @@ export default function GasPage() {
                 <IonButton
                   fill="clear"
                   size="small"
-                  routerLink="/settings/gas"
+                  routerLink="/analysis/gas/settings"
                   className="gas-link"
                 >
                   {t('gas.setLocation')}
@@ -309,7 +314,7 @@ export default function GasPage() {
                 <IonButton
                   fill="clear"
                   size="small"
-                  routerLink="/settings/gas"
+                  routerLink="/analysis/gas/settings"
                   className="gas-link"
                 >
                   {t('gas.fillExpected')}
@@ -406,7 +411,7 @@ export default function GasPage() {
                   <IonSkeletonText animated className="today-grid--skeleton" />
                 )}
                 {Object.keys(gas.profile).length === 0 && (
-                  <IonButton fill="outline" size="small" routerLink="/settings/gas">
+                  <IonButton fill="outline" size="small" routerLink="/analysis/gas/settings">
                     {t('gas.fillProfile')}
                   </IonButton>
                 )}

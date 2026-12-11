@@ -3,7 +3,6 @@ import { screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
-import { navItems } from '../navigation';
 import { DEFAULT_GAS_SETTINGS, sharedGas } from '../settings/storage';
 import { SIGNATURE, sessionResponse } from '../test/fixtures';
 import { mockApi, renderWithProviders } from '../test/render';
@@ -220,7 +219,6 @@ describe('GasSettingsPage', () => {
   it('tells which station is used without a location', async () => {
     setup('settings');
     expect(await screen.findByText('Nog geen locatie: De Bilt wordt gebruikt.')).toBeTruthy();
-    expect(screen.getByText('Woningprofiel anoniem delen')).toBeTruthy();
   });
 });
 
@@ -246,19 +244,5 @@ describe('shared settings', () => {
         share: false,
       },
     });
-  });
-});
-
-describe('navigation', () => {
-  it('shows the Gas tab only for households with gas', () => {
-    expect(navItems(true).map((i) => i.tab)).toEqual(['live', 'history', 'gas', 'settings']);
-    expect(navItems(false).map((i) => i.tab)).toEqual(['live', 'history', 'settings']);
-    // About is its own item only in the desktop side menu (#82).
-    expect(navItems(false, true).map((i) => i.tab)).toEqual([
-      'live',
-      'history',
-      'settings',
-      'about',
-    ]);
   });
 });

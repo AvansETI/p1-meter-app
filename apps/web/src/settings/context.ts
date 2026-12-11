@@ -19,7 +19,9 @@ export interface SettingsValue {
   setFestive: (festive: boolean) => void;
   /** Merges a change into the gas analysis settings. */
   setGas: (patch: Partial<GasSettings>) => void;
-  /** Takes over the household's shared gas settings (null: the defaults); keeps `enabled`. */
+  /** Shows or hides the whole Analyse area on this device. */
+  setAnalysisEnabled: (enabled: boolean) => void;
+  /** Takes over the household's shared gas settings (null: the defaults);  */
   adoptGas: (shared: GasSharedSettings | null, emonId: string) => void;
   /** The server has `sent`; clears the dirty mark unless the settings changed meanwhile. */
   markGasSynced: (sent: GasSharedSettings, emonId: string) => void;

@@ -1,7 +1,9 @@
 import {
+  analyticsOutline,
   barChartOutline,
   documentTextOutline,
   flameOutline,
+  personOutline,
   flashOutline,
   informationCircleOutline,
   settingsOutline,
@@ -11,8 +13,14 @@ import {
 export const NAV_ITEMS = [
   { tab: 'live', path: '/live', labelKey: 'nav.live', icon: flashOutline },
   { tab: 'history', path: '/history', labelKey: 'nav.history', icon: barChartOutline },
-  // Only for households with gas (docs/design/2026-11-15-gas-analysis.md §7.3).
-  { tab: 'gas', path: '/gas', labelKey: 'nav.gas', icon: flameOutline, gasOnly: true },
+  // Only while the Analyse switch is on (docs/design/2026-12-11-electricity-analysis.md §3).
+  {
+    tab: 'analysis',
+    path: '/analysis',
+    labelKey: 'nav.analysis',
+    icon: analyticsOutline,
+    analysisOnly: true,
+  },
   { tab: 'settings', path: '/settings', labelKey: 'nav.settings', icon: settingsOutline },
   // Only for kits with an event log (docs/design/2026-12-08-logs.md §6); on mobile it is
   // reached from Settings.
@@ -34,11 +42,28 @@ export const NAV_ITEMS = [
   },
 ] as const;
 
+/** Pages under Analyse, listed on its overview and (desktop) under its menu item. */
+export const ANALYSIS_ENTRIES = [
+  { id: 'profile', path: '/analysis/profile', labelKey: 'analysis.profile', icon: personOutline },
+  {
+    id: 'gas',
+    path: '/analysis/gas',
+    labelKey: 'analysis.gas',
+    icon: flameOutline,
+    gasOnly: true,
+  },
+] as const;
+
+/** The Analyse entries this household can use (§3.3). */
+export function analysisEntries(hasGas: boolean) {
+  return ANALYSIS_ENTRIES.filter((entry) => !('gasOnly' in entry) || hasGas);
+}
+
 /** The destinations this household can use; `desktop` for the side menu. */
-export function navItems(hasGas: boolean, desktop = false, hasLogs = false) {
+export function navItems(showAnalysis: boolean, desktop = false, hasLogs = false) {
   return NAV_ITEMS.filter(
     (item) =>
-      (!('gasOnly' in item) || hasGas) &&
+      (!('analysisOnly' in item) || showAnalysis) &&
       (!('logsOnly' in item) || hasLogs) &&
       (!('desktopOnly' in item) || desktop),
   );

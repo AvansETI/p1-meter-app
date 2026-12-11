@@ -161,7 +161,7 @@ function renderApp(ui: ReactNode, route = '/about') {
       <AdminProvider>
         <MemoryRouter initialEntries={[route]}>
           <IonApp>
-            <SideMenu hasGas={false} />
+            <SideMenu showAnalysis hasGas={false} />
             <Routes>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={ui} />
