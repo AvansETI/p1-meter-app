@@ -1,7 +1,9 @@
 import {
   ElectricityAnalysisQuerySchema,
+  ElectricityComparisonQuerySchema,
   SESSION_HEADER,
   type ElectricityAnalysis,
+  type ElectricityComparison,
 } from '@p1/shared';
 import type { FastifyPluginCallback } from 'fastify';
 import type { CapabilityService } from '../data/capabilities';
@@ -43,6 +45,22 @@ export const electricityRoutes: FastifyPluginCallback<ElectricityRouteOptions> =
       options.electricity.analysis(found.signature, found.capabilities, query.data),
     );
     return result === undefined ? reply : (result satisfies ElectricityAnalysis);
+  });
+
+  app.get('/electricity/comparison', async (request, reply) => {
+    const query = ElectricityComparisonQuerySchema.strict().safeParse(request.query);
+    if (!query.success) return fail(reply, 400, 'invalid_format');
+    const header = request.headers[SESSION_HEADER];
+    const found = await resolveHousehold(
+      deps,
+      typeof header === 'string' ? header : undefined,
+      reply,
+    );
+    if (!found) return reply;
+    const result = await upstream(app.log, reply, () =>
+      options.electricity.comparison(found.signature, found.capabilities, query.data),
+    );
+    return result === undefined ? reply : (result satisfies ElectricityComparison);
   });
 
   done();

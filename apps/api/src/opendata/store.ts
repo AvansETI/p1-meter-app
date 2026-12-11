@@ -2,7 +2,7 @@ import { InfluxDB, Point, type QueryApi, type WriteApi } from '@influxdata/influ
 import type { CbsFigures } from '@p1/shared';
 import { UpstreamError } from '../data/source';
 import { dayKey } from '../usage/tracker';
-import type { CbsRow } from './cbs';
+import type { CbsElectricityRow, CbsRow } from './cbs';
 import type { WeatherHour } from './knmi';
 
 /** Mean weather of one local day (YYYY-MM-DD). */
@@ -34,6 +34,9 @@ export interface OpenDataStore {
   writeCbs(rows: CbsRow[]): Promise<void>;
   cbsYears(): Promise<number[]>;
   cbsRows(): Promise<CbsRow[]>;
+  writeCbsElectricity(rows: CbsElectricityRow[]): Promise<void>;
+  cbsElectricityYears(): Promise<number[]>;
+  cbsElectricityRows(): Promise<CbsElectricityRow[]>;
   close(): Promise<void>;
 }
 
@@ -43,6 +46,7 @@ const MIN_HOURS_PER_DAY = 20;
 const WEATHER = 'knmi_hourly';
 const NORMAL = 'knmi_daily';
 const CBS = 'cbs_gas';
+const CBS_ELECTRICITY = 'cbs_electricity';
 /** Points per write; a year of hours is two writes. */
 const WRITE_CHUNK = 5000;
 const FIGURES = ['mean', 'p10', 'p20', 'p30', 'p40', 'p50', 'p60', 'p70', 'p80', 'p90'] as const;
@@ -247,6 +251,63 @@ data
     });
   }
 
+  async writeCbsElectricity(rows: CbsElectricityRow[]): Promise<void> {
+    const points = rows.map((row) => {
+      const point = new Point(CBS_ELECTRICITY)
+        .tag('type', row.type)
+        .tag('area', row.area)
+        .tag('period', row.period)
+        .tag('residents', row.residents)
+        .tag('heating', row.heating)
+        .timestamp(cbsTime(row.year));
+      for (const f of FIGURES) {
+        point.floatField(f, row.delivery[f]);
+        if (row.perResident) point.floatField(`${f}_resident`, row.perResident[f]);
+        if (row.net) point.floatField(`${f}_net`, row.net[f]);
+      }
+      return point;
+    });
+    for (let i = 0; i < points.length; i += WRITE_CHUNK) {
+      this.writeApi.writePoints(points.slice(i, i + WRITE_CHUNK));
+      await this.writeApi.flush();
+    }
+  }
+
+  async cbsElectricityYears(): Promise<number[]> {
+    const rows = await this.query(`from(bucket: ${JSON.stringify(this.options.bucket)})
+  |> range(start: 2000-01-01T00:00:00Z)
+  |> filter(fn: (r) => r._measurement == "${CBS_ELECTRICITY}" and r._field == "mean")
+  |> group()
+  |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: "_start")`);
+    return rows.flatMap((row) =>
+      typeof row._time === 'string' ? [new Date(row._time).getUTCFullYear()] : [],
+    );
+  }
+
+  async cbsElectricityRows(): Promise<CbsElectricityRow[]> {
+    const rows = await this.query(`from(bucket: ${JSON.stringify(this.options.bucket)})
+  |> range(start: 2000-01-01T00:00:00Z)
+  |> filter(fn: (r) => r._measurement == "${CBS_ELECTRICITY}")
+  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")`);
+    return rows.flatMap((row) => {
+      const delivery = figuresFrom(row, '');
+      if (!delivery || typeof row._time !== 'string') return [];
+      return [
+        {
+          year: new Date(row._time).getUTCFullYear(),
+          type: String(row.type),
+          area: String(row.area),
+          period: String(row.period),
+          residents: String(row.residents),
+          heating: String(row.heating),
+          delivery,
+          perResident: figuresFrom(row, '_resident'),
+          net: figuresFrom(row, '_net'),
+        },
+      ];
+    });
+  }
+
   async close(): Promise<void> {
     await this.writeApi.close();
   }
@@ -256,6 +317,7 @@ data
 export class MemoryOpenDataStore implements OpenDataStore {
   readonly weather = new Map<number, Map<number, { t: number | null; fh: number | null }>>();
   cbs: CbsRow[] = [];
+  cbsElectricity: CbsElectricityRow[] = [];
   readonly normal = new Map<number, Map<string, DailyWeather>>();
 
   private hours(station: number) {
@@ -364,6 +426,23 @@ export class MemoryOpenDataStore implements OpenDataStore {
 
   cbsRows(): Promise<CbsRow[]> {
     return this.run(() => this.cbs);
+  }
+
+  writeCbsElectricity(rows: CbsElectricityRow[]): Promise<void> {
+    return this.run(() => {
+      const key = (r: CbsElectricityRow) =>
+        [r.year, r.type, r.area, r.period, r.residents, r.heating].join('|');
+      const incoming = new Set(rows.map(key));
+      this.cbsElectricity = [...this.cbsElectricity.filter((r) => !incoming.has(key(r))), ...rows];
+    });
+  }
+
+  cbsElectricityYears(): Promise<number[]> {
+    return this.run(() => [...new Set(this.cbsElectricity.map((r) => r.year))].sort());
+  }
+
+  cbsElectricityRows(): Promise<CbsElectricityRow[]> {
+    return this.run(() => this.cbsElectricity);
   }
 
   close(): Promise<void> {

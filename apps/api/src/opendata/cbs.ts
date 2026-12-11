@@ -30,6 +30,31 @@ const KEY_COLUMNS = [
 ];
 
 export const CBS_HEATING_CODES = Object.values(CBS_CODES.heating);
+/** Heating classes for electricity: all dwellings, with and without solar panels. */
+export const CBS_ELECTRICITY_CODES = Object.values(CBS_CODES.allDwellings);
+
+/** CBS electricity figures of one row (docs/design/2026-12-11-electricity-analysis.md §6.2). */
+export interface CbsElectricityRow extends CbsKey {
+  year: number;
+  /** Delivered kWh per dwelling per year. */
+  delivery: CbsFigures;
+  perResident: CbsFigures | null;
+  /** Delivery minus feed-in; CBS publishes it for all dwellings, used for solar households. */
+  net: CbsFigures | null;
+}
+
+const DELIVERY_COLUMNS = [
+  'GemiddeldeElektriciteitslevering_23',
+  ...PERCENTILES.map((p, i) => `ElektriciteitsleveringPercentiel${p}_${i + 24}`),
+];
+const RESIDENT_COLUMNS = [
+  'GemElektriciteitsleveringPerBewoner_33',
+  ...PERCENTILES.map((p, i) => `ElektriciteitPerBewonerPercentiel${p}_${i + 34}`),
+];
+const NET_COLUMNS = [
+  'NettoElektriciteitsleveringGemiddelde_43',
+  ...PERCENTILES.map((p, i) => `NettoElektriciteitsleverPercentiel${p}_${i + 44}`),
+];
 
 export const cbsPeriodsUrl = () => `${BASE}/Perioden`;
 
@@ -38,6 +63,15 @@ export function cbsRowsUrl(year: number, heating: string): string {
   const params = new URLSearchParams({
     $filter: `Perioden eq '${year}JJ00' and HoofdverwarmingEnZonnestroom eq '${heating}'`,
     $select: [...KEY_COLUMNS, ...DWELLING_COLUMNS, ...M2_COLUMNS].join(','),
+  });
+  return `${BASE}/TypedDataSet?${params.toString()}`;
+}
+
+/** Like `cbsRowsUrl`, with the electricity columns. */
+export function cbsElectricityUrl(year: number, heating: string): string {
+  const params = new URLSearchParams({
+    $filter: `Perioden eq '${year}JJ00' and HoofdverwarmingEnZonnestroom eq '${heating}'`,
+    $select: [...KEY_COLUMNS, ...DELIVERY_COLUMNS, ...RESIDENT_COLUMNS, ...NET_COLUMNS].join(','),
   });
   return `${BASE}/TypedDataSet?${params.toString()}`;
 }
@@ -88,6 +122,30 @@ export function parseCbsRows(json: unknown): CbsRow[] {
         heating: String(row.HoofdverwarmingEnZonnestroom),
         perDwelling,
         perM2: figures(row, M2_COLUMNS),
+      },
+    ];
+  });
+}
+
+/** Electricity rows with published delivery figures; suppressed cells are skipped. */
+export function parseCbsElectricityRows(json: unknown): CbsElectricityRow[] {
+  const value = (json as { value?: Array<Record<string, unknown>> }).value;
+  if (!Array.isArray(value)) throw new Error('unexpected CBS response');
+  return value.flatMap((row) => {
+    const delivery = figures(row, DELIVERY_COLUMNS);
+    const year = /^(\d{4})/.exec(String(row.Perioden))?.[1];
+    if (!delivery || !year) return [];
+    return [
+      {
+        year: Number(year),
+        type: String(row.Woningtype),
+        area: String(row.Gebruiksoppervlakte),
+        period: String(row.Bouwjaar),
+        residents: String(row.Bewonersklasse),
+        heating: String(row.HoofdverwarmingEnZonnestroom),
+        delivery,
+        perResident: figures(row, RESIDENT_COLUMNS),
+        net: figures(row, NET_COLUMNS),
       },
     ];
   });

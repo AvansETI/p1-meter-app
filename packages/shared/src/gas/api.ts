@@ -193,7 +193,7 @@ const DistributionSchema = z.object({
 });
 export type Distribution = z.infer<typeof DistributionSchema>;
 
-const CbsFiguresSchema = z.object({
+export const CbsFiguresSchema = z.object({
   mean: z.number(),
   p10: z.number(),
   p20: z.number(),

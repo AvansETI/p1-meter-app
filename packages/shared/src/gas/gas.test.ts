@@ -30,6 +30,7 @@ import {
 import { dayProfile, temperatureCurve, type GasHourSample } from './hourly';
 import { postcodeRegion, stationForPostcode } from './postcodes';
 import {
+  cbsElectricityKey,
   cbsKey,
   CBS_CODES,
   groupCandidates,
@@ -393,6 +394,14 @@ describe('profile', () => {
 });
 
 describe('household profile flags', () => {
+  it('maps a profile onto the all-dwellings CBS classes for electricity', () => {
+    expect(cbsElectricityKey({}).heating).toBe(CBS_CODES.allDwellings.total);
+    expect(cbsElectricityKey({ solar: true, heating: 'hybrid' }).heating).toBe(
+      CBS_CODES.allDwellings.solar,
+    );
+    expect(cbsElectricityKey({ solar: false }).heating).toBe(CBS_CODES.allDwellings.noSolar);
+  });
+
   it('keep ev, heat pump and battery out of the gas groups and CBS key', () => {
     const profile = {
       type: 'terraced',

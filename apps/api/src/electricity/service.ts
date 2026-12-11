@@ -1,6 +1,8 @@
 import {
   addDays,
   baseLoad,
+  CBS_CODES,
+  cbsElectricityKey,
   electricityDayProfiles,
   electricityForecast,
   formatPlainDate,
@@ -12,12 +14,15 @@ import {
   type Capabilities,
   type ElectricityAnalysis,
   type ElectricityAnalysisQuery,
+  type ElectricityComparison,
   type ElectricityCosts,
+  type HouseholdProfile,
   type MonthTotal,
   type PlainDate,
   type QuarterRow,
 } from '@p1/shared';
 import { LRUCache } from 'lru-cache';
+import type { CbsElectricityRow } from '../opendata/cbs';
 import { dayValues, hourValues } from '../costs/views';
 import type { CostService } from '../costs/service';
 import { quarterDeltas, quarterStarts, type CounterSeries } from '../costs/usage';
@@ -32,6 +37,30 @@ const LONG_LOOKBACK_MS = 400 * DAY_MS;
 /** Base load and day profile look at the last 90 days (design §5.1, §5.2). */
 export const PROFILE_DAYS = 90;
 export const DEFAULT_DAYS = 365;
+const CBS_FIELDS = ['type', 'area', 'period', 'residents', 'solar'] as const;
+const CBS_DROP_ORDER = ['residents', 'period', 'area', 'type', 'solar'] as const;
+/** The own reference value needs this many valid days and this much import (design §6.1). */
+export const REFERENCE_MIN_DAYS = 300;
+export const REFERENCE_MIN_KWH = 500;
+
+/**
+ * The profile and its broader versions, narrowest first, ending with all dwellings. Solar is
+ * dropped last: the delivery of a household with panels hardly compares with one without.
+ */
+function cbsCandidates(profile: HouseholdProfile): HouseholdProfile[] {
+  const candidates: HouseholdProfile[] = [];
+  let current: HouseholdProfile = Object.fromEntries(
+    CBS_FIELDS.filter((f) => profile[f] !== undefined).map((f) => [f, profile[f]]),
+  );
+  candidates.push(current);
+  for (const field of CBS_DROP_ORDER) {
+    if (current[field] === undefined) continue;
+    current = { ...current };
+    delete current[field];
+    candidates.push(current);
+  }
+  return candidates;
+}
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 const plain = (value: string): PlainDate => parsePlainDate(value)!;
@@ -43,11 +72,99 @@ export class InvalidRange extends Error {
 /** Electricity analysis (docs/design/2026-12-11-electricity-analysis.md §5, §7). */
 export class ElectricityService {
   private readonly cache = new LRUCache<string, ElectricityAnalysis>({ max: 500 });
+  private readonly referenceCache = new LRUCache<string, { own: ElectricityComparison['own'] }>({
+    max: 500,
+  });
 
   constructor(
     private readonly source: HouseholdDataSource,
     private readonly costs: CostService,
+    private readonly cbsRows: () => Promise<CbsElectricityRow[]>,
   ) {}
+
+  /** Own reference value and the CBS row for the profile (design §6.1, §6.2). */
+  async comparison(
+    signature: string,
+    capabilities: Capabilities,
+    profile: HouseholdProfile,
+    now = Date.now(),
+  ): Promise<ElectricityComparison> {
+    const [own, rows] = await Promise.all([
+      this.reference(signature, capabilities, profile, now),
+      this.cbsRows(),
+    ]);
+    return { own, cbs: this.cbs(rows, profile) };
+  }
+
+  /** Import per year over the last 365 complete days, scaled up from the valid days. */
+  private async reference(
+    signature: string,
+    capabilities: Capabilities,
+    profile: HouseholdProfile,
+    now: number,
+  ): Promise<ElectricityComparison['own']> {
+    const residents = profile.residents && profile.residents !== '5plus' ? +profile.residents : 0;
+    const key = `${signature}|${residents}`;
+    const cached = this.referenceCache.get(key);
+    if (cached) return cached.own;
+
+    const to = addDays(zonedDate(new Date(now)), -1);
+    const from = addDays(to, -(DEFAULT_DAYS - 1));
+    const rows = await this.quarterRows(signature, capabilities, from, to, now);
+    const days = new Map<string, { imp: number; exp: number; valid: boolean }>();
+    for (const row of rows) {
+      const day = days.get(row.date) ?? { imp: 0, exp: 0, valid: true };
+      if (row.importKwh === null || row.exportKwh === null) day.valid = false;
+      else {
+        day.imp += row.importKwh;
+        day.exp += row.exportKwh;
+      }
+      days.set(row.date, day);
+    }
+    const valid = [...days.values()].filter((d) => d.valid);
+    const scale = DEFAULT_DAYS / (valid.length || 1);
+    const importKwh = valid.reduce((sum, d) => sum + d.imp, 0) * scale;
+    const exportKwh = valid.reduce((sum, d) => sum + d.exp, 0) * scale;
+    const own =
+      valid.length >= REFERENCE_MIN_DAYS && importKwh >= REFERENCE_MIN_KWH
+        ? {
+            importKwh: Math.round(importKwh),
+            perResidentKwh: residents ? Math.round(importKwh / residents) : null,
+            netKwh: capabilities.hasExport ? Math.round(importKwh - exportKwh) : null,
+          }
+        : null;
+    this.referenceCache.set(key, { own }, { ttl: Math.max(60_000, HOUR_MS - (now % HOUR_MS)) });
+    return own;
+  }
+
+  /** CBS figures for the profile, broadening it until CBS publishes a row (design §6.2). */
+  private cbs(rows: CbsElectricityRow[], profile: HouseholdProfile): ElectricityComparison['cbs'] {
+    const year = Math.max(...rows.map((row) => row.year));
+    if (!Number.isFinite(year)) return null;
+    for (const candidate of cbsCandidates(profile)) {
+      const key = cbsElectricityKey(candidate);
+      const same = (row: CbsElectricityRow) =>
+        row.type === key.type &&
+        row.area === key.area &&
+        row.period === key.period &&
+        row.residents === key.residents &&
+        row.heating === key.heating;
+      const latest = rows.find((row) => row.year === year && same(row));
+      if (!latest) continue;
+      return {
+        year,
+        profile: candidate,
+        delivery: latest.delivery,
+        perResident: latest.perResident,
+        net: key.heating === CBS_CODES.allDwellings.solar ? latest.net : null,
+        medians: rows
+          .filter(same)
+          .map((row) => ({ year: row.year, p50: row.delivery.p50 }))
+          .sort((a, b) => a.year - b.year),
+      };
+    }
+    return null;
+  }
 
   /** Local range of a query: default the last 365 days; `InvalidRange` when it makes no sense. */
   range(query: ElectricityAnalysisQuery, now: number): { from: PlainDate; to: PlainDate } {

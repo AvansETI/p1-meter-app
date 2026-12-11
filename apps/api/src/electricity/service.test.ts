@@ -18,15 +18,16 @@ const caps = (overrides: Partial<Capabilities> = {}): Capabilities => ({
   ...overrides,
 });
 
+const noCbs = () => Promise.resolve([]);
 const noCosts = { configured: () => false } as unknown as CostService;
 
 /**
  * Quarter counters from 2026-08-01 to now: 0.05 kWh per quarter (200 W) by day, 0.0125 kWh at
  * night (50 W); export 0.2 kWh per quarter from 10:00 to 15:00 UTC (solar).
  */
-function household(withExport: boolean) {
+function household(withExport: boolean, since = { year: 2026, month: 7, day: 31 }) {
   const quarters = new Map<number, Partial<Record<CounterField, number>>>();
-  const start = zonedToUtc({ year: 2026, month: 7, day: 31 }).getTime();
+  const start = zonedToUtc(since).getTime();
   let imp = 1000;
   let exp = 200;
   for (let t = start; t < now; t += QUARTER) {
@@ -52,7 +53,7 @@ function household(withExport: boolean) {
 
 describe('ElectricityService', () => {
   it('computes base load, profile and peaks from quarter counters', async () => {
-    const service = new ElectricityService(household(false), noCosts);
+    const service = new ElectricityService(household(false), noCosts, noCbs);
     const result = await service.analysis(SIG, caps(), {}, now);
     expect(result.to).toBe('2026-12-10');
     expect(result.baseLoad).toMatchObject({ watts: 50 });
@@ -73,7 +74,7 @@ describe('ElectricityService', () => {
   });
 
   it('estimates self-consumption for households with export', async () => {
-    const service = new ElectricityService(household(true), noCosts);
+    const service = new ElectricityService(household(true), noCosts, noCbs);
     const result = await service.analysis(SIG, caps({ hasExport: true }), {}, now);
     expect(result.solar).toBeDefined();
     expect(result.solar!.exportDays).toBeGreaterThan(30);
@@ -104,7 +105,7 @@ describe('ElectricityService', () => {
           ],
         }),
     } as unknown as CostService;
-    const service = new ElectricityService(household(false), costs);
+    const service = new ElectricityService(household(false), costs, noCbs);
     const result = await service.analysis(
       SIG,
       caps(),
@@ -124,7 +125,7 @@ describe('ElectricityService', () => {
 
   it('caches per range until the next hour', async () => {
     const source = household(false);
-    const service = new ElectricityService(source, noCosts);
+    const service = new ElectricityService(source, noCosts, noCbs);
     await service.analysis(SIG, caps(), {}, now);
     const calls = source.calls;
     await service.analysis(SIG, caps(), {}, now);
@@ -132,7 +133,7 @@ describe('ElectricityService', () => {
   });
 
   it('rejects ranges in the future or longer than a year', () => {
-    const service = new ElectricityService(household(false), noCosts);
+    const service = new ElectricityService(household(false), noCosts, noCbs);
     for (const query of [
       { from: '2026-12-11', to: '2026-12-11' },
       { from: '2025-01-01', to: '2026-12-10' },
@@ -141,5 +142,85 @@ describe('ElectricityService', () => {
       expect(() => service.range(query, now), JSON.stringify(query)).toThrow(InvalidRange);
     }
     expect(parsePlainDate('2026-12-10')).not.toBeNull();
+  });
+});
+
+describe('ElectricityService comparison', () => {
+  const figures = (mean: number) => ({
+    mean,
+    p10: mean * 0.5,
+    p20: mean * 0.6,
+    p30: mean * 0.7,
+    p40: mean * 0.8,
+    p50: mean * 0.9,
+    p60: mean,
+    p70: mean * 1.1,
+    p80: mean * 1.3,
+    p90: mean * 1.6,
+  });
+  const row = (year: number, heating: string, residents: string, mean: number) => ({
+    year,
+    type: 'T001100',
+    area: 'T001116',
+    period: 'T001018',
+    residents,
+    heating,
+    delivery: figures(mean),
+    perResident: figures(mean / 2),
+    net: figures(mean / 3),
+  });
+  const rows = [
+    row(2024, 'T001614', 'T001351', 2900),
+    row(2025, 'T001614', 'T001351', 3000),
+    row(2025, 'T001614', 'A043073', 2400),
+    row(2025, 'A052165', 'T001351', 2600),
+    row(2025, 'A052166', 'T001351', 3100),
+  ];
+  const service = (withExport = false, since?: { year: number; month: number; day: number }) =>
+    new ElectricityService(household(withExport, since), noCosts, () => Promise.resolve(rows));
+
+  it('picks the CBS row of the latest year for the profile', async () => {
+    const result = await service().comparison(SIG, caps(), { residents: '2' }, now);
+    expect(result.cbs).toMatchObject({
+      year: 2025,
+      profile: { residents: '2' },
+      delivery: { mean: 2400 },
+      net: null,
+    });
+    expect(result.cbs!.medians).toEqual([{ year: 2025, p50: 2160 }]);
+  });
+
+  it('uses the solar rows and net figures for a solar household, and broadens when missing', async () => {
+    const solar = await service().comparison(SIG, caps(), { solar: true }, now);
+    expect(solar.cbs).toMatchObject({ profile: { solar: true }, delivery: { mean: 2600 } });
+    expect(solar.cbs!.net).not.toBeNull();
+    const broadened = await service().comparison(SIG, caps(), { solar: true, residents: '4' }, now);
+    expect(broadened.cbs!.profile).toEqual({ solar: true }); // residents dropped, solar kept
+    const median = await service().comparison(SIG, caps(), {}, now);
+    expect(median.cbs!.medians.map((m) => m.year)).toEqual([2024, 2025]);
+  });
+
+  it('never sends EV, heat pump or battery to CBS', async () => {
+    const result = await service().comparison(SIG, caps(), { ev: true, heatPump: true }, now);
+    expect(result.cbs!.profile).toEqual({});
+  });
+
+  it('computes the own yearly import from the valid days, per resident when known', async () => {
+    const result = await service(false, { year: 2025, month: 10, day: 1 }).comparison(
+      SIG,
+      caps(),
+      { residents: '2' },
+      now,
+    );
+    // 200 W by day (19 h) + 50 W at night (5 h) is about 4.05 kWh a day: 1478 kWh a year.
+    expect(result.own!.importKwh).toBeGreaterThan(1300);
+    expect(result.own!.importKwh).toBeLessThan(1700);
+    expect(result.own!.perResidentKwh).toBe(Math.round(result.own!.importKwh / 2));
+    expect(result.own!.netKwh).toBeNull();
+  });
+
+  it('has no own value without 300 valid days (data since August only)', async () => {
+    const result = await service().comparison(SIG, caps(), {}, now);
+    expect(result.own).toBeNull();
   });
 });
