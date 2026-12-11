@@ -1,11 +1,54 @@
-import type { ElectricityComparison, HouseholdProfile } from '@p1/shared';
+import type { Distribution, ElectricityComparison, HouseholdProfile } from '@p1/shared';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Band, BandLegend, cbsBand, ProfileList } from '../gas/Comparison';
+import { profileSummary } from '../gas/profileText';
 
 const whole = (v: number) => Math.round(v).toLocaleString('nl-NL');
 const kwh = (v: number) => `${whole(v)} kWh`;
 
-/** The household's own yearly import against CBS (docs/design/2026-12-11-electricity-analysis.md §6). */
+/** The group profile in words, with the flags that have no CBS class. */
+function groupSummary(profile: HouseholdProfile, t: TFunction): string {
+  const flags = (['ev', 'heatPump', 'battery'] as const).flatMap((field) =>
+    profile[field] === undefined
+      ? []
+      : [`${t(`profile.${field}`)}: ${t(profile[field] ? 'profile.yes' : 'profile.no')}`],
+  );
+  return [profileSummary(profile, t), ...flags].filter(Boolean).join(', ');
+}
+
+function AppComparison({
+  title,
+  distribution,
+  own,
+}: {
+  title: string;
+  distribution: Distribution;
+  own: number | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="gas-compare">
+      <h3>{title}</h3>
+      <p className="gas-compare__lead">
+        {distribution.percentile === null
+          ? t('electricity.compareNoOwn', { count: distribution.n })
+          : t('electricity.comparePercentile', {
+              share: 100 - distribution.percentile,
+              count: distribution.n,
+            })}
+      </p>
+      <Band
+        values={distribution}
+        own={own}
+        format={kwh}
+        label={t('gas.bandLabel', { median: whole(distribution.p50) })}
+      />
+    </div>
+  );
+}
+
+/** The household's own yearly import against the app households and CBS (docs/design/2026-12-11-electricity-analysis.md §6). */
 export default function Comparison({
   comparison,
   profile,
@@ -14,7 +57,7 @@ export default function Comparison({
   profile: HouseholdProfile;
 }) {
   const { t } = useTranslation();
-  const { own, cbs } = comparison;
+  const { own, all, group, cbs } = comparison;
   const label = (median: number) => t('gas.bandLabel', { median: whole(median) });
   return (
     <div className="gas-comparison">
@@ -23,6 +66,25 @@ export default function Comparison({
           ? t('electricity.compareOwnUnknown')
           : t('electricity.compareOwnReference', { kwh: whole(own.importKwh) })}
       </p>
+      {all ? (
+        <AppComparison
+          title={t('electricity.compareAll')}
+          distribution={all}
+          own={own?.importKwh ?? null}
+        />
+      ) : (
+        <p className="history-hint">{t('electricity.compareTooFew')}</p>
+      )}
+      {group && (
+        <AppComparison
+          title={t('electricity.compareGroup', { group: groupSummary(group.profile, t) })}
+          distribution={group}
+          own={own?.importKwh ?? null}
+        />
+      )}
+      {comparison.shared && !group && (
+        <p className="history-hint">{t('electricity.groupTooSmall')}</p>
+      )}
       {cbs ? (
         <div className="gas-compare">
           <h3>{t('electricity.compareCbs', { year: cbs.year })}</h3>

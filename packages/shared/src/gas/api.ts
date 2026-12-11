@@ -181,7 +181,7 @@ export const GasHourlySchema = z.object({
 });
 export type GasHourly = z.infer<typeof GasHourlySchema>;
 
-const DistributionSchema = z.object({
+export const DistributionSchema = z.object({
   n: z.number(),
   /** The household's percentile (rounded to 5); null without its own reference value. */
   percentile: z.number().nullable(),

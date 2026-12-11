@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, formatPlainDate } from '../calendar';
+import { electricityGroupCandidates, matchesElectricityGroup } from './group';
 import {
   baseLoad,
   dayKind,
@@ -169,5 +170,31 @@ describe('quarterPeaks', () => {
     expect(peaks.months[0]!.peak?.kw).toBe(6);
     expect(peaks.months[1]).toMatchObject({ month: '2026-02', quartersAbove: 1 });
     expect(peaks.top[0]!.start).toBe(new Date(r[10]!.start).toISOString());
+  });
+});
+
+describe('electricityGroupCandidates', () => {
+  it('drops the flags first, then the CBS classes, and never uses heating', () => {
+    const candidates = electricityGroupCandidates({
+      type: 'terraced',
+      residents: '2',
+      solar: true,
+      ev: true,
+      battery: false,
+      heating: 'hybrid',
+    });
+    expect(candidates).toEqual([
+      { type: 'terraced', residents: '2', solar: true, ev: true, battery: false },
+      { type: 'terraced', residents: '2', solar: true, ev: true },
+      { type: 'terraced', residents: '2', solar: true },
+      { type: 'terraced', residents: '2' },
+      { type: 'terraced' },
+    ]);
+  });
+
+  it('has no group for an empty profile and matches on the fields a group sets', () => {
+    expect(electricityGroupCandidates({ heating: 'boiler' })).toEqual([]);
+    expect(matchesElectricityGroup({ residents: '2', ev: true }, { residents: '2' })).toBe(true);
+    expect(matchesElectricityGroup({ residents: '2' }, { residents: '2', ev: true })).toBe(false);
   });
 });

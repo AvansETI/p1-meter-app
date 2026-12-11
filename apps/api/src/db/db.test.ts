@@ -41,6 +41,7 @@ describe('migrations', () => {
       { version: 9 },
       { version: 10 },
       { version: 11 },
+      { version: 12 },
     ]);
   });
 });
@@ -48,15 +49,15 @@ describe('migrations', () => {
 describe('profiles migration', () => {
   it('copies gas_profiles into profiles with the new flags unknown', () => {
     const db = new DatabaseSync(':memory:');
-    // Run all migrations, then rebuild the state before the last one.
+    // Run all migrations, then rebuild the state before the profiles migration (second to last).
     migrate(db);
     db.exec(`DELETE FROM profiles; CREATE TABLE gas_profiles (
       hash TEXT PRIMARY KEY, profile TEXT NOT NULL, updated_at TEXT NOT NULL);
       INSERT INTO gas_profiles VALUES
         ('h1', '{"type":"terraced","solar":true,"heating":"hybrid"}', '2026-12-01'),
         ('h2', '{"residents":"2","solar":false}', '2026-12-02');
-      DELETE FROM schema_version WHERE version = (SELECT MAX(version) FROM schema_version);`);
-    db.exec('DROP TABLE profiles');
+      DELETE FROM schema_version WHERE version >= (SELECT MAX(version) FROM schema_version) - 1;`);
+    db.exec('DROP TABLE profiles; DROP TABLE electricity_reference');
     migrate(db);
     const rows = db.prepare('SELECT * FROM profiles ORDER BY hash').all();
     expect(rows).toHaveLength(2);

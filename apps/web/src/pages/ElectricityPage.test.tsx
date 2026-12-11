@@ -11,7 +11,13 @@ vi.mock('../electricity/ElectricityCharts', () => ({
   MonthsChart: () => <div data-testid="months-chart" />,
 }));
 
-const noComparison: ElectricityComparison = { own: null, cbs: null };
+const noComparison: ElectricityComparison = {
+  own: null,
+  shared: false,
+  all: null,
+  group: null,
+  cbs: null,
+};
 const figures = (mean: number) => ({
   mean,
   p10: mean * 0.5,
@@ -141,6 +147,18 @@ describe('ElectricityPage', () => {
       {},
       {
         own: { importKwh: 2800, perResidentKwh: 1400, netKwh: null },
+        shared: true,
+        all: { n: 12, percentile: 35, p10: 1200, p25: 1800, p50: 2500, p75: 3200, p90: 4200 },
+        group: {
+          n: 6,
+          percentile: 40,
+          p10: 1500,
+          p25: 2000,
+          p50: 2600,
+          p75: 3100,
+          p90: 3900,
+          profile: { residents: '2', ev: true },
+        },
         cbs: {
           year: 2025,
           profile: { residents: '2' },
@@ -154,10 +172,18 @@ describe('ElectricityPage', () => {
     expect(
       await screen.findByText(/Jouw afname over de afgelopen 365 dagen: 2.800 kWh/),
     ).toBeTruthy();
+    expect(screen.getByText('Alle huishoudens met een meterkit')).toBeTruthy();
+    expect(screen.getByText(/minder af dan 65% van deze 12 huishoudens/)).toBeTruthy();
+    expect(screen.getByText(/Vergelijkbare woningen: .*Elektrische auto: Ja/)).toBeTruthy();
     expect(screen.getByText('CBS-cijfers 2025')).toBeTruthy();
     expect(screen.getByText(/Gemiddeld 3.000 kWh, mediaan 2.700 kWh/)).toBeTruthy();
     expect(screen.getByText(/Per bewoner: jij 1.400 kWh, mediaan 1.350 kWh/)).toBeTruthy();
     expect(screen.getByText(/CBS StatLine 85140NED \(CC BY 4.0\)/)).toBeTruthy();
+  });
+
+  it('says there are too few households when the app comparison is empty', async () => {
+    setup(analysis());
+    expect(await screen.findByText(/te weinig huishoudens voor een vergelijking/)).toBeTruthy();
   });
 
   it('explains when there is not enough data for an own value', async () => {

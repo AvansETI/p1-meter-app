@@ -12,7 +12,6 @@ import {
   degreeDaysToDate,
   cbsKey,
   forecastYear,
-  HouseholdProfileSchema,
   groupCandidates,
   heatingLine,
   matchesGroup,
@@ -48,6 +47,7 @@ import {
 import { LRUCache } from 'lru-cache';
 import type { z } from 'zod';
 import type { GasDayEnd, HouseholdDataSource } from '../data/source';
+import { loadSharedProfiles } from '../db/profiles';
 import type { TariffRepository } from '../db/tariffs';
 import { detectHourlyUpdates } from '../live/gas';
 import type { CbsRow } from '../opendata/cbs';
@@ -384,39 +384,7 @@ export class GasService {
   }
 
   private sharedProfiles(): Map<string, HouseholdProfile> {
-    const rows = this.db
-      .prepare(
-        'SELECT hash, type, area, period, residents, solar, heating, ev, heat_pump, battery FROM profiles',
-      )
-      .all() as unknown as Array<{
-      hash: string;
-      type: string | null;
-      area: string | null;
-      period: string | null;
-      residents: string | null;
-      solar: number | null;
-      heating: string | null;
-      ev: number | null;
-      heat_pump: number | null;
-      battery: number | null;
-    }>;
-    const flag = (value: number | null) => (value === null ? undefined : value === 1);
-    return new Map(
-      rows.flatMap((row) => {
-        const parsed = HouseholdProfileSchema.safeParse({
-          type: row.type ?? undefined,
-          area: row.area ?? undefined,
-          period: row.period ?? undefined,
-          residents: row.residents ?? undefined,
-          solar: flag(row.solar),
-          heating: row.heating ?? undefined,
-          ev: flag(row.ev),
-          heatPump: flag(row.heat_pump),
-          battery: flag(row.battery),
-        });
-        return parsed.success ? [[row.hash, parsed.data] as const] : [];
-      }),
-    );
+    return loadSharedProfiles(this.db);
   }
 
   /**

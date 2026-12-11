@@ -88,6 +88,6 @@ describe('GET /electricity/comparison', () => {
     const { get } = await setup();
     const res = await get('/electricity/comparison?solar=true&ev=true');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ own: null, cbs: null });
+    expect(res.json()).toEqual({ own: null, shared: false, all: null, group: null, cbs: null });
   });
 });

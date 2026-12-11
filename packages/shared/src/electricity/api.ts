@@ -1,7 +1,7 @@
 /** Request and response shapes of the electricity analysis endpoints (design §7). */
 import { z } from 'zod';
 import { parsePlainDate } from '../calendar';
-import { CbsFiguresSchema } from '../gas/api';
+import { CbsFiguresSchema, DistributionSchema } from '../gas/api';
 import {
   BUILD_PERIODS,
   DWELLING_TYPES,
@@ -145,6 +145,12 @@ export const ElectricityComparisonSchema = z.object({
       netKwh: z.number().nullable(),
     })
     .nullable(),
+  /** Whether this household currently shares its profile. */
+  shared: z.boolean(),
+  /** Yearly import of all app households (design §6.3); null below 5 households. */
+  all: DistributionSchema.nullable(),
+  /** The narrowest shared-profile group with at least 5 households. */
+  group: DistributionSchema.extend({ profile: HouseholdProfileSchema }).nullable(),
   /** The CBS row for the profile (possibly broadened), design §6.2; null when none. */
   cbs: z
     .object({

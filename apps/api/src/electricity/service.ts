@@ -11,6 +11,8 @@ import {
   quarterPeaks,
   solarSummary,
   DEFAULT_THRESHOLD_KW,
+  electricityGroupCandidates,
+  matchesElectricityGroup,
   type Capabilities,
   type ElectricityAnalysis,
   type ElectricityAnalysisQuery,
@@ -22,16 +24,22 @@ import {
   type QuarterRow,
 } from '@p1/shared';
 import { LRUCache } from 'lru-cache';
+import type { DatabaseSync } from 'node:sqlite';
 import type { CbsElectricityRow } from '../opendata/cbs';
 import { dayValues, hourValues } from '../costs/views';
 import type { CostService } from '../costs/service';
 import { quarterDeltas, quarterStarts, type CounterSeries } from '../costs/usage';
 import type { CounterField, HouseholdDataSource } from '../data/source';
+import { loadSharedProfiles } from '../db/profiles';
+import { distribution } from '../gas/service';
 import { bucketDeltas } from '../history/buckets';
 import { zonedDate, zonedHour, zonedToUtc } from '../time';
+import { dayKey } from '../usage/tracker';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+/** Stored reference values older than this belong to households that stopped sending data. */
+export const REFERENCE_MAX_AGE_DAYS = 7;
 const CHUNK_DAYS = 31;
 const LONG_LOOKBACK_MS = 400 * DAY_MS;
 /** Base load and day profile look at the last 90 days (design §5.1, §5.2). */
@@ -62,6 +70,11 @@ function cbsCandidates(profile: HouseholdProfile): HouseholdProfile[] {
   return candidates;
 }
 
+interface YearlyReference {
+  importKwh: number;
+  exportKwh: number;
+}
+
 const round = (value: number) => Math.round(value * 1000) / 1000;
 const plain = (value: string): PlainDate => parsePlainDate(value)!;
 
@@ -72,7 +85,7 @@ export class InvalidRange extends Error {
 /** Electricity analysis (docs/design/2026-12-11-electricity-analysis.md §5, §7). */
 export class ElectricityService {
   private readonly cache = new LRUCache<string, ElectricityAnalysis>({ max: 500 });
-  private readonly referenceCache = new LRUCache<string, { own: ElectricityComparison['own'] }>({
+  private readonly referenceCache = new LRUCache<string, { value: YearlyReference | null }>({
     max: 500,
   });
 
@@ -80,33 +93,105 @@ export class ElectricityService {
     private readonly source: HouseholdDataSource,
     private readonly costs: CostService,
     private readonly cbsRows: () => Promise<CbsElectricityRow[]>,
+    private readonly store: { db: DatabaseSync; hash: (signature: string) => string },
   ) {}
 
-  /** Own reference value and the CBS row for the profile (design §6.1, §6.2). */
+  /**
+   * Own reference value, the app households and the CBS row for the profile (design §6). The
+   * household's own value is stored right away when it is not in the nightly table yet.
+   */
   async comparison(
     signature: string,
     capabilities: Capabilities,
     profile: HouseholdProfile,
     now = Date.now(),
   ): Promise<ElectricityComparison> {
-    const [own, rows] = await Promise.all([
-      this.reference(signature, capabilities, profile, now),
+    const [yearly, rows] = await Promise.all([
+      this.yearly(signature, capabilities, now),
       this.cbsRows(),
     ]);
-    return { own, cbs: this.cbs(rows, profile) };
+    const hash = this.store.hash(signature);
+    if (yearly) this.save(hash, yearly, now);
+    const residents = profile.residents && profile.residents !== '5plus' ? +profile.residents : 0;
+    const own = yearly
+      ? {
+          importKwh: Math.round(yearly.importKwh),
+          perResidentKwh: residents ? Math.round(yearly.importKwh / residents) : null,
+          netKwh: capabilities.hasExport ? Math.round(yearly.importKwh - yearly.exportKwh) : null,
+        }
+      : null;
+    const app = this.appComparison(hash, yearly?.importKwh ?? null, now);
+    return { own, ...app, cbs: this.cbs(rows, profile) };
   }
 
-  /** Import per year over the last 365 complete days, scaled up from the valid days. */
-  private async reference(
+  /** Stored yearly import per household (hash) that is recent enough. */
+  private references(now: number): Map<string, number> {
+    const since = dayKey(new Date(now - REFERENCE_MAX_AGE_DAYS * DAY_MS));
+    const rows = this.store.db
+      .prepare('SELECT hash, import_kwh FROM electricity_reference WHERE updated_day >= ?')
+      .all(since) as Array<{ hash: string; import_kwh: number }>;
+    return new Map(rows.map((row) => [row.hash, row.import_kwh]));
+  }
+
+  /**
+   * Percentiles of all app households and of the narrowest shared-profile group with at least
+   * 5 households (design §6.3). Aggregates only; never individual values or hashes.
+   */
+  private appComparison(
+    hash: string,
+    own: number | null,
+    now: number,
+  ): Pick<ElectricityComparison, 'shared' | 'all' | 'group'> {
+    const references = this.references(now);
+    const profiles = loadSharedProfiles(this.store.db);
+    const ownShared = profiles.get(hash);
+    let group: ElectricityComparison['group'] = null;
+    if (ownShared) {
+      for (const candidate of electricityGroupCandidates(ownShared)) {
+        const values = [...profiles]
+          .filter(([h, p]) => references.has(h) && matchesElectricityGroup(p, candidate))
+          .map(([h]) => references.get(h)!);
+        const result = distribution(values, own);
+        if (result) {
+          group = { ...result, profile: candidate };
+          break;
+        }
+      }
+    }
+    return {
+      shared: ownShared !== undefined,
+      all: distribution([...references.values()], own),
+      group,
+    };
+  }
+
+  private save(hash: string, yearly: YearlyReference, now: number): void {
+    this.store.db
+      .prepare(
+        'INSERT OR REPLACE INTO electricity_reference (hash, import_kwh, export_kwh, updated_day) VALUES (?, ?, ?, ?)',
+      )
+      .run(hash, yearly.importKwh, yearly.exportKwh, dayKey(new Date(now)));
+  }
+
+  /** Nightly job: computes and stores one household's reference value; false without enough data. */
+  async updateReference(
     signature: string,
     capabilities: Capabilities,
-    profile: HouseholdProfile,
+    now = Date.now(),
+  ): Promise<boolean> {
+    const yearly = await this.yearly(signature, capabilities, now);
+    if (yearly) this.save(this.store.hash(signature), yearly, now);
+    return yearly !== null;
+  }
+
+  /** Import and export per year over the last 365 complete days, scaled up from the valid days. */
+  private async yearly(
+    signature: string,
+    capabilities: Capabilities,
     now: number,
-  ): Promise<ElectricityComparison['own']> {
-    const residents = profile.residents && profile.residents !== '5plus' ? +profile.residents : 0;
-    const key = `${signature}|${residents}`;
-    const cached = this.referenceCache.get(key);
-    if (cached) return cached.own;
+  ): Promise<YearlyReference | null> {
+    const cached = this.referenceCache.get(signature);
+    if (cached) return cached.value;
 
     const to = addDays(zonedDate(new Date(now)), -1);
     const from = addDays(to, -(DEFAULT_DAYS - 1));
@@ -125,16 +210,18 @@ export class ElectricityService {
     const scale = DEFAULT_DAYS / (valid.length || 1);
     const importKwh = valid.reduce((sum, d) => sum + d.imp, 0) * scale;
     const exportKwh = valid.reduce((sum, d) => sum + d.exp, 0) * scale;
-    const own =
+    const result =
       valid.length >= REFERENCE_MIN_DAYS && importKwh >= REFERENCE_MIN_KWH
-        ? {
-            importKwh: Math.round(importKwh),
-            perResidentKwh: residents ? Math.round(importKwh / residents) : null,
-            netKwh: capabilities.hasExport ? Math.round(importKwh - exportKwh) : null,
-          }
+        ? { importKwh, exportKwh }
         : null;
-    this.referenceCache.set(key, { own }, { ttl: Math.max(60_000, HOUR_MS - (now % HOUR_MS)) });
-    return own;
+    this.referenceCache.set(
+      signature,
+      { value: result },
+      {
+        ttl: Math.max(60_000, HOUR_MS - (now % HOUR_MS)),
+      },
+    );
+    return result;
   }
 
   /** CBS figures for the profile, broadening it until CBS publishes a row (design §6.2). */
