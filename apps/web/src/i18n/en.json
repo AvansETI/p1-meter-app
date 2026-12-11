@@ -1063,7 +1063,7 @@
     "baselineAutoUnknown": "automatic",
     "baselineHelp": "Leave empty for automatic: the median of warm days, without days with no gas use (away).",
     "profileTitle": "Home profile",
-    "profileHelp": "Classes as used by CBS. Used for the comparison with CBS figures; the profile stays on this device unless you share it below.",
+    "profileHelp": "Classes as used by CBS. Used for the comparison with CBS figures; the profile stays on this device unless you share it below. Details are only used for your own estimates and stay on this device.",
     "profile": {
       "type": "Home type",
       "area": "Floor area",
@@ -1160,9 +1160,20 @@
     "settlementNote": "Forecast in m³ against your expected annual use; the settlement also depends on prices, fixed costs and the reduction of energy tax.",
     "fillExpected": "Fill in your expected annual use for a settlement forecast",
     "usedSoFar": "Used so far",
-    "degreeDaysSoFar": "Degree days so far"
+    "degreeDaysSoFar": "Degree days so far",
+    "heatPumpNoComparison": "A full heat pump has no meaningful gas heating, so there is no gas comparison."
   },
   "selector": {
     "label": "Active EMON: {{name}}"
+  },
+  "profile": {
+    "heatPump": "Heat pump (electric)",
+    "ev": "Electric vehicle",
+    "battery": "Home battery",
+    "yes": "Yes",
+    "no": "No",
+    "evKw": "Charge power (kW, optional)",
+    "evKm": "Distance per year (km, optional)",
+    "batteryKwh": "Capacity (kWh, optional)"
   }
 }

@@ -43,6 +43,7 @@ import {
   type GasAnalysisQuery,
   type GasComparison,
   type GasHourly,
+  GasProfileSchema,
   type GasProfile,
   type GasSettingsResponse,
   type GasSettingsSaved,
@@ -54,8 +55,9 @@ import { reportServerVersion } from '../pwa/serverVersion';
 
 /** Query string of the profile; empty fields are left out. */
 function profileQuery(profile: GasProfile): string {
+  // Only the CBS fields: the flags (ev, heat pump, battery) have no class there.
   return new URLSearchParams(
-    Object.entries(profile).flatMap(([key, value]) =>
+    Object.entries(GasProfileSchema.parse(profile)).flatMap(([key, value]) =>
       value === undefined ? [] : [[key, String(value)]],
     ),
   ).toString();

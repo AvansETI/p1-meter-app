@@ -12,6 +12,7 @@ import {
 import {
   addDays,
   formatPlainDate,
+  hasFullHeatPump,
   parsePlainDate,
   type GasAnalysis,
   type GasComparison,
@@ -256,7 +257,9 @@ export default function GasPage() {
   const { station, located } = stationOf(gas);
   const analysis = useGasAnalysis(emonId, gas, ready);
   const hourly = useGasHourly(emonId, gas, ready);
-  const comparison = useGasComparison(emonId, gas.profile, ready);
+  // A full heat pump has no meaningful gas heating: no gas comparison (§4.3 of the design).
+  const heatPump = hasFullHeatPump(gas.profile);
+  const comparison = useGasComparison(emonId, gas.profile, ready && !heatPump);
   // While the station's weather is still being fetched the analysis is meaningless.
   const data = analysis.data?.pending ? undefined : analysis.data;
   const periods = data
@@ -403,7 +406,9 @@ export default function GasPage() {
               </section>
               <section>
                 <h2 className="live__heading">{t('gas.compareTitle')}</h2>
-                {comparison.data ? (
+                {heatPump ? (
+                  <p className="history-hint">{t('gas.heatPumpNoComparison')}</p>
+                ) : comparison.data ? (
                   <Comparison comparison={comparison.data} profile={gas.profile} />
                 ) : comparison.isError ? (
                   <p className="live__error">{t('gas.unavailable')}</p>
@@ -411,7 +416,7 @@ export default function GasPage() {
                   <IonSkeletonText animated className="today-grid--skeleton" />
                 )}
                 {Object.keys(gas.profile).length === 0 && (
-                  <IonButton fill="outline" size="small" routerLink="/analysis/gas/settings">
+                  <IonButton fill="outline" size="small" routerLink="/analysis/profile">
                     {t('gas.fillProfile')}
                   </IonButton>
                 )}

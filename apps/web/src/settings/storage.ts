@@ -1,7 +1,7 @@
 import {
   DEFAULT_BASE_TEMPERATURE,
   DegreeDayMethodSchema,
-  GasProfileSchema,
+  HouseholdProfileSchema,
   MonthDaySchema,
   YearDivisionSchema,
   MAX_BASE_TEMPERATURE,
@@ -49,7 +49,7 @@ const GasSettingsSchema = z.object({
   contractStart: MonthDaySchema.optional().catch(undefined),
   /** Expected annual use in m³ from the contract, for the settlement forecast (§11.2). */
   expected: z.number().min(1).max(20000).optional().catch(undefined),
-  profile: GasProfileSchema.catch({}),
+  profile: HouseholdProfileSchema.catch({}),
   /** Share the profile to compare with similar households. */
   share: z.boolean().catch(false),
 });
@@ -83,8 +83,23 @@ export const DEFAULT_GAS_SETTINGS: GasSettings = {
 /** At most this many EMONs per device (docs/design/2026-12-08-multiple-emons.md §4). */
 export const MAX_EMONS = 10;
 
+/**
+ * Optional details of the profile flags (docs/design/2026-12-11-electricity-analysis.md §4.1):
+ * for own estimates only, so they stay on this device and never go to the server.
+ */
+const ProfileDetailsSchema = z.object({
+  /** EV charge power in kW. */
+  evKw: z.number().min(0.5).max(50).optional().catch(undefined),
+  /** EV yearly distance in km. */
+  evKm: z.number().min(0).max(200000).optional().catch(undefined),
+  /** Battery capacity in kWh. */
+  batteryKwh: z.number().min(0.1).max(500).optional().catch(undefined),
+});
+export type ProfileDetails = z.infer<typeof ProfileDetailsSchema>;
+
 const EmonEntrySchema = z.object({
   id: z.string().min(1),
+  details: ProfileDetailsSchema.optional().catch(undefined),
   /** Local cache of the server's name; absent means no name set. */
   name: z.string().optional().catch(undefined),
 });

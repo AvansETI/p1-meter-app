@@ -1,4 +1,4 @@
-import { PROFILES, profileFor, type DeviceProfile } from './profile';
+import { PROFILES, profileFor, type DeviceProfile } from './profile/device';
 
 export type NormalizeResult = { ok: true; candidates: string[] } | { ok: false };
 
