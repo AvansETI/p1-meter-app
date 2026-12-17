@@ -1,8 +1,15 @@
-import type { Capabilities, ErrorResponse } from '@p1/shared';
+import {
+  formatPlainDate,
+  parsePlainDate,
+  type Capabilities,
+  type ErrorResponse,
+  type PlainDate,
+} from '@p1/shared';
 import type { FastifyBaseLogger, FastifyReply } from 'fastify';
 import type { CapabilityService } from '../data/capabilities';
 import { UpstreamError } from '../data/source';
 import type { SessionStore } from '../sessions';
+import { zonedDate } from '../time';
 
 export const fail = (reply: FastifyReply, status: number, error: ErrorResponse['error']) =>
   reply.code(status).send({ error } satisfies ErrorResponse);
@@ -53,4 +60,16 @@ export async function upstream<T>(
     await fail(reply, 503, 'upstream_unavailable');
     return undefined;
   }
+}
+
+/**
+ * Optional `date` query parameter (YYYY-MM-DD, Europe/Amsterdam, #119). Absent or today gives
+ * `{ day: undefined }` (the live view); a malformed or future date gives `{ invalid: true }`.
+ */
+export function parseDayParam(value: unknown): { day?: PlainDate; invalid?: true } {
+  if (value === undefined) return {};
+  const day = typeof value === 'string' ? parsePlainDate(value) : null;
+  const today = zonedDate(new Date());
+  if (!day || formatPlainDate(day) > formatPlainDate(today)) return { invalid: true };
+  return formatPlainDate(day) === formatPlainDate(today) ? {} : { day };
 }

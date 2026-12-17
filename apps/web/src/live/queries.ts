@@ -3,30 +3,43 @@ import { api } from '../api/client';
 import { unwrap } from '../api/unwrap';
 
 const MINUTE_MS = 60_000;
+/** Past days are final: no polling, never stale (#119). */
+const pastOptions = (day: string | undefined) =>
+  day ? { staleTime: Infinity, refetchInterval: false as const } : { refetchInterval: MINUTE_MS };
 
-export function useTodayTotals(emonId: string | undefined, enabled: boolean) {
+export function useTodayTotals(emonId: string | undefined, enabled: boolean, day?: string) {
   return useQuery({
-    queryKey: ['today', emonId],
-    queryFn: () => unwrap(api.getToday()),
+    queryKey: ['today', emonId, day],
+    queryFn: () => unwrap(api.getToday(day)),
     enabled,
-    refetchInterval: MINUTE_MS,
+    ...pastOptions(day),
   });
 }
 
-export function useGasSeries(emonId: string | undefined, enabled: boolean) {
+export function useGasSeries(emonId: string | undefined, enabled: boolean, day?: string) {
   return useQuery({
-    queryKey: ['gas', emonId],
-    queryFn: () => unwrap(api.getGas()),
+    queryKey: ['gas', emonId, day],
+    queryFn: () => unwrap(api.getGas(day)),
     enabled,
-    refetchInterval: MINUTE_MS,
+    ...pastOptions(day),
   });
 }
 
-export function useRecentSeries(emonId: string | undefined, enabled: boolean) {
+export function useRecentSeries(emonId: string | undefined, enabled: boolean, day?: string) {
   return useQuery({
-    queryKey: ['recent', emonId],
-    queryFn: () => unwrap(api.getRecent()),
+    queryKey: ['recent', emonId, day],
+    queryFn: () => unwrap(api.getRecent(day)),
     enabled,
-    refetchInterval: MINUTE_MS,
+    ...pastOptions(day),
+  });
+}
+
+/** First day with data of the active household; null without data. */
+export function useFirstDay(emonId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['live-range', emonId],
+    queryFn: () => unwrap(api.getLiveRange()),
+    enabled,
+    staleTime: 60 * MINUTE_MS,
   });
 }

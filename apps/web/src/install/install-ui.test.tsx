@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import LivePage from '../pages/LivePage';
 import SettingsPage from '../pages/SettingsPage';
 import { installFakeEventSource } from '../test/eventsource';
@@ -64,7 +65,12 @@ describe('Settings → App', () => {
 describe('Live install banner', () => {
   it('shows on an iPhone and can be dismissed for 30 days', async () => {
     useAgent(IPHONE);
-    renderWithProviders(<LivePage />, { emonId: SIGNATURE });
+    renderWithProviders(
+      <MemoryRouter>
+        <LivePage />
+      </MemoryRouter>,
+      { emonId: SIGNATURE },
+    );
     expect(await screen.findByText(/op je beginscherm/)).toBeInTheDocument();
     expect(screen.getByText('Hoe?')).toBeInTheDocument();
 
@@ -78,7 +84,12 @@ describe('Live install banner', () => {
 
   it('stays away on unsupported browsers', async () => {
     useAgent(WINDOWS_FIREFOX);
-    renderWithProviders(<LivePage />, { emonId: SIGNATURE });
+    renderWithProviders(
+      <MemoryRouter>
+        <LivePage />
+      </MemoryRouter>,
+      { emonId: SIGNATURE },
+    );
     await screen.findByText('Vandaag');
     expect(screen.queryByText(/op je beginscherm/)).toBeNull();
   });

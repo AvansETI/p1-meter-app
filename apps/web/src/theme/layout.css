@@ -1123,3 +1123,13 @@ ion-menu.app-side-menu ion-item.selected {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* Live tab: day navigation (#119) */
+.live-nav {
+  gap: 4px;
+}
+.live__empty {
+  color: var(--ion-color-medium);
+  text-align: center;
+  padding: 16px 0;
+}

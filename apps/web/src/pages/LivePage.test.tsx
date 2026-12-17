@@ -1,5 +1,6 @@
 import type { CostsToday, LiveSnapshot } from '@p1/shared';
 import { act, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeEventSource, installFakeEventSource } from '../test/eventsource';
 import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
@@ -28,6 +29,7 @@ const snapshot = (overrides: Partial<LiveSnapshot> = {}): LiveSnapshot => ({
 function setup(
   options: { hasExport: boolean; hasGas?: boolean; costs?: CostsToday },
   settings: Partial<Settings> = {},
+  url = '/live',
 ) {
   const caps = { hasExport: options.hasExport, hasGas: options.hasGas ?? true };
   mockApi({
@@ -42,11 +44,17 @@ function setup(
         ...(caps.hasGas && { gasM3: 0.68 }),
       },
     },
+    '/api/v1/live/range': { status: 200, body: { firstDay: '2026-11-01' } },
     '/api/v1/live/recent': { status: 200, body: { stepSec: 300, points: [] } },
     '/api/v1/live/gas': { status: 200, body: { hourlyUpdates: false, hours: [] } },
     '/api/v1/costs/today': { status: 200, body: options.costs ?? { configured: false } },
   });
-  renderWithProviders(<LivePage />, { emonId: SIGNATURE, ...settings });
+  renderWithProviders(
+    <MemoryRouter initialEntries={[url]}>
+      <LivePage />
+    </MemoryRouter>,
+    { emonId: SIGNATURE, ...settings },
+  );
 }
 
 async function stream(): Promise<FakeEventSource> {
@@ -107,6 +115,31 @@ describe('LivePage', () => {
     expect(screen.queryByText('Teruglevering')).toBeNull();
     expect(screen.queryByText('Netto')).toBeNull();
     expect(screen.queryByText('Gas')).toBeNull();
+  });
+
+  it('shows a past day from ?dag= with a summary instead of the live card', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    setup({ hasExport: true }, {}, '/live?dag=2026-12-01');
+    expect(await screen.findByText('Totalen')).toBeInTheDocument();
+    expect(await screen.findByText('Geen gegevens voor deze dag.')).toBeInTheDocument();
+    expect(screen.getByText('Nu')).toBeInTheDocument();
+    expect(screen.queryByText('Van het net')).toBeNull();
+    const urls = fetchSpy.mock.calls.map(([input]) =>
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
+    expect(urls.some((u) => u.endsWith('/live/today?date=2026-12-01'))).toBe(true);
+  });
+
+  it('ignores a future or invalid ?dag= and shows today', async () => {
+    setup({ hasExport: true }, {}, '/live?dag=2999-01-01');
+    expect(await screen.findByText('Netto')).toBeInTheDocument();
+    expect(screen.queryByText('Nu')).toBeNull();
+  });
+
+  it('disables the next-day button on today', async () => {
+    setup({ hasExport: true });
+    await screen.findByText('Netto');
+    expect(screen.getByLabelText('Volgende dag')).toHaveAttribute('disabled');
   });
 
   it('shows the hourly gas chart only for households with gas', async () => {

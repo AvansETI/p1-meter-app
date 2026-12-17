@@ -155,7 +155,18 @@
     "gas": "Gas per hour",
     "gasChartLabel": "Bar chart of the gas use per hour over the last 24 hours",
     "gasGap": "(not split up)",
-    "gasHourlyNote": "Your meter reports the gas reading once an hour; use shows up an hour later."
+    "gasHourlyNote": "Your meter reports the gas reading once an hour; use shows up an hour later.",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "now": "Now",
+    "totals": "Totals",
+    "costs": "Costs",
+    "recentDay": "Power over the day",
+    "noDataDay": "No data for this day.",
+    "daySummary": "Summary of the day",
+    "peakImport": "Peak import",
+    "peakExport": "Peak export",
+    "meanNet": "Average net"
   },
   "logs": {
     "title": "Logs",

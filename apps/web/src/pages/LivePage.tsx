@@ -7,8 +7,17 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import type { LiveSnapshot, LiveStatus, TodayTotals } from '@p1/shared';
-import { lazy, Suspense } from 'react';
+import {
+  addDays,
+  formatPlainDate,
+  parsePlainDate,
+  type LiveSnapshot,
+  type LiveStatus,
+  type PlainDate,
+  type TodayTotals,
+} from '@p1/shared';
+import { createGesture } from '@ionic/react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Hourglass from '../components/Hourglass';
 import EmonSelector from '../components/EmonSelector';
@@ -16,10 +25,14 @@ import ToolbarLogo from '../components/ToolbarLogo';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { useDelayed } from '../components/useDelayed';
 import CostTile from '../costs/CostTile';
+import { today as amsterdamToday } from '../history/dates';
 import { useCostsToday } from '../costs/queries';
 import TariffHint from '../costs/TariffHint';
 import { formatKwh, formatM3, formatMoment, formatPower } from '../format';
-import { useGasSeries, useRecentSeries, useTodayTotals } from '../live/queries';
+import { useFirstDay, useGasSeries, useRecentSeries, useTodayTotals } from '../live/queries';
+import DayNav from '../live/DayNav';
+import DaySummary from '../live/DaySummary';
+import { useLiveDay } from '../live/useLiveDay';
 import { useLiveSnapshot } from '../live/useLiveSnapshot';
 import { useSession } from '../session/context';
 import { shouldShowBanner } from '../install/banner';
@@ -27,6 +40,10 @@ import InstallBanner from '../install/InstallBanner';
 import InstallSheet from '../install/InstallSheet';
 import { useInstall } from '../install/useInstall';
 import { useSettings } from '../settings/context';
+
+const SWIPE_DISTANCE = 60;
+const todayDate = () => amsterdamToday();
+const formatKey = formatPlainDate;
 
 // ECharts is large; load it only when the Live page shows the chart.
 const RecentChart = lazy(() => import('../live/RecentChart'));
@@ -151,11 +168,45 @@ export default function LivePage() {
   const hasExport = ready && state.capabilities.hasExport;
   const hasGas = ready && state.capabilities.hasGas;
 
+  const { day, key: dayKey, select } = useLiveDay();
+  const isToday = !day;
+  const first = useFirstDay(settings.emonId, ready);
+  const firstDay = first.data?.firstDay ? parsePlainDate(first.data.firstDay) : null;
+
   const live = useLiveSnapshot(ready);
-  const today = useTodayTotals(settings.emonId, ready);
-  const recent = useRecentSeries(settings.emonId, ready);
-  const gas = useGasSeries(settings.emonId, hasGas);
-  const costs = useCostsToday(settings.emonId, ready);
+  const today = useTodayTotals(settings.emonId, ready, dayKey);
+  const recent = useRecentSeries(settings.emonId, ready, dayKey);
+  const gas = useGasSeries(settings.emonId, hasGas, dayKey);
+  const costs = useCostsToday(settings.emonId, ready, dayKey);
+
+  // Horizontal swipe: previous / next day. Starts inside a chart are left to the chart.
+  const liveRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef({ day, firstDay, select });
+  useEffect(() => {
+    navRef.current = { day, firstDay, select };
+  });
+  useEffect(() => {
+    const element = liveRef.current;
+    if (!element) return;
+    const gesture = createGesture({
+      el: element,
+      gestureName: 'live-swipe',
+      direction: 'x',
+      threshold: 15,
+      canStart: ({ event }) => !(event.target as Element | null)?.closest?.('canvas'),
+      onEnd: ({ deltaX, deltaY }) => {
+        const { day: current, firstDay: min, select: go } = navRef.current;
+        if (Math.abs(deltaX) < SWIPE_DISTANCE || Math.abs(deltaX) < 2 * Math.abs(deltaY)) return;
+        if (deltaX > 0) {
+          const shown: PlainDate | undefined = current;
+          if (!shown) go(addDays(todayDate(), -1));
+          else if (!min || formatKey(shown) > formatKey(min)) go(addDays(shown, -1));
+        } else if (current) go(addDays(current, 1));
+      },
+    });
+    gesture.enable();
+    return () => gesture.destroy();
+  }, []);
   // The first computation can take a few seconds (e.g. after a tariff change, #52).
   const costsSlow = useDelayed(ready && costs.isPending);
   const showBanner = shouldShowBanner({
@@ -175,9 +226,16 @@ export default function LivePage() {
         <FestiveDecoration />
       </IonHeader>
       <IonContent className={showBanner ? 'ion-padding live-content--banner' : 'ion-padding'}>
-        <div className="live">
+        <div className="live" ref={liveRef}>
+          <DayNav day={day} firstDay={firstDay} onSelect={select} />
           <div className="live__now">
-            {live.snapshot && live.status ? (
+            {!isToday ? (
+              recent.data ? (
+                <DaySummary series={recent.data} hasExport={hasExport} />
+              ) : (
+                <IonSkeletonText animated className="today-grid--skeleton" />
+              )
+            ) : live.snapshot && live.status ? (
               <>
                 <StatusLine status={live.status} snapshot={live.snapshot} />
                 {live.status === 'offline' ? (
@@ -192,7 +250,7 @@ export default function LivePage() {
           </div>
 
           <section className="live__today">
-            <h2 className="live__heading">{t('live.today')}</h2>
+            <h2 className="live__heading">{isToday ? t('live.today') : t('live.totals')}</h2>
             {today.data && <TodayGrid totals={today.data} />}
             {today.isPending && <IonSkeletonText animated className="today-grid--skeleton" />}
             {today.isError && (
@@ -208,13 +266,13 @@ export default function LivePage() {
           {/* Costs only once known to be configured: without tariffs nothing is shown (#49). */}
           {costs.data?.configured && (
             <section className="live__costs">
-              <h2 className="live__heading">{t('costs.today')}</h2>
+              <h2 className="live__heading">{isToday ? t('costs.today') : t('live.costs')}</h2>
               <CostTile costs={costs.data} />
             </section>
           )}
           {costsSlow && (
             <section className="live__costs">
-              <h2 className="live__heading">{t('costs.today')}</h2>
+              <h2 className="live__heading">{isToday ? t('costs.today') : t('live.costs')}</h2>
               <Hourglass label={t('costs.calculating')} />
             </section>
           )}
@@ -222,7 +280,7 @@ export default function LivePage() {
 
           <section className="live__recent">
             <h2 className="live__heading">
-              {t('live.recent')} <small>kW</small>
+              {isToday ? t('live.recent') : t('live.recentDay')} <small>kW</small>
             </h2>
             {recent.data && (
               <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
