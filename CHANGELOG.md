@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.11] - 2026-12-17
+
+On desktop the live power now sits on the left and the day navigation on the right of the Live tab.
+
 ## [2026.12.10] - 2026-12-17
 
 The Live tab can look back per day: previous and next day buttons, a date picker and a swipe on touch screens.
@@ -168,6 +172,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.11]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.11
 [2026.12.10]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.10
 [2026.12.9]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.9
 [2026.12.8]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.8

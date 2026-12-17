@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.11',
+    date: '2026-12-17',
+    en: 'On desktop the live power now sits on the left and the day navigation on the right of the Live tab.',
+    nl: 'Op desktop staat het live vermogen nu links en de dagnavigatie rechts op het Live-tabblad.',
+  },
+  {
     version: '2026.12.10',
     date: '2026-12-17',
     en: 'The Live tab can look back per day: previous and next day buttons, a date picker and a swipe on touch screens.',
