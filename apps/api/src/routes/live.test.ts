@@ -125,4 +125,28 @@ describe('GET /api/v1/live/stream', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/live/stream?session=nope' });
     expect(res.statusCode).toBe(401);
   });
+
+  it('accepts a past date and rejects a future or malformed one (#119)', async () => {
+    const { app, sessionId } = await setup();
+    const headers = { 'x-session': sessionId };
+    for (const path of ['live/today', 'live/recent', 'live/gas', 'costs/today']) {
+      const get = (date: string) =>
+        app.inject({ method: 'GET', url: `/api/v1/${path}?date=${date}`, headers });
+      expect((await get('2026-12-01')).statusCode).toBe(200);
+      expect((await get('2999-01-01')).statusCode).toBe(400);
+      expect((await get('2026-02-31')).statusCode).toBe(400);
+      expect((await get('nonsense')).statusCode).toBe(400);
+    }
+  });
+
+  it('gives the first day for the date picker', async () => {
+    const { app, sessionId } = await setup();
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/live/range',
+      headers: { 'x-session': sessionId },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toHaveProperty('firstDay');
+  });
 });

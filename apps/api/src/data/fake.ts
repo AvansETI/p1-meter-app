@@ -161,8 +161,13 @@ export class FakeDataSource implements HouseholdDataSource {
     );
   }
 
-  recentPower(signature: string): Promise<PowerWindow[]> {
-    return this.run(() => this.households[signature]?.recent ?? []);
+  recentPower(signature: string, from?: Date, to?: Date): Promise<PowerWindow[]> {
+    return this.run(() =>
+      (this.households[signature]?.recent ?? []).filter(
+        (w) =>
+          (!from || Date.parse(w.t) >= from.getTime()) && (!to || Date.parse(w.t) < to.getTime()),
+      ),
+    );
   }
 
   activeSignatureCount(): Promise<number> {

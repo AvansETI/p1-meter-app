@@ -12,6 +12,7 @@ import {
   LogsResponseSchema,
   RecentSeriesSchema,
   StatsResponseSchema,
+  LiveRangeSchema,
   TodayTotalsSchema,
   ErrorResponseSchema,
   GasAnalysisSchema,
@@ -41,6 +42,7 @@ import {
   type LogLevel,
   type LogsResponse,
   type RecentSeries,
+  type LiveRange,
   type TodayTotals,
   type SessionResponse,
   type StatsResponse,
@@ -131,6 +133,9 @@ async function adminWrite(path: string, init: RequestInit): Promise<AdminWriteRe
   return { ok: false, error, fields, usedBy };
 }
 
+/** `?date=YYYY-MM-DD` for a past day on the Live tab (#119); empty for today. */
+const dateQuery = (date?: string) => (date ? `?date=${date}` : '');
+
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
@@ -178,12 +183,12 @@ export class ApiClient {
     return this.authorized('/live', {}, LiveSnapshotSchema);
   }
 
-  getToday(): Promise<ApiResult<TodayTotals>> {
-    return this.authorized('/live/today', {}, TodayTotalsSchema);
+  getToday(date?: string): Promise<ApiResult<TodayTotals>> {
+    return this.authorized(`/live/today${dateQuery(date)}`, {}, TodayTotalsSchema);
   }
 
-  getCostsToday(): Promise<ApiResult<CostsToday>> {
-    return this.authorized('/costs/today', {}, CostsTodaySchema);
+  getCostsToday(date?: string): Promise<ApiResult<CostsToday>> {
+    return this.authorized(`/costs/today${dateQuery(date)}`, {}, CostsTodaySchema);
   }
 
   getTariffs(): Promise<ApiResult<TariffsResponse>> {
@@ -229,8 +234,8 @@ export class ApiClient {
     return this.authorized(`/history?${query}`, {}, HistorySchema);
   }
 
-  getGas(): Promise<ApiResult<GasSeries>> {
-    return this.authorized('/live/gas', {}, GasSeriesSchema);
+  getGas(date?: string): Promise<ApiResult<GasSeries>> {
+    return this.authorized(`/live/gas${dateQuery(date)}`, {}, GasSeriesSchema);
   }
 
   getGasAnalysis(query: GasAnalysisQuery): Promise<ApiResult<GasAnalysis>> {
@@ -366,8 +371,13 @@ export class ApiClient {
     });
   }
 
-  getRecent(): Promise<ApiResult<RecentSeries>> {
-    return this.authorized('/live/recent', {}, RecentSeriesSchema);
+  getRecent(date?: string): Promise<ApiResult<RecentSeries>> {
+    return this.authorized(`/live/recent${dateQuery(date)}`, {}, RecentSeriesSchema);
+  }
+
+  /** First day with data, for the Live date picker (#119). */
+  getLiveRange(): Promise<ApiResult<LiveRange>> {
+    return this.authorized('/live/range', {}, LiveRangeSchema);
   }
 
   /** One page of kit logs, newest first; `before` is the `nextBefore` of the previous page. */

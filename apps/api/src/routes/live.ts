@@ -1,6 +1,7 @@
 import {
   SESSION_HEADER,
   type GasSeries,
+  type LiveRange,
   type LiveSnapshot,
   type RecentSeries,
   type TodayTotals,
@@ -11,7 +12,7 @@ import type { CapabilityService } from '../data/capabilities';
 import type { LivePoller } from '../live/poller';
 import type { LiveService } from '../live/service';
 import type { SessionStore } from '../sessions';
-import { fail, resolveHousehold, upstream } from './household';
+import { fail, parseDayParam, resolveHousehold, upstream } from './household';
 
 export interface LiveRouteOptions {
   sessions: SessionStore;
@@ -46,6 +47,8 @@ export const liveRoutes: FastifyPluginCallback<LiveRouteOptions> = (app, options
   });
 
   app.get('/live/today', async (request, reply) => {
+    const parsed = parseDayParam((request.query as { date?: string }).date);
+    if (parsed.invalid) return fail(reply, 400, 'invalid_format');
     const household = await resolveHousehold(
       deps,
       headerSession(request.headers[SESSION_HEADER]),
@@ -53,23 +56,29 @@ export const liveRoutes: FastifyPluginCallback<LiveRouteOptions> = (app, options
     );
     if (!household) return reply;
     const totals = await upstream(app.log, reply, () =>
-      live.todayTotals(household.signature, household.capabilities),
+      live.todayTotals(household.signature, household.capabilities, parsed.day),
     );
     return totals === undefined ? reply : (totals satisfies TodayTotals);
   });
 
   app.get('/live/recent', async (request, reply) => {
+    const parsed = parseDayParam((request.query as { date?: string }).date);
+    if (parsed.invalid) return fail(reply, 400, 'invalid_format');
     const household = await resolveHousehold(
       deps,
       headerSession(request.headers[SESSION_HEADER]),
       reply,
     );
     if (!household) return reply;
-    const series = await upstream(app.log, reply, () => live.recentSeries(household.signature));
+    const series = await upstream(app.log, reply, () =>
+      live.recentSeries(household.signature, parsed.day),
+    );
     return series === undefined ? reply : (series satisfies RecentSeries);
   });
 
   app.get('/live/gas', async (request, reply) => {
+    const parsed = parseDayParam((request.query as { date?: string }).date);
+    if (parsed.invalid) return fail(reply, 400, 'invalid_format');
     const household = await resolveHousehold(
       deps,
       headerSession(request.headers[SESSION_HEADER]),
@@ -77,8 +86,22 @@ export const liveRoutes: FastifyPluginCallback<LiveRouteOptions> = (app, options
     );
     if (!household) return reply;
     if (!household.capabilities.hasGas) return fail(reply, 404, 'not_found');
-    const series = await upstream(app.log, reply, () => live.gasSeries(household.signature));
+    const series = await upstream(app.log, reply, () =>
+      live.gasSeries(household.signature, Date.now(), parsed.day),
+    );
     return series === undefined ? reply : (series satisfies GasSeries);
+  });
+
+  // First day with data, for the date picker (#119).
+  app.get('/live/range', async (request, reply) => {
+    const household = await resolveHousehold(
+      deps,
+      headerSession(request.headers[SESSION_HEADER]),
+      reply,
+    );
+    if (!household) return reply;
+    const firstDay = await upstream(app.log, reply, () => live.firstDay(household.signature));
+    return firstDay === undefined ? reply : ({ firstDay } satisfies LiveRange);
   });
 
   // EventSource cannot send headers, so the session comes as query parameter here.

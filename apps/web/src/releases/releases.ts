@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.10',
+    date: '2026-12-17',
+    en: 'The Live tab can look back per day: previous and next day buttons, a date picker and a swipe on touch screens.',
+    nl: 'Het Live-tabblad kan per dag terugkijken: knoppen voor vorige en volgende dag, een datumkiezer en swipen op een aanraakscherm.',
+  },
+  {
     version: '2026.12.9',
     date: '2026-12-11',
     en: 'The Analyse menu can be collapsed, the day profile has a legend and explains empty seasons, comparison scales no longer overlap, and the profile fields line up with their units.',
