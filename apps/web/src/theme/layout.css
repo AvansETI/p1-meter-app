@@ -221,6 +221,15 @@ ion-menu.app-side-menu ion-item.selected {
   .live__gas {
     grid-column: 2;
   }
+  /* Live power on the left, day navigation on the right (#119). */
+  .live__now {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .live-nav {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
 .live__heading {
   margin: 0 0 8px;
