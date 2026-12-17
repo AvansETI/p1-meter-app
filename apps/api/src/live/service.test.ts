@@ -76,6 +76,42 @@ describe('LiveService.recentSeries', () => {
   });
 });
 
+describe('LiveService past days (#119)', () => {
+  const recent = [
+    { t: '2026-12-01T22:30:00Z', importKw: 9, exportKw: 0 }, // 2 Dec 23:30 local
+    { t: '2026-12-01T23:30:00Z', importKw: 1, exportKw: 0 }, // 2 Dec 00:30 local
+    { t: '2026-12-02T10:00:00Z', importKw: 2, exportKw: 0 },
+    { t: '2026-12-02T23:30:00Z', importKw: 7, exportKw: 0 }, // 3 Dec 00:30 local
+  ];
+  const day = { year: 2026, month: 12, day: 2 };
+
+  it('limits the series to the local day and caches it separately from today', async () => {
+    const live = new LiveService(new FakeDataSource({ [SIG]: { capabilities: caps(), recent } }));
+    const past = await live.recentSeries(SIG, day);
+    expect(past.points.map((p) => p.netKw)).toEqual([1, 2]);
+    expect((await live.recentSeries(SIG)).points).toHaveLength(4);
+  });
+
+  it('shows 23 and 25 hours of gas on the DST days', async () => {
+    const live = new LiveService(new FakeDataSource({ [SIG]: { capabilities: caps() } }));
+    expect(
+      (await live.gasSeries(SIG, Date.now(), { year: 2027, month: 3, day: 28 })).hours,
+    ).toHaveLength(23);
+    expect(
+      (await live.gasSeries(SIG, Date.now(), { year: 2026, month: 10, day: 25 })).hours,
+    ).toHaveLength(25);
+    expect((await live.gasSeries(SIG, Date.now(), day)).hours).toHaveLength(24);
+  });
+
+  it('gives the first day with data', async () => {
+    const firstPoint = new Date('2026-11-30T23:30:00Z');
+    const live = new LiveService(
+      new FakeDataSource({ [SIG]: { capabilities: caps(), firstPoint } }),
+    );
+    expect(await live.firstDay(SIG)).toBe('2026-12-01');
+  });
+});
+
 describe('LiveService.snapshot', () => {
   it('falls back to the last point within 30 days', async () => {
     const lastPoint = { time: '2026-10-14T15:38:29Z', importKw: 0.18, exportKw: 0 };

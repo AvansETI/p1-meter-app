@@ -14,7 +14,7 @@ import type { CostService, DayEntry } from '../costs/service';
 import type { CostViews } from '../costs/views';
 import type { SessionStore } from '../sessions';
 import { zonedDate, zonedToUtc } from '../time';
-import { fail, resolveHousehold, upstream } from './household';
+import { fail, parseDayParam, resolveHousehold, upstream } from './household';
 
 const QuerySchema = z.object({ from: z.string(), to: z.string() });
 
@@ -78,6 +78,8 @@ export const costRoutes: FastifyPluginCallback<CostRouteOptions> = (app, options
   });
 
   app.get('/costs/today', async (request, reply) => {
+    const parsed = parseDayParam((request.query as { date?: string }).date);
+    if (parsed.invalid) return fail(reply, 400, 'invalid_format');
     const header = request.headers[SESSION_HEADER];
     const household = await resolveHousehold(
       deps,
@@ -86,7 +88,7 @@ export const costRoutes: FastifyPluginCallback<CostRouteOptions> = (app, options
     );
     if (!household) return reply;
     const today = await upstream(app.log, reply, () =>
-      options.views.today(household.signature, household.capabilities),
+      options.views.today(household.signature, household.capabilities, Date.now(), parsed.day),
     );
     return today === undefined ? reply : (today satisfies CostsToday);
   });

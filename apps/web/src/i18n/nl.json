@@ -155,7 +155,18 @@
     "gas": "Gas per uur",
     "gasChartLabel": "Staafgrafiek van het gasverbruik per uur in de afgelopen 24 uur",
     "gasGap": "(niet uitgesplitst)",
-    "gasHourlyNote": "Je meter geeft de gasstand één keer per uur door; verbruik verschijnt een uur later."
+    "gasHourlyNote": "Je meter geeft de gasstand één keer per uur door; verbruik verschijnt een uur later.",
+    "previousDay": "Vorige dag",
+    "nextDay": "Volgende dag",
+    "now": "Nu",
+    "totals": "Totalen",
+    "costs": "Kosten",
+    "recentDay": "Vermogen over de dag",
+    "noDataDay": "Geen gegevens voor deze dag.",
+    "daySummary": "Samenvatting van de dag",
+    "peakImport": "Piek afname",
+    "peakExport": "Piek teruglevering",
+    "meanNet": "Gemiddeld netto"
   },
   "logs": {
     "title": "Loggings",

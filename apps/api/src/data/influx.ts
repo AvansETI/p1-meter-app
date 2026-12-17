@@ -163,13 +163,14 @@ from(bucket: ${literal(this.options.bucket)})
     signature: string,
     since: Date,
     fields: CounterField[],
+    until?: Date,
   ): Promise<CounterDeltas> {
     assertNormalized(signature);
     if (fields.length === 0) return {};
     const fieldFilter = fields.map((f) => `r._field == ${literal(f)}`).join(' or ');
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
-  |> range(start: ${since.toISOString()})
+  |> range(start: ${since.toISOString()}${until ? `, stop: ${until.toISOString()}` : ''})
   |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
   |> aggregateWindow(every: 5m, fn: last, createEmpty: false, timeSrc: "_start")
@@ -288,11 +289,11 @@ from(bucket: ${literal(this.options.bucket)})
     return typeof time === 'string' ? new Date(time) : null;
   }
 
-  async gasHourly(signature: string, from: Date): Promise<GasData> {
+  async gasHourly(signature: string, from: Date, to?: Date): Promise<GasData> {
     assertNormalized(signature);
     const rows = await this.query(`
 gas = from(bucket: ${literal(this.options.bucket)})
-  |> range(start: ${from.toISOString()})
+  |> range(start: ${from.toISOString()}${to ? `, stop: ${to.toISOString()}` : ''})
   |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "gas_delivered")
 gas
@@ -362,11 +363,11 @@ schema.tagValues(
     );
   }
 
-  async recentPower(signature: string): Promise<PowerWindow[]> {
+  async recentPower(signature: string, from?: Date, to?: Date): Promise<PowerWindow[]> {
     assertNormalized(signature);
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
-  |> range(start: -24h)
+  |> range(${from && to ? `start: ${from.toISOString()}, stop: ${to.toISOString()}` : 'start: -24h'})
   |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => r._field == "power_consumed" or r._field == "power_produced")
   |> aggregateWindow(every: 5m, fn: mean, createEmpty: true)

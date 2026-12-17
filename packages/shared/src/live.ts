@@ -38,6 +38,12 @@ export const LiveSnapshotSchema = z.object({
 });
 export type LiveSnapshot = z.infer<typeof LiveSnapshotSchema>;
 
+export const LiveRangeSchema = z.object({
+  /** Local date (YYYY-MM-DD) of the first data point; null without data. */
+  firstDay: z.string().nullable(),
+});
+export type LiveRange = z.infer<typeof LiveRangeSchema>;
+
 export const TodayTotalsSchema = z.object({
   /** ISO timestamp of local midnight (Europe/Amsterdam). */
   since: z.string(),

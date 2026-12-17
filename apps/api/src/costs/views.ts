@@ -132,9 +132,11 @@ export class CostViews {
     signature: string,
     capabilities: Capabilities,
     now = Date.now(),
+    day?: PlainDate,
   ): Promise<CostsToday> {
     if (!this.costs.configured(signature)) return { configured: false };
-    const date = zonedDate(new Date(now));
+    // A past day (#119) is complete: dayFraction gives 1, so fixed costs count in full.
+    const date = day ?? zonedDate(new Date(now));
     const days = await this.costs.days(signature, capabilities, date, date, now);
     const fraction = dayFraction(date, now);
     const cost = (entry: DayEntry | undefined) => {

@@ -3,11 +3,11 @@ import { api } from '../api/client';
 import { unwrap } from '../api/unwrap';
 
 /** Costs so far today; refreshed every minute (costs design §7.1). */
-export function useCostsToday(emonId: string | undefined, enabled: boolean) {
+export function useCostsToday(emonId: string | undefined, enabled: boolean, day?: string) {
   return useQuery({
-    queryKey: ['costs-today', emonId],
-    queryFn: () => unwrap(api.getCostsToday()),
+    queryKey: ['costs-today', emonId, day],
+    queryFn: () => unwrap(api.getCostsToday(day)),
     enabled,
-    refetchInterval: 60_000,
+    ...(day ? { staleTime: Infinity } : { refetchInterval: 60_000 }),
   });
 }

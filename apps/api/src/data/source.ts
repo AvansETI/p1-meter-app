@@ -55,8 +55,13 @@ export interface HouseholdDataSource {
   latest(signatures: string[]): Promise<Map<string, PowerPoint>>;
   /** Most recent point in the last 30 days, for "last seen" when not live. */
   lastPoint(signature: string): Promise<PowerPoint | null>;
-  /** Increase of the given counters since `since`. */
-  counterDeltas(signature: string, since: Date, fields: CounterField[]): Promise<CounterDeltas>;
+  /** Increase of the given counters since `since` (until `until`, default now). */
+  counterDeltas(
+    signature: string,
+    since: Date,
+    fields: CounterField[],
+    until?: Date,
+  ): Promise<CounterDeltas>;
   /** Last counter value at or before each instant, looking back at most `lookbackMs`. */
   countersAt(
     signature: string,
@@ -80,8 +85,8 @@ export interface HouseholdDataSource {
   ): Promise<Map<CounterField, { time: number; value: number }>>;
   /** Time of the household's first data point, or null. */
   firstPoint(signature: string): Promise<Date | null>;
-  /** Gas counter per hour since `from`, and its increase times. */
-  gasHourly(signature: string, from: Date): Promise<GasData>;
+  /** Gas counter per hour since `from` (until `to`, default now), and its increase times. */
+  gasHourly(signature: string, from: Date, to?: Date): Promise<GasData>;
   /** Last gas reading per local day in [from, to) (gas analysis, #68); `to` defaults to now. */
   gasDayEnds(signature: string, from: Date, to?: Date): Promise<GasDayEnd[]>;
   /** Households with gas data since `from`; internal use only, never sent to a client. */
@@ -89,7 +94,7 @@ export interface HouseholdDataSource {
   /** Households with electricity data since `from`; internal use only, never sent to a client. */
   signatures(from: Date): Promise<string[]>;
   /** 5-minute mean power over the last 24 hours. */
-  recentPower(signature: string): Promise<PowerWindow[]>;
+  recentPower(signature: string, from?: Date, to?: Date): Promise<PowerWindow[]>;
   /** Number of distinct households (signatures) with data in the last `days` days. */
   activeSignatureCount(days: number): Promise<number>;
   /** Kit log entries of one household, newest first, at most `query.limit`. */
