@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.12',
+    date: '2026-12-19',
+    en: 'Missing market prices are now noticed and fetched again every 10 minutes, so the costs of today appear as soon as the prices are available.',
+    nl: 'Ontbrekende marktprijzen worden nu opgemerkt en elke 10 minuten opnieuw opgehaald, zodat de kosten van vandaag verschijnen zodra de prijzen beschikbaar zijn.',
+  },
+  {
     version: '2026.12.11',
     date: '2026-12-17',
     en: 'On desktop the live power now sits on the left and the day navigation on the right of the Live tab.',

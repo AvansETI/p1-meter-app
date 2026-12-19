@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.12] - 2026-12-19
+
+Missing market prices are now noticed and fetched again every 10 minutes, so the costs of today appear as soon as the prices are available.
+
 ## [2026.12.11] - 2026-12-17
 
 On desktop the live power now sits on the left and the day navigation on the right of the Live tab.
@@ -172,6 +176,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.12]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.12
 [2026.12.11]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.11
 [2026.12.10]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.10
 [2026.12.9]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.9
