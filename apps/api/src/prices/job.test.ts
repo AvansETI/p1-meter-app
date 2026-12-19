@@ -186,6 +186,79 @@ describe('PriceJob backoff', () => {
   });
 });
 
+describe('PriceJob incomplete days (#123)', () => {
+  function setup(now: Date, empty: boolean) {
+    let current = now;
+    let emptyNow = empty;
+    const calls: string[] = [];
+    const hours = (from: Date, to: Date) => {
+      const out: Date[] = [];
+      for (let t = from.getTime(); t < to.getTime(); t += HOUR) out.push(new Date(t));
+      return out;
+    };
+    const fetchers: PriceFetchers = {
+      electricity: (from, to) => {
+        calls.push('electricity');
+        return Promise.resolve(
+          emptyNow
+            ? []
+            : hours(from, to).map((time) => ({
+                time,
+                eurPerKwh: 0.1,
+                resolution: 'PT60M' as const,
+              })),
+        );
+      },
+      gas: (from, to) => Promise.resolve(hours(from, to).map((time) => ({ time, eurPerM3: 0.8 }))),
+    };
+    const job = new PriceJob(new MemoryStore(), fetchers, log, {
+      now: () => current,
+      backfillFrom: { year: 2026, month: 10, day: 1 },
+    });
+    return {
+      job,
+      calls,
+      advance: (ms: number) => (current = new Date(current.getTime() + ms)),
+      recover: () => (emptyNow = false),
+    };
+  }
+
+  it('is incomplete when a fetch returns nothing, retries every 10 minutes and recovers', async () => {
+    const { job, calls, advance, recover } = setup(new Date('2026-12-19T10:00:00Z'), true);
+    await job.tick();
+    expect(job.status()).toEqual({ electricity: 'incomplete', gas: 'ok' });
+    calls.length = 0;
+    advance(5 * 60_000);
+    await job.tick();
+    expect(calls).toHaveLength(0); // not yet
+    advance(6 * 60_000);
+    await job.tick();
+    expect(calls).toContain('electricity');
+    expect(job.status().electricity).toBe('incomplete');
+    recover();
+    advance(11 * 60_000);
+    await job.tick();
+    expect(job.status().electricity).toBe('ok');
+  });
+
+  it('expects tomorrow only from 14:00 local time', async () => {
+    const early = setup(new Date('2026-12-19T10:00:00Z'), false); // 11:00 local
+    expect(await early.job.missingExpectedDays('electricity')).toEqual([
+      '2026-12-12',
+      '2026-12-13',
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
+      '2026-12-17',
+      '2026-12-18',
+      '2026-12-19',
+    ]);
+    const late = setup(new Date('2026-12-19T13:00:00Z'), false); // 14:00 local
+    expect(await late.job.missingExpectedDays('electricity')).toContain('2026-12-20');
+    expect(await late.job.missingExpectedDays('gas')).not.toContain('2026-12-20');
+  });
+});
+
 describe('parseRetryAfter', () => {
   it('reads seconds and HTTP dates', () => {
     const now = Date.parse('2026-11-09T12:00:00Z');
