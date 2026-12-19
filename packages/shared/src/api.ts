@@ -17,8 +17,8 @@ export const HealthResponseSchema = z.object({
   /** Price job status per source; absent when the job is disabled. */
   prices: z
     .object({
-      electricity: z.enum(['pending', 'ok', 'backoff', 'retrying']),
-      gas: z.enum(['pending', 'ok', 'backoff', 'retrying']),
+      electricity: z.enum(['pending', 'ok', 'backoff', 'retrying', 'incomplete']),
+      gas: z.enum(['pending', 'ok', 'backoff', 'retrying', 'incomplete']),
     })
     .optional(),
   /** Open-data job status (gas analysis, #68); absent in tests. */

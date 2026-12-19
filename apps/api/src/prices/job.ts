@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { zonedDate, zonedToUtc } from '../time';
+import { zonedDate, zonedHour, zonedToUtc } from '../time';
 import { energyZeroGasUrl, parseEnergyZero } from './energyzero';
 import { entsoeUrl, parseEntsoe } from './entsoe';
 import type { PriceKind, PriceStore } from './store';
@@ -86,8 +86,16 @@ const STORE_RETRY_MS = 10 * 60_000;
 /** Days per request and write; small enough for a write to finish while InfluxDB is busy. */
 const CHUNK_DAYS = 7;
 
-/** `backoff`: the price source failed; `retrying`: our database failed. */
-export type PriceSourceStatus = 'pending' | 'ok' | 'backoff' | 'retrying';
+/** Retry delay while a day that should have prices is still incomplete (#123). */
+const INCOMPLETE_RETRY_MS = 10 * 60_000;
+/** From this local hour tomorrow's electricity prices are expected to be published. */
+const TOMORROW_EXPECTED_HOUR = 14;
+
+/**
+ * `backoff`: the price source failed; `retrying`: our database failed; `incomplete`: the last
+ * round had no errors but a day that should have prices still has too few points.
+ */
+export type PriceSourceStatus = 'pending' | 'ok' | 'backoff' | 'retrying' | 'incomplete';
 
 interface SourceState {
   failures: number;
@@ -157,8 +165,18 @@ export class PriceJob {
             dayStart(this.now(), -7),
           );
           state.failures = 0;
-          state.status = 'ok';
-          state.nextAttemptAt = now + NORMAL_INTERVAL_MS;
+          const missing = await viaStore(() => this.missingExpectedDays(kind));
+          if (missing.length > 0) {
+            state.status = 'incomplete';
+            state.nextAttemptAt = now + INCOMPLETE_RETRY_MS;
+            this.log.warn(
+              { kind, missing, retryInMin: INCOMPLETE_RETRY_MS / 60_000 },
+              'prices still missing for days that should have them; retrying',
+            );
+          } else {
+            state.status = 'ok';
+            state.nextAttemptAt = now + NORMAL_INTERVAL_MS;
+          }
         } catch (error) {
           if (error instanceof StoreError) {
             state.status = 'retrying';
@@ -184,6 +202,28 @@ export class PriceJob {
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * Recent days that should have prices by now but have too few points: today and the days
+   * before, plus tomorrow's electricity prices from 14:00 local time. Local dates (YYYY-MM-DD).
+   */
+  async missingExpectedDays(kind: PriceKind): Promise<string[]> {
+    const now = this.now();
+    const from = dayStart(now, -7);
+    const tomorrowExpected = kind === 'electricity' && zonedHour(now) >= TOMORROW_EXPECTED_HOUR;
+    const to = dayStart(now, tomorrowExpected ? 2 : 1);
+    const counts = await this.store.pointsPerDay(kind, from, to);
+    const missing: string[] = [];
+    for (let day = from; day < to; day = dayStart(new Date(day.getTime() + DAY_MS + 3_600_000))) {
+      if ((counts.get(day.getTime()) ?? 0) < MIN_POINTS_PER_DAY) {
+        const d = zonedDate(day);
+        missing.push(
+          `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`,
+        );
+      }
+    }
+    return missing;
   }
 
   /** Fetches every incomplete day in [from, to), in chunks of up to `CHUNK_DAYS` days. */
