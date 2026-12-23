@@ -1370,6 +1370,25 @@
       "no-usage": "geen verbruik"
     },
     "calculating": "De analyse wordt gemaakt… dit kan even duren.",
-    "calculatingSensitivity": "De gevoeligheidstabel wordt berekend… dit kan even duren."
+    "calculatingSensitivity": "De gevoeligheidstabel wordt berekend… dit kan even duren.",
+    "calc": {
+      "label": "Uitleg van het resultaat: {{strategy}}",
+      "needsDynamic": "Vraagt een dynamisch contract. Bij een vaste prijs verandert de marktprijs niets aan je rekening, dus is er met deze strategie niets te verdienen. Vul een dynamisch contract in als vergelijkingstarief om te zien wat het zou opleveren.",
+      "method": {
+        "self": "Werkwijze: de batterij slaat op wat je teruglevert (zonne-overschot) en geeft het terug zodra je stroom gebruikt, tot zijn maximale vermogen. Elk kwartier wordt op je eigen meterdata gesimuleerd.",
+        "trade": "Werkwijze: de batterij laadt in de goedkoopste kwartieren en ontlaadt in de duurste kwartieren van de day-ahead-prijzen, los van je eigen verbruik. Elke dag wordt een plan voor vandaag en morgen gemaakt, en alleen als het prijsverschil de verliezen waard is.",
+        "self-cheap": "Werkwijze: zoals zelfverbruik, plus laden van het net in de goedkoopste kwartieren van de day-ahead-prijzen. Er blijft ruimte vrij voor de zon, op basis van je teruglevering van de laatste 7 dagen, en de batterij wordt niet voor eigen verbruik leeggehaald zolang stroom goedkoop is."
+      },
+      "cost": "Stroomkosten over de laatste 12 maanden zonder batterij: {{baseline}}; met deze batterij: {{battery}}.",
+      "yield": "Opbrengst = {{baseline}} − {{battery}} = {{yield}}.",
+      "scaled": "Gebaseerd op {{days}} dagen met verbruik en prijzen van de laatste 365; het resultaat is opgeschaald naar een vol jaar.",
+      "payback": "Terugverdientijd = aanschafprijs {{price}} ÷ opbrengst {{yield}} = {{years}} jaar.",
+      "paybackNever": "Er is geen terugverdientijd: de opbrengst is nul of negatief.",
+      "paybackNone": "Er is geen terugverdientijd: minder dan 300 dagen met verbruik en prijzen in de laatste 12 maanden.",
+      "battery": "Batterij: {{usable}} kWh bruikbaar van {{capacity}} kWh nominaal, {{efficiency}} % rendement heen en terug, maximaal {{charge}} W erin en {{discharge}} W eruit.",
+      "scenario": "Scenario: {{scenario}}.",
+      "profile": "Tarieven: {{profile}}.",
+      "noYield": "Geen resultaat voor deze strategie."
+    }
   }
 }

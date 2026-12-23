@@ -307,6 +307,7 @@ export class BatteryService {
       basis: { from, to, skippedDays: [], settingsVersion, tariffVersion },
       profiles: sets.map(([profile, periods]) => ({
         profile,
+        dynamic: periods.some((p) => p.electricity.type === 'dynamic'),
         ...(periods.length === 0 && { unknown: 'no-tariff' as const }),
         scenarios: [],
       })),
@@ -339,10 +340,14 @@ export class BatteryService {
         tariffVersion,
       },
       profiles: sets.map(([profile, periods]) => {
-        if (periods.length === 0) return { profile, unknown: 'no-tariff' as const, scenarios: [] };
+        const dynamic = periods.some((p) => p.electricity.type === 'dynamic');
+        if (periods.length === 0) {
+          return { profile, dynamic, unknown: 'no-tariff' as const, scenarios: [] };
+        }
         const simulated = simulatedFor(periods);
         return {
           profile,
+          dynamic,
           scenarios: [true, false].map((netMetering) => {
             const effective = netMetering ? periods : withOverrides(periods, settings.scenario);
             let baselineLast12Eur: number | null = null;

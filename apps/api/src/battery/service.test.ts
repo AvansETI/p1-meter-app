@@ -151,7 +151,9 @@ describe('BatteryService', () => {
     const { service, saveSettings } = setup();
     saveSettings();
     const result = await service.simulation(SIG, CAPS, {}, NOW);
-    expect(result.profiles).toEqual([{ profile: 'own', unknown: 'no-tariff', scenarios: [] }]);
+    expect(result.profiles).toEqual([
+      { profile: 'own', dynamic: false, unknown: 'no-tariff', scenarios: [] },
+    ]);
   });
 
   it('skips days without a price for everything and reports them', async () => {
@@ -208,7 +210,7 @@ describe('BatteryService', () => {
     saveSettings();
     saveTariffs([single]);
     const result = await service.simulation(SIG, CAPS, {}, NOW);
-    expect(result.profiles[0]).toEqual({ profile: 'own', scenarios: [] });
+    expect(result.profiles[0]).toEqual({ profile: 'own', dynamic: false, scenarios: [] });
   });
 
   it('validates the range', async () => {

@@ -12,6 +12,7 @@ import {
 import {
   type BatteryScenarioResult,
   type BatteryStrategyId,
+  type BatterySettings,
   type BatterySimulation,
 } from '@p1/shared';
 import { lazy, Suspense, useState } from 'react';
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import Busy from '../battery/Busy';
+import StrategyCard from '../battery/StrategyCard';
 import { paybackText } from '../battery/format';
 import {
   useBatterySensitivity,
@@ -110,11 +112,13 @@ function Results({
   version,
   data,
   hasBatteryProfile,
+  settings,
 }: {
   emonId: string | undefined;
   version: number;
   data: BatterySimulation;
   hasBatteryProfile: boolean;
+  settings: BatterySettings;
 }) {
   const { t } = useTranslation();
   const [scenario, setScenario] = useState<Scenario>('no-net-metering');
@@ -127,7 +131,8 @@ function Results({
     (s) => s.netMetering === (scenario === 'net-metering'),
   );
   const strategies = result?.strategies ?? [];
-  const current = strategies.find((s) => s.id === strategy);
+  const usable = strategies.filter((s) => s.id === 'self' || chosen?.dynamic);
+  const current = usable.find((s) => s.id === strategy) ?? usable[0];
   const years = current?.years ?? [];
   const notes: Array<'model' | 'has-battery' | BatterySimulation['warnings'][number]> = [
     'model',
@@ -178,21 +183,17 @@ function Results({
           <>
             <div className="battery-cards">
               {strategies.map((s) => (
-                <button
+                <StrategyCard
                   key={s.id}
-                  type="button"
-                  className="battery-card"
-                  aria-pressed={strategy === s.id}
-                  onClick={() => setStrategy(s.id)}
-                >
-                  <strong>{t(`battery.strategy.${s.id}`)}</strong>
-                  <span>
-                    {t('battery.summary.yield')}: {s.last12 ? formatEuro(s.last12.yieldEur) : '—'}
-                  </span>
-                  <span>
-                    {t('battery.summary.payback')}: {paybackText(t, s.payback)}
-                  </span>
-                </button>
+                  result={s}
+                  scenario={result!}
+                  settings={settings}
+                  applicable={s.id === 'self' || chosen?.dynamic === true}
+                  selected={current?.id === s.id}
+                  scenarioLabel={t(`battery.scenario.${scenario}`)}
+                  profileLabel={t(`battery.profile.${chosen?.profile ?? 'own'}`)}
+                  onSelect={() => setStrategy(s.id)}
+                />
               ))}
             </div>
             {strategies.some((s) => s.payback.state === 'not-enough-data') && (
@@ -203,16 +204,16 @@ function Results({
                 {t('battery.summary.baseline', { eur: formatEuro(result.baselineLast12Eur) })}
               </p>
             )}
-            <p className="history-hint">{t(`battery.strategyHint.${strategy}`)}</p>
+            <p className="history-hint">{t(`battery.strategyHint.${current?.id ?? strategy}`)}</p>
           </>
         )}
       </section>
 
-      {strategies.some((s) => s.months.length > 0) && (
+      {usable.some((s) => s.months.length > 0) && (
         <section>
           <h2 className="live__heading">{t('battery.monthsTitle')}</h2>
           <Suspense fallback={chartFallback}>
-            <BatteryChart strategies={strategies} />
+            <BatteryChart strategies={usable} />
           </Suspense>
         </section>
       )}
@@ -220,7 +221,7 @@ function Results({
       {years.length > 0 && (
         <section>
           <h2 className="live__heading">
-            {t('battery.yearsTitle')}: {t(`battery.strategy.${strategy}`)}
+            {t('battery.yearsTitle')}: {t(`battery.strategy.${current?.id ?? strategy}`)}
           </h2>
           <table className="gas-years">
             <thead>
@@ -254,7 +255,7 @@ function Results({
         <Sensitivity
           emonId={emonId}
           version={version}
-          strategy={strategy}
+          strategy={current?.id ?? strategy}
           scenario={scenario}
           profile={chosen?.profile ?? 'own'}
         />
@@ -295,7 +296,8 @@ export default function BatteryPage() {
   const ready = state.status === 'ready';
   const stored = useBatterySettings(settings.emonId, ready);
   const version = stored.data?.version;
-  const saved = stored.data?.settings != null;
+  const batterySettings = stored.data?.settings ?? null;
+  const saved = batterySettings !== null;
   const simulation = useBatterySimulation(settings.emonId, version, ready && saved);
   return (
     <IonPage>
@@ -322,12 +324,13 @@ export default function BatteryPage() {
               {saved && simulation.isError && (
                 <p className="live__error">{t('battery.unavailable')}</p>
               )}
-              {saved && simulation.data && version !== undefined && (
+              {batterySettings && simulation.data && version !== undefined && (
                 <Results
                   emonId={settings.emonId}
                   version={version}
                   data={simulation.data}
                   hasBatteryProfile={settings.gas.profile.battery === true}
+                  settings={batterySettings}
                 />
               )}
             </div>

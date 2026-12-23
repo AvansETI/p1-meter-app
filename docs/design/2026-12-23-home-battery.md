@@ -345,6 +345,12 @@ the app only draws them. Texts in Dutch and English in the existing i18n files.
 > (before, grid charging on market prices lost the round-trip losses on a fixed tariff). The
 > strategies with a plan are therefore simulated per profile.
 
+> **Result cards (#125):** every profile result carries `dynamic` (some period has a dynamic import
+> tariff). Without it strategies 2 and 3 are shown as "needs a dynamic contract" instead of
+> numbers, and left out of the chart. Every strategy card has an (i) button that shows how its
+> figures came about: method, costs without and with the battery, the yield, the scaling to a full
+> year, the payback calculation and the battery assumptions.
+
 ## 9. Tests
 
 Pure functions (Vitest, no clock, no network):

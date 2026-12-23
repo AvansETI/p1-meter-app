@@ -1229,3 +1229,35 @@ ion-menu.app-side-menu ion-item.selected {
   border: 0;
   cursor: pointer;
 }
+.battery-card {
+  padding: 0;
+}
+.battery-card__head {
+  display: flex;
+  align-items: flex-start;
+}
+.battery-card__select {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.battery-card__select:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.battery-card[data-selected='true'] {
+  border-color: var(--ion-color-primary);
+}
+.battery-card__info {
+  padding: 0 12px 10px;
+}
+.battery-card__info p {
+  margin: 4px 0;
+}

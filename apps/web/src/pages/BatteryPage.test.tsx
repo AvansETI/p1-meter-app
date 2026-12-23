@@ -57,7 +57,7 @@ const simulation = (extra: Partial<BatterySimulation> = {}): BatterySimulation =
     settingsVersion: 1,
     tariffVersion: 1,
   },
-  profiles: [{ profile: 'own', scenarios: [scenario(true, 0), scenario(false)] }],
+  profiles: [{ profile: 'own', dynamic: true, scenarios: [scenario(true, 0), scenario(false)] }],
   warnings: [],
   ...extra,
 });
@@ -236,12 +236,52 @@ describe('BatteryPage', () => {
     setup(
       stored(),
       simulation({
-        profiles: [{ profile: 'own', unknown: 'no-tariff', scenarios: [] }],
+        profiles: [{ profile: 'own', dynamic: false, unknown: 'no-tariff', scenarios: [] }],
       }),
     );
     expect(await screen.findByText(/no tariffs yet/)).toBeTruthy();
     expect(screen.getByText('Fill in tariffs')).toBeTruthy();
     expect(screen.queryByText('Show sensitivity')).toBeNull();
+  });
+
+  it('shows how each result was calculated, behind an info button per strategy', async () => {
+    setup(stored());
+    await screen.findByText('Result');
+    const info = screen.getByRole('button', {
+      name: 'Explanation of the result: Self-consumption',
+    });
+    expect(info.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(info);
+    expect(info.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/Method: the battery stores what you feed in/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Electricity cost over the last 12 months without battery: € 900,00; with this battery: € 700,00.',
+        { exact: false },
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Yield = € 900,00 − € 700,00 = € 200,00\./)).toBeTruthy();
+    expect(
+      screen.getByText(/Payback = purchase price € 3\.000,00 ÷ yield € 200,00 = 15 years\./),
+    ).toBeTruthy();
+    expect(screen.getByText(/4,5 kWh usable of 5 kWh nominal, 85 % round trip/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Explanation of the result: / })).toHaveLength(3);
+  });
+
+  it('marks trading and cheap buying as needing a dynamic contract on a fixed tariff', async () => {
+    setup(
+      stored(),
+      simulation({
+        profiles: [
+          { profile: 'own', dynamic: false, scenarios: [scenario(true, 0), scenario(false)] },
+        ],
+      }),
+    );
+    await screen.findByText('Result');
+    expect(screen.getAllByText('Needs a dynamic contract.')).toHaveLength(2);
+    const trade = screen.getByRole('button', { name: 'Explanation of the result: Trading' });
+    fireEvent.click(trade);
+    expect(screen.getByText(/Fill in a dynamic contract as comparison tariff/)).toBeTruthy();
   });
 
   it('shows the comparison profile toggle only when there is a comparison', async () => {
