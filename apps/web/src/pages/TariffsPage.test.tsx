@@ -8,7 +8,7 @@ import { IonApp } from '@ionic/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n';
 import { SessionProvider } from '../session/SessionProvider';
 import { SettingsProvider } from '../settings/SettingsProvider';
@@ -121,16 +121,18 @@ describe('TariffsPage', () => {
       fireEvent.click(await screen.findByText('Eerdere versies'));
     };
 
-    // An Ionic modal can outlive its test and add its buttons to the next one (flaky in CI).
-    afterEach(() => {
-      document.querySelectorAll('ion-modal').forEach((modal) => modal.remove());
+    // A modal of an earlier test can linger in the document (flaky in CI): ignore those.
+    let stale = new Set<Element>();
+    beforeEach(() => {
+      stale = new Set(document.querySelectorAll('ion-modal'));
     });
 
     /** Trash-can buttons in the versions dialog (Ionic moves aria-label into the button). */
     const trashCans = () =>
-      [...document.querySelectorAll('ion-modal ion-button')].filter((b) =>
-        b.querySelector('ion-icon'),
-      ) as HTMLElement[];
+      [...document.querySelectorAll('ion-modal')]
+        .filter((modal) => !stale.has(modal))
+        .flatMap((modal) => [...modal.querySelectorAll('ion-button')])
+        .filter((b) => b.querySelector('ion-icon')) as HTMLElement[];
 
     it('offers a trash can for every version, also the current one', async () => {
       await openVersions([version(3), version(2), version(1)]);
