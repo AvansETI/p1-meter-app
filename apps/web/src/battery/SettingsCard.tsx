@@ -4,7 +4,6 @@ import { chevronDown, chevronForward } from 'ionicons/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/unwrap';
-import Busy from './Busy';
 import { InfoLabel } from './InfoButton';
 import { draftOf, MAIN, SCENARIO, settingsOf, type Field } from './draft';
 import { formatEuro } from '../format';
@@ -108,7 +107,6 @@ export default function SettingsCard({
           <IonButton size="small" disabled={save.isPending} onClick={submit}>
             {t('battery.settings.save')}
           </IonButton>
-          {save.isPending && <Busy message={t('battery.saving')} />}
           {message && (
             <p role="status" className={message === 'saved' ? 'history-hint' : 'live__error'}>
               {t(`battery.settings.${message === 'rate' ? 'rateLimited' : message}`)}

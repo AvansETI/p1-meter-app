@@ -1215,13 +1215,8 @@ ion-menu.app-side-menu ion-item.selected {
 }
 .battery-busy {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-  color: var(--app-text-muted);
-}
-.battery-busy ion-spinner {
-  flex: none;
+  justify-content: center;
+  margin: 24px 0;
 }
 .battery-toggle {
   display: inline-flex;
