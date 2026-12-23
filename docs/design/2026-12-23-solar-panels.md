@@ -134,3 +134,13 @@ New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar
 ## 11. Out of scope
 
 - Location, weather, real production data, roof layout, detailed shading, inverter sizing, subsidies, financing, forecasts.
+
+## Implementation notes
+
+Deviations from the design as built:
+
+- **Standard yield profile (§4.2):** derived from the same yield model (typical clearness per month for De Bilt) instead of a hand-made monthly table, so orientation, tilt and the standard profile stay consistent.
+- **Station choice:** a weather station picked by hand is kept on the device; the web passes it to `GET /solar/simulation` as the `station` query parameter. Without it the server uses the station of the stored postcode.
+- **Options:** the simulation returns one option per result: `panels`, plus one per battery strategy (`self`, `trade`, `self-cheap`, `self-price`) when a battery is part of the settings. Payback uses the installation price plus, for the battery options, the battery purchase price.
+- **Rows** carry `batteryLossKwh` (round-trip losses) next to production, self-consumption and feed-in.
+- **Battery form:** the optional battery uses the shared `BatteryForm` component of the battery page: the same inputs, defaults, explanations and validation; its values are stored with the solar settings, separately from the battery page.

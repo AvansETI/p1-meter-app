@@ -14,6 +14,11 @@ import {
   type BatterySimulation,
   type BatterySensitivity,
   type BatterySensitivityQuery,
+  SolarSettingsResponseSchema,
+  SolarSimulationSchema,
+  type SolarSettings,
+  type SolarSettingsResponse,
+  type SolarSimulation,
   CostsTodaySchema,
   TariffVersionSchema,
   LiveSnapshotSchema,
@@ -264,6 +269,32 @@ export class ApiClient {
   getBatterySensitivity(query: BatterySensitivityQuery): Promise<ApiResult<BatterySensitivity>> {
     const params = new URLSearchParams(query).toString();
     return this.authorized(`/battery/sensitivity?${params}`, {}, BatterySensitivitySchema);
+  }
+
+  getSolarSettings(): Promise<ApiResult<SolarSettingsResponse>> {
+    return this.authorized('/solar/settings', {}, SolarSettingsResponseSchema);
+  }
+
+  /** Saves if `version` is still current (0 for the first save); otherwise `conflict`. */
+  saveSolarSettings(
+    settings: SolarSettings,
+    version: number,
+  ): Promise<ApiResult<SolarSettingsResponse>> {
+    return this.authorized(
+      '/solar/settings',
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', 'if-match': String(version) },
+        body: JSON.stringify(settings),
+      },
+      SolarSettingsResponseSchema,
+    );
+  }
+
+  /** `station`: the weather station picked on this device, if any. */
+  getSolarSimulation(station?: number): Promise<ApiResult<SolarSimulation>> {
+    const query = station === undefined ? '' : `?station=${station}`;
+    return this.authorized(`/solar/simulation${query}`, {}, SolarSimulationSchema);
   }
 
   getHistory(period: Period, date: string): Promise<ApiResult<History>> {
