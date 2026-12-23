@@ -1266,3 +1266,19 @@ ion-menu.app-side-menu ion-item.selected {
 ion-input.profile-detail-input input.native-input {
   text-align: end;
 }
+
+/*
+ * Cards of different heights side by side: two columns that fill from top to bottom, so there
+ * are no gaps under the shorter card of a row.
+ */
+@media (min-width: 992px) {
+  .history-charts.history-columns {
+    display: block;
+    column-count: 2;
+    column-gap: 16px;
+  }
+  .history-columns > section {
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+}

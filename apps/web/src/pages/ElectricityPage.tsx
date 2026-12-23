@@ -184,7 +184,7 @@ export default function ElectricityPage() {
           {analysis.isError && <p className="live__error">{t('electricity.unavailable')}</p>}
           {analysis.isPending && chartFallback}
           {data && (
-            <div className="history-charts gas-sections">
+            <div className="history-charts gas-sections history-columns">
               <section>
                 <h2 className="live__heading">{t('electricity.baseTitle')}</h2>
                 {data.baseLoad ? (
