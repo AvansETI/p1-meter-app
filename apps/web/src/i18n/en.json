@@ -129,7 +129,8 @@
       "session_expired": "The data cannot be reached right now. Try again later.",
       "upstream_unavailable": "The data cannot be reached right now. Try again later.",
       "conflict": "Someone else has changed this in the meantime. Reload and try again.",
-      "unauthorized": "You are not logged in."
+      "unauthorized": "You are not logged in.",
+      "no_settings": "Fill in your home battery settings first."
     }
   },
   "live": {

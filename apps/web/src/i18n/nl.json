@@ -129,7 +129,8 @@
       "session_expired": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
       "upstream_unavailable": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
       "conflict": "Iemand anders heeft dit intussen gewijzigd. Laad opnieuw en probeer het nog eens.",
-      "unauthorized": "Je bent niet ingelogd."
+      "unauthorized": "Je bent niet ingelogd.",
+      "no_settings": "Vul eerst de gegevens van je thuisbatterij in."
     }
   },
   "live": {

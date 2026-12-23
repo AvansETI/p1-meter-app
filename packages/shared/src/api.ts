@@ -103,6 +103,8 @@ export const API_ERRORS = [
   'conflict',
   /** Admin login failed or no admin session (#94); the same answer for every cause. */
   'unauthorized',
+  /** Home battery results asked before the battery settings are saved (#125). */
+  'no_settings',
 ] as const;
 export type ApiErrorCode = (typeof API_ERRORS)[number];
 
