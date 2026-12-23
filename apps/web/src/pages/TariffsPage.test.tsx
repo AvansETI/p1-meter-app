@@ -121,6 +121,11 @@ describe('TariffsPage', () => {
       fireEvent.click(await screen.findByText('Eerdere versies'));
     };
 
+    // An Ionic modal can outlive its test and add its buttons to the next one (flaky in CI).
+    afterEach(() => {
+      document.querySelectorAll('ion-modal').forEach((modal) => modal.remove());
+    });
+
     /** Trash-can buttons in the versions dialog (Ionic moves aria-label into the button). */
     const trashCans = () =>
       [...document.querySelectorAll('ion-modal ion-button')].filter((b) =>
