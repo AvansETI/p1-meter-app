@@ -1213,3 +1213,19 @@ ion-menu.app-side-menu ion-item.selected {
   font-weight: 700;
   background: color-mix(in srgb, var(--ion-color-primary) 15%, transparent);
 }
+.battery-busy {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+}
+.battery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

@@ -18,6 +18,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
+import Busy from '../battery/Busy';
 import { paybackText } from '../battery/format';
 import {
   useBatterySensitivity,
@@ -64,7 +65,7 @@ function Sensitivity({
           {t('battery.sensitivityShow')}
         </IonButton>
       )}
-      {shown && query.isPending && chartFallback}
+      {shown && query.isPending && <Busy message={t('battery.calculatingSensitivity')} />}
       {shown && query.isError && (
         <p className="live__error">{t('battery.sensitivityUnavailable')}</p>
       )}
@@ -317,7 +318,7 @@ export default function BatteryPage() {
           {stored.data && (
             <div className="history-charts gas-sections">
               <SettingsCard emonId={settings.emonId} stored={stored.data} />
-              {saved && simulation.isPending && chartFallback}
+              {saved && simulation.isPending && <Busy message={t('battery.calculating')} />}
               {saved && simulation.isError && (
                 <p className="live__error">{t('battery.unavailable')}</p>
               )}

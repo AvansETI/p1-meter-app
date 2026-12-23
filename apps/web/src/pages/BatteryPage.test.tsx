@@ -129,6 +129,26 @@ describe('BatteryPage', () => {
     expect(paths.some((p) => p.includes('/battery/simulation'))).toBe(false);
   });
 
+  it('keeps the settings collapsed once saved, with a summary, and opens them on request', async () => {
+    setup(stored());
+    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Capacity \(kWh\)/)).toBeNull();
+    expect(screen.getByText('5 kWh · 4,5 kWh usable · € 3.000,00', { exact: false })).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: 'Battery: Show settings' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText<HTMLInputElement>(/^Capacity \(kWh\)/).value).toBe('5');
+  });
+
+  it('collapses the settings after saving', async () => {
+    setup(stored(0), null);
+    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/^Purchase price/), { target: { value: '3000' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(screen.queryByLabelText(/^Capacity \(kWh\)/)).toBeNull());
+    expect(screen.getByText('Saved.')).toBeTruthy();
+  });
+
   it('has an info button with an explanation for every setting', async () => {
     setup(stored(0), null);
     await screen.findByLabelText(/^Depth of discharge/);
@@ -174,6 +194,23 @@ describe('BatteryPage', () => {
       maxDischargeW: 800,
       scenario: { compensationPerKwh: 0.05 },
     });
+  });
+
+  it('shows a spinner with a message while the analysis is being made', async () => {
+    setup(stored());
+    expect(
+      await screen.findByText(/The analysis is being made|Calculating the analysis/),
+    ).toBeTruthy();
+    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(screen.queryByText(/Calculating the analysis/)).toBeNull();
+  });
+
+  it('shows a spinner with a message while the sensitivity table is calculated', async () => {
+    setup(stored());
+    fireEvent.click(await screen.findByText('Show sensitivity'));
+    expect(await screen.findByText(/Calculating the sensitivity table/)).toBeTruthy();
+    expect(await screen.findByText('2 kWh')).toBeTruthy();
+    expect(screen.queryByText(/Calculating the sensitivity table/)).toBeNull();
   });
 
   it('shows yield and payback per strategy for the scenario without net metering', async () => {
