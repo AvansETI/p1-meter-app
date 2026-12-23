@@ -17,7 +17,7 @@ The profile page is divided into blocks (a list with a header each), in this ord
 
 Location and sharing stay as separate blocks below, as now.
 
-The switches are the existing profile flags (`solar`, `ev`, `battery`); a switch that was never touched stays "unknown" (CBS "total", not in any group), turning it off stores "no". Turning a block off clears its details, as the flags do today.
+The switches are the existing profile flags (`solar`, `ev`, `battery`); a switch that was never touched stays "unknown" (CBS "total", not in any group), turning it off stores "no". Turning a block off (No) hides all its fields and clears every detail under it: solar panels (panels, Wp, kWp), car (type, charge power, distance, home charging) or battery (capacity, power). Turning it on again starts empty; the home charging estimate and the defaults are shown again. This also stops the home charging compensation.
 
 ## 2. Details (device only)
 
