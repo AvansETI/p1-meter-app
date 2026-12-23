@@ -30,25 +30,37 @@ const dynamic: TariffPeriod = {
 };
 
 /** Surplus at noon, the same energy used in the evening, every day. */
-const dayOf = (date: PlainDate, price: number | null = 0.1): DayUsage => ({
+const dayOf = (
+  date: PlainDate,
+  price: number | null = 0.1,
+  byHour?: Record<number, number>,
+): DayUsage => ({
   date,
   estimated: false,
   quarters: [12, 20].map((hour) => ({
     start: zonedToUtc(date, hour).getTime(),
     importKwh: hour === 20 ? 1 : 0,
     exportKwh: hour === 12 ? 1 : 0,
-    ...(price !== null && { price }),
+    ...(price !== null && { price: byHour?.[hour] ?? price }),
   })),
 });
 
-function setup(options: { first?: Date | null; price?: (day: string) => number | null } = {}) {
+function setup(
+  options: {
+    first?: Date | null;
+    price?: (day: string) => number | null;
+    byHour?: Record<number, number>;
+  } = {},
+) {
   const db = new DatabaseSync(':memory:');
   migrate(db);
   const tariffs = new TariffRepository(db);
   const battery = new BatteryRepository(db);
   const usage = vi.fn((_s: string, _c: Capabilities, days: PlainDate[]) =>
     Promise.resolve(
-      days.map((d) => dayOf(d, options.price ? options.price(formatPlainDate(d)) : 0.1)),
+      days.map((d) =>
+        dayOf(d, options.price ? options.price(formatPlainDate(d)) : 0.1, options.byHour),
+      ),
     ),
   );
   const firstPoint = vi.fn(() =>
@@ -145,6 +157,25 @@ describe('BatteryService', () => {
     const result = await service.simulation(SIG, CAPS, {}, NOW);
     expect(result.basis.skippedDays).toEqual([{ day: '2026-06-01', reason: 'no-price' }]);
     expect(result.profiles[0]!.scenarios[1]!.strategies[0]!.last12!.validDays).toBe(355);
+  });
+
+  it('returns all three strategies, and trading earns money on a dynamic contract', async () => {
+    const { service, saveSettings, saveTariffs } = setup({ byHour: { 12: 0.05, 20: 0.5 } });
+    saveSettings();
+    saveTariffs([single], [dynamic]);
+    const result = await service.simulation(SIG, CAPS, {}, NOW);
+    for (const profile of result.profiles) {
+      for (const scenario of profile.scenarios) {
+        expect(scenario.strategies.map((s) => s.id)).toEqual(['self', 'trade', 'self-cheap']);
+      }
+    }
+    const compare = result.profiles[1]!.scenarios[1]!;
+    const trade = compare.strategies[1]!;
+    expect(trade.last12!.yieldEur).toBeGreaterThan(0);
+    expect(trade.payback).toMatchObject({ state: 'years' });
+    // On a fixed tariff trading the day-ahead market earns less than on the dynamic contract.
+    const own = result.profiles[0]!.scenarios[1]!.strategies[1]!;
+    expect(own.last12!.yieldEur).toBeLessThan(trade.last12!.yieldEur);
   });
 
   it('gives an empty result without any data', async () => {

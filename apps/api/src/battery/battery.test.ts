@@ -5,7 +5,7 @@ import { zonedToUtc } from '../time';
 import { executeQuarter, physicsOf, type BatteryPhysics } from './executor';
 import { dayRows, last12, payback, strategyResult, type DayRow } from './results';
 import { simulateDays, skipReason } from './simulate';
-import { selfConsumption } from './strategies';
+import { selfConsumption, STRATEGIES } from './strategies';
 
 const settings = (extra: Record<string, unknown> = {}) =>
   BatterySettingsSchema.parse({ capacityKwh: 10, purchaseEur: 4000, ...extra });
@@ -118,7 +118,7 @@ describe('simulateDays with self-consumption', () => {
 
   it('stores the surplus and covers the evening import', () => {
     const d = day('2027-06-01', [q('2027-06-01', 12, 0, 1), q('2027-06-01', 20, 0.5, 0)]);
-    const [sim] = simulateDays([d], physics, selfConsumption, new Set(), key);
+    const [sim] = simulateDays([d], physics, { plan: false, run: selfConsumption }, new Set(), key);
     expect(sim!.usage.quarters[0]).toMatchObject({ importKwh: 0, exportKwh: 0 });
     expect(sim!.usage.quarters[1]!.importKwh).toBeCloseTo(0);
     expect(sim!.chargedKwh).toBeCloseTo(1);
@@ -130,7 +130,7 @@ describe('simulateDays with self-consumption', () => {
       day('2027-06-01', [q('2027-06-01', 12, 0, 1)]),
       day('2027-06-02', [q('2027-06-02', 8, 0.4, 0)]),
     ];
-    const sims = simulateDays(days, physics, selfConsumption, new Set(), key);
+    const sims = simulateDays(days, physics, { plan: false, run: selfConsumption }, new Set(), key);
     expect(sims[1]!.usage.quarters[0]!.importKwh).toBeCloseTo(0);
   });
 
@@ -140,7 +140,13 @@ describe('simulateDays with self-consumption', () => {
       day('2027-06-02', [q('2027-06-02', 12, 0, 1)]),
       day('2027-06-03', [q('2027-06-03', 20, 1, 0)]),
     ];
-    const sims = simulateDays(days, physics, selfConsumption, new Set(['2027-06-02']), key);
+    const sims = simulateDays(
+      days,
+      physics,
+      { plan: false, run: selfConsumption },
+      new Set(['2027-06-02']),
+      key,
+    );
     expect(sims[0]!.usage.quarters).toEqual(days[0]!.quarters);
     expect(sims[1]!.usage).toBe(days[1]);
     expect(sims[2]!.deliveredKwh).toBe(0);
@@ -168,7 +174,8 @@ describe('dayRows and yield', () => {
   };
   const physics = p({ maxChargeW: 20000, maxDischargeW: 20000, roundTripEfficiencyPercent: 100 });
   const days = [day('2027-06-01', [q('2027-06-01', 12, 0, 1), q('2027-06-01', 20, 1, 0)])];
-  const sims = () => simulateDays(days, physics, selfConsumption, new Set(), key);
+  const sims = () =>
+    simulateDays(days, physics, { plan: false, run: selfConsumption }, new Set(), key);
 
   it('values the saved import at the price and the lost export at the compensation', () => {
     const [row] = dayRows(days, sims(), [single], false, new Set());
@@ -257,5 +264,128 @@ describe('results', () => {
       last12: null,
       payback: { state: 'not-enough-data' },
     });
+  });
+});
+
+describe('strategies with a price plan', () => {
+  // 2 kWh usable, 8 kW both ways, lossless: easy to reason about.
+  const physics = physicsOf(
+    BatterySettingsSchema.parse({
+      capacityKwh: 2.5,
+      depthOfDischargePercent: 80,
+      purchaseEur: 1,
+      roundTripEfficiencyPercent: 100,
+      maxChargeW: 8000,
+      maxDischargeW: 8000,
+    }),
+  );
+  const at = (d: string, hour: number, imp: number, exp: number, price: number) =>
+    q(d, hour, imp, exp, price);
+
+  it('trading charges from the grid when cheap and covers the evening import', () => {
+    const d = '2027-06-01';
+    const days = [day(d, [at(d, 3, 0, 0, 0.05), at(d, 12, 0.5, 0, 0.2), at(d, 19, 1, 0, 0.4)])];
+    const [sim] = simulateDays(days, physics, STRATEGIES.trade, new Set(), key);
+    const [night, noon, evening] = sim!.usage.quarters;
+    expect(night!.importKwh).toBeCloseTo(2); // charged 2 kWh from the grid
+    expect(noon!.importKwh).toBeCloseTo(0.5);
+    expect(evening!.importKwh).toBeCloseTo(0); // 1 kWh covered
+    expect(evening!.exportKwh).toBeCloseTo(1); // the rest of the planned 2 kWh goes to the grid
+    expect(sim!.chargedKwh).toBeCloseTo(2);
+    expect(sim!.deliveredKwh).toBeCloseTo(2);
+  });
+
+  it('trading does nothing on flat prices', () => {
+    const d = '2027-06-01';
+    const days = [day(d, [at(d, 3, 0, 1, 0.2), at(d, 19, 1, 0, 0.2)])];
+    const [sim] = simulateDays(days, physics, STRATEGIES.trade, new Set(), key);
+    expect(sim!.usage.quarters).toEqual(days[0]!.quarters);
+  });
+
+  it('trading keeps its energy over an unknown quarter and skips unknown prices', () => {
+    const d = '2027-06-01';
+    const days = [day(d, [at(d, 3, 0, 0, 0.05), null, at(d, 19, 1, 0, 0.4)])];
+    const [sim] = simulateDays(days, physics, STRATEGIES.trade, new Set(), key);
+    expect(sim!.chargedKwh).toBeCloseTo(2);
+    expect(sim!.deliveredKwh).toBeCloseTo(2);
+  });
+
+  it('trading plans today for an expensive tomorrow and carries the charge over', () => {
+    const d1 = '2027-06-01';
+    const d2 = '2027-06-02';
+    const days = [day(d1, [at(d1, 3, 0, 0, 0.05)]), day(d2, [at(d2, 19, 1, 0, 0.5)])];
+    const sims = simulateDays(days, physics, STRATEGIES.trade, new Set(), key);
+    expect(sims[0]!.chargedKwh).toBeCloseTo(2);
+    expect(sims[1]!.deliveredKwh).toBeCloseTo(2);
+    expect(sims[1]!.usage.quarters[0]!.importKwh).toBeCloseTo(0);
+  });
+
+  it('self-cheap charges from the grid in the cheap quarter and covers import reactively', () => {
+    const d = '2027-06-01';
+    const days = [day(d, [at(d, 3, 0, 0, 0.05), at(d, 19, 1, 0, 0.4)])];
+    const [sim] = simulateDays(days, physics, STRATEGIES['self-cheap'], new Set(), key);
+    expect(sim!.usage.quarters[0]!.importKwh).toBeCloseTo(2);
+    expect(sim!.usage.quarters[1]!.importKwh).toBeCloseTo(0);
+    expect(sim!.deliveredKwh).toBeCloseTo(1); // reactive: only what the house imports
+  });
+
+  it('self-cheap holds back the battery in quarters cheaper than the charge threshold', () => {
+    const d = '2027-06-01';
+    // Plan: charge at 03:00 (0.05), deliver at 19:00. At 01:00 (price 0.04 < threshold) the
+    // house import must not empty the battery... it is empty anyway, so test with a start state.
+    const prior = day('2027-05-31', [at('2027-05-31', 12, 0, 1, 0.1)]);
+    const days = [
+      prior,
+      day(d, [at(d, 1, 0.5, 0, 0.04), at(d, 3, 0, 0, 0.05), at(d, 19, 1, 0, 0.4)]),
+    ];
+    const sims = simulateDays(days, physics, STRATEGIES['self-cheap'], new Set(), key);
+    // 1 kWh was stored from the surplus of the previous day; held back at 01:00.
+    expect(sims[1]!.usage.quarters[0]!.importKwh).toBeCloseTo(0.5);
+  });
+
+  it('self-cheap grid charging stops at capacity minus the reserve', () => {
+    const exportDay = (d: string) => day(d, [at(d, 12, 0, 1.5, 0.1), at(d, 22, 2, 0, 0.1)]);
+    const days = [
+      exportDay('2027-05-30'),
+      exportDay('2027-05-31'),
+      day('2027-06-01', [at('2027-06-01', 3, 0, 0, 0.05), at('2027-06-01', 19, 1, 0, 0.4)]),
+    ];
+    const sims = simulateDays(days, physics, STRATEGIES['self-cheap'], new Set(), key);
+    // After the evening import the battery holds 0 to 0.5 kWh; the reserve is 1.5 kWh, so the
+    // grid may fill it only up to 2 - 1.5 = 0.5 kWh.
+    const charged = sims[2]!.usage.quarters[0]!.importKwh;
+    expect(charged).toBeCloseTo(0.5);
+  });
+
+  it('all strategies keep the energy balance and the limits over a seeded year', () => {
+    let seed = 11;
+    const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const lossy = p();
+    const days: DayUsage[] = Array.from({ length: 30 }, (_, n) => {
+      const d = `2027-06-${String(n + 1).padStart(2, '0')}`;
+      return day(
+        d,
+        Array.from({ length: 24 }, (_, h) =>
+          q(d, h, rand() < 0.5 ? rand() : 0, rand() < 0.3 ? rand() : 0, 0.05 + 0.3 * rand()),
+        ),
+      );
+    });
+    for (const id of ['self', 'trade', 'self-cheap'] as const) {
+      const sims = simulateDays(days, lossy, STRATEGIES[id], new Set(), key);
+      let charged = 0;
+      let delivered = 0;
+      let net = 0;
+      sims.forEach((sim, i) => {
+        charged += sim.chargedKwh;
+        delivered += sim.deliveredKwh;
+        sim.usage.quarters.forEach((quarter, k) => {
+          const original = days[i]!.quarters[k]!;
+          net +=
+            quarter!.importKwh - quarter!.exportKwh - (original.importKwh - original.exportKwh);
+        });
+      });
+      expect(net, id).toBeCloseTo(charged - delivered);
+      expect(delivered, id).toBeLessThanOrEqual(charged * lossy.eta * lossy.eta + 1e-6);
+    }
   });
 });

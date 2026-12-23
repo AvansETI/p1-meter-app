@@ -1,6 +1,7 @@
 import type { DayUsage, QuarterUsage } from '../costs/engine';
 import { executeQuarter, type BatteryPhysics } from './executor';
-import type { Strategy } from './strategies';
+import { planDay } from './plan';
+import type { StrategyDefinition } from './strategies';
 
 export type SkipReason = 'no-price' | 'no-usage';
 
@@ -21,25 +22,58 @@ export interface SimulatedDay {
   deliveredKwh: number;
 }
 
+/** Days of past export that set the room kept free for the sun (§5.3). */
+const RESERVE_DAYS = 7;
+
+const exportOf = (day: DayUsage) =>
+  day.quarters.reduce((total, q) => total + (q?.exportKwh ?? 0), 0);
+
 /**
  * Runs the battery over consecutive days in order, starting empty. Unknown quarters and skipped
- * days leave the state of charge unchanged.
+ * days leave the state of charge unchanged. A strategy with a price plan gets a new plan every
+ * day from the real state of charge, over that day and the next (§5.4); a quarter without a
+ * known price is not traded in.
  */
 export function simulateDays(
   days: DayUsage[],
   physics: BatteryPhysics,
-  strategy: Strategy,
+  strategy: StrategyDefinition,
   skipped: ReadonlySet<string>,
   dayKey: (day: DayUsage) => string,
 ): SimulatedDay[] {
   let soc = 0;
-  return days.map((day) => {
+  return days.map((day, dayIndex) => {
     if (skipped.has(dayKey(day))) return { usage: day, chargedKwh: 0, deliveredKwh: 0 };
+
+    let plan: ReturnType<typeof planDay> | undefined;
+    if (strategy.plan) {
+      const tomorrow = days[dayIndex + 1];
+      const prices = [...day.quarters, ...(tomorrow?.quarters ?? [])].map((q) => q?.price);
+      plan = planDay(physics, soc, prices, day.quarters.length);
+    }
+    const past = days
+      .slice(Math.max(0, dayIndex - RESERVE_DAYS), dayIndex)
+      .filter((d) => !skipped.has(dayKey(d)));
+    const reserveKwh = Math.min(
+      physics.usableKwh,
+      past.length
+        ? (past.reduce((total, d) => total + exportOf(d), 0) / past.length) * physics.eta
+        : 0,
+    );
+
     let chargedKwh = 0;
     let deliveredKwh = 0;
-    const quarters = day.quarters.map((q) => {
+    const quarters = day.quarters.map((q, index) => {
       if (!q) return null;
-      const out = executeQuarter(physics, soc, q.importKwh, q.exportKwh, strategy(q, soc));
+      const request = strategy.run(q, {
+        soc,
+        index,
+        ...(plan && { plan }),
+        reserveKwh,
+        usableKwh: physics.usableKwh,
+        eta: physics.eta,
+      });
+      const out = executeQuarter(physics, soc, q.importKwh, q.exportKwh, request);
       soc = out.soc;
       chargedKwh += out.charge;
       deliveredKwh += out.discharge;

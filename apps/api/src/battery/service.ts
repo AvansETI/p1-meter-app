@@ -173,11 +173,11 @@ export class BatteryService {
     const skipped = new Set(skippedDays.map((s) => s.day));
 
     const physics = physicsOf(settings);
-    const ids = (Object.keys(STRATEGIES) as BatteryStrategyId[]).filter((id) => STRATEGIES[id]);
+    const ids = Object.keys(STRATEGIES) as BatteryStrategyId[];
     const simulated = new Map(
       ids.map((id) => [
         id,
-        simulateDays(usage, physics, STRATEGIES[id]!, skipped, (d) => key(d.date)),
+        simulateDays(usage, physics, STRATEGIES[id], skipped, (d) => key(d.date)),
       ]),
     );
 
