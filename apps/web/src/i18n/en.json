@@ -1177,7 +1177,8 @@
     "fillExpected": "Fill in your expected annual use for a settlement forecast",
     "usedSoFar": "Used so far",
     "degreeDaysSoFar": "Degree days so far",
-    "heatPumpNoComparison": "A full heat pump has no meaningful gas heating, so there is no gas comparison."
+    "heatPumpNoComparison": "A full heat pump has no meaningful gas heating, so there is no gas comparison.",
+    "locationMoved": "Set your postcode and weather station in the household energy profile."
   },
   "selector": {
     "label": "Active EMON: {{name}}"
