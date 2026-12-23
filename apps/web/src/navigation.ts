@@ -1,6 +1,7 @@
 import {
   analyticsOutline,
   barChartOutline,
+  batteryHalfOutline,
   documentTextOutline,
   flameOutline,
   personOutline,
@@ -50,6 +51,12 @@ export const ANALYSIS_ENTRIES = [
     path: '/analysis/electricity',
     labelKey: 'analysis.electricity',
     icon: flashOutline,
+  },
+  {
+    id: 'battery',
+    path: '/analysis/battery',
+    labelKey: 'analysis.battery',
+    icon: batteryHalfOutline,
   },
   {
     id: 'gas',

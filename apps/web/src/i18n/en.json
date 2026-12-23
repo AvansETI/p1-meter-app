@@ -21,9 +21,10 @@
   "analysis": {
     "title": "Analyse",
     "intro": "Analyses of your energy use.",
-    "profile": "Profile",
+    "profile": "Household energy profile",
     "gas": "Gas",
-    "electricity": "Electricity"
+    "electricity": "Electricity",
+    "battery": "Home battery"
   },
   "admin": {
     "menu": "Admin",
@@ -129,7 +130,8 @@
       "session_expired": "The data cannot be reached right now. Try again later.",
       "upstream_unavailable": "The data cannot be reached right now. Try again later.",
       "conflict": "Someone else has changed this in the meantime. Reload and try again.",
-      "unauthorized": "You are not logged in."
+      "unauthorized": "You are not logged in.",
+      "no_settings": "Fill in your home battery settings first."
     }
   },
   "live": {
@@ -1260,5 +1262,136 @@
     "costsNoTariff": "Fill in your tariffs to see the costs.",
     "fillTariffs": "Fill in tariffs",
     "costsHours": "Costs per hour on {{day}}"
+  },
+  "battery": {
+    "title": "Home battery",
+    "intro": "What would a home battery have earned on your own past data? A virtual battery is simulated per quarter hour, next to your real meter data.",
+    "unavailable": "The battery results are unavailable right now.",
+    "retry": "Try again",
+    "settings": {
+      "title": "Battery",
+      "save": "Save",
+      "saved": "Saved.",
+      "invalid": "Check the values: they must be within the limits given in the explanation.",
+      "conflict": "The settings were changed elsewhere. They have been reloaded; check them and save again.",
+      "rateLimited": "Too many changes. Try again later.",
+      "failed": "Saving failed. Try again.",
+      "optional": "optional",
+      "scenarioTitle": "Without net metering",
+      "scenarioHint": "Only used for the scenario without net metering (from 2027). Leave empty to use your tariffs.",
+      "capacityKwh": "Capacity (kWh)",
+      "depthOfDischargePercent": "Depth of discharge (%)",
+      "purchaseEur": "Purchase price (€)",
+      "roundTripEfficiencyPercent": "Round-trip efficiency (%)",
+      "maxChargeW": "Max charge power (W)",
+      "maxDischargeW": "Max discharge power (W)",
+      "compensationPerKwh": "Feed-in compensation (€/kWh)",
+      "feePerKwh": "Selling fee (€/kWh)",
+      "summary": "{{capacity}} kWh · {{usable}} kWh usable · {{price}}",
+      "expand": "Show settings",
+      "collapse": "Hide settings"
+    },
+    "info": {
+      "label": "Explanation: {{setting}}",
+      "capacityKwh": "The rated (nominal) capacity of the battery, as on its data sheet. Between 0.5 and 100 kWh. Only part of it is used, see depth of discharge.",
+      "depthOfDischargePercent": "The share of the nominal capacity that is actually used, between 10 and 100 %. Default 90 %: the usable capacity is the nominal capacity times this percentage, because a battery should not be emptied and filled completely.",
+      "purchaseEur": "What the battery costs you, installed. Between 0 and 100,000 euro. Used for the payback time; a larger battery in the sensitivity table is assumed to cost proportionally more.",
+      "roundTripEfficiencyPercent": "The share of the energy put in that comes out again, between 50 and 100 %. Default 85 %. The rest is lost as heat in the battery and the inverter.",
+      "maxChargeW": "The most power the battery takes in, between 100 and 20,000 W. Default 2000 W. Limits how fast it charges from the sun or the grid.",
+      "maxDischargeW": "The most power the battery gives out, between 100 and 20,000 W. Default 800 W, the usual limit for a plug-in inverter. Limits how much of your use it can cover at once.",
+      "compensationPerKwh": "What you get per kWh fed in once net metering has ended. Only for a fixed tariff; with a dynamic tariff the market price is used. Between 0 and 1 euro. Empty: from your tariffs.",
+      "feePerKwh": "What the supplier charges per kWh fed in once net metering has ended; negative is a bonus. Between -1 and 1 euro. Empty: from your tariffs."
+    },
+    "profile": {
+      "own": "My tariffs",
+      "compare": "Comparison tariffs",
+      "label": "Tariffs"
+    },
+    "scenario": {
+      "label": "Scenario",
+      "net-metering": "With net metering",
+      "no-net-metering": "Without net metering (from 2027)"
+    },
+    "strategy": {
+      "self": "Self-consumption",
+      "trade": "Trading",
+      "self-cheap": "Self-consumption + cheap buying",
+      "self-price": "Self-consumption, price-aware"
+    },
+    "strategyHint": {
+      "self": "Stores your surplus (solar) and gives it back when you use power.",
+      "trade": "Charges at low and discharges at high day-ahead prices, regardless of your use.",
+      "self-cheap": "Self-consumption, plus charging from the grid in the cheapest quarters.",
+      "self-price": "Stores your own surplus when feeding in is worth least and covers your use when buying is most expensive. Dynamic contracts only."
+    },
+    "summary": {
+      "title": "Result",
+      "yield": "Yield, last 12 months",
+      "payback": "Payback",
+      "baseline": "Electricity cost without battery over the last 12 months: {{eur}}.",
+      "years": "{{years}} years",
+      "over30": "more than 30 years",
+      "never": "never: no yield",
+      "notEnough": "not enough data",
+      "notEnoughHint": "At least 300 days with usage and prices are needed in the last 12 months."
+    },
+    "noTariff": "This tariff profile has no tariffs yet, so no results can be calculated.",
+    "fillTariffs": "Fill in tariffs",
+    "noData": "There is no data to simulate yet.",
+    "monthsTitle": "Yield per month",
+    "monthsChart": "Yield per month for every strategy",
+    "yearsTitle": "Per year",
+    "year": "Year",
+    "month": "Month",
+    "cost": "Cost without battery",
+    "costBattery": "Cost with battery",
+    "yieldShort": "Yield",
+    "cycles": "Cycles",
+    "partial": "partial year",
+    "sensitivityTitle": "Sensitivity",
+    "sensitivityHint": "Payback in years for other capacities and efficiencies. The purchase price is assumed to scale linearly with the capacity.",
+    "sensitivityShow": "Show sensitivity",
+    "sensitivityUnavailable": "The sensitivity table is unavailable right now.",
+    "capacity": "Capacity",
+    "efficiency": "Efficiency",
+    "yearsShort": "{{years}} y",
+    "over30Short": "> 30 y",
+    "neverShort": "never",
+    "noDataShort": "—",
+    "notesTitle": "Notes",
+    "note": {
+      "model": "A simulation on your past meter data, assuming the battery was not there. Real results depend on weather, behaviour and prices.",
+      "export-override": "Without net metering the compensation and fee from the battery settings are used instead of those in your tariffs.",
+      "no-dynamic-profile": "None of your tariff profiles is dynamic. With a fixed price the market price changes nothing on your bill, so trading earns nothing and cheap buying behaves like self-consumption. Fill in a dynamic contract as comparison tariff to see what they would earn.",
+      "has-battery": "Your profile says you already have a battery. The meter data then already contains its effect. Enter only the extra battery in the settings: the result is then the extra yield of that battery, an indication at best. The simulation does not know what your first battery does (for example charging from the grid) and does not model two batteries steering each other, so treat it as an upper limit."
+    },
+    "skipped": "{{count}} days left out",
+    "skippedHint": "Days without usage or without prices are left out of all figures.",
+    "reason": {
+      "no-price": "no prices",
+      "no-usage": "no usage"
+    },
+    "calculating": "Calculating the analysis… this can take a few seconds.",
+    "calculatingSensitivity": "Calculating the sensitivity table… this can take a few seconds.",
+    "calc": {
+      "label": "Explanation of the result: {{strategy}}",
+      "needsDynamic": "Needs a dynamic contract. On a fixed price the market price changes nothing on your bill, so this strategy has nothing to earn. Fill in a dynamic contract as comparison tariff to see what it would earn.",
+      "method": {
+        "self": "Method: the battery stores what you feed in (solar surplus) and gives it back as soon as you use power, up to its maximum power. Every quarter hour is simulated on your own meter data.",
+        "trade": "Method: the battery charges in the cheapest quarter hours and discharges in the most expensive ones of the day-ahead prices, whatever your own use is. A plan for today and tomorrow is made every day, and only if the price gap is worth the losses.",
+        "self-cheap": "Method: as self-consumption, plus charging from the grid in the cheapest quarter hours of the day-ahead prices. Room is kept free for the sun, based on your feed-in of the last 7 days, and the battery is not emptied for your own use while power is cheap.",
+        "self-price": "Method: a plan per day, from the day-ahead prices, decides in which quarter hours your own surplus is stored and in which quarter hours the stored energy covers your use. It never charges from the grid and never feeds the battery into the grid. The plan uses your use and surplus of that day as known, which a real inverter does not, so read this result as an upper limit."
+      },
+      "cost": "Electricity cost over the last 12 months without battery: {{baseline}}; with this battery: {{battery}}.",
+      "yield": "Yield = {{baseline}} − {{battery}} = {{yield}}.",
+      "scaled": "Based on {{days}} days with usage and prices out of the last 365; the result is scaled up to a full year.",
+      "payback": "Payback = purchase price {{price}} ÷ yield {{yield}} = {{years}} years.",
+      "paybackNever": "There is no payback: the yield is zero or negative.",
+      "paybackNone": "There is no payback time: fewer than 300 days with usage and prices in the last 12 months.",
+      "battery": "Battery: {{usable}} kWh usable of {{capacity}} kWh nominal, {{efficiency}} % round trip, at most {{charge}} W in and {{discharge}} W out.",
+      "scenario": "Scenario: {{scenario}}.",
+      "profile": "Tariffs: {{profile}}.",
+      "noYield": "No result for this strategy."
+    }
   }
 }

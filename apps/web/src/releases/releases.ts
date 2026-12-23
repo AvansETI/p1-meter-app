@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.13',
+    date: '2026-12-23',
+    en: 'New home battery analysis under Analyse: simulate a virtual battery on your past data, compare four strategies including price-aware self-consumption, and see the payback time with an explanation per result.',
+    nl: 'Nieuwe thuisbatterij-analyse onder Analyse: simuleer een virtuele batterij op je eerdere data, vergelijk vier strategieën waaronder prijsbewust zelfverbruik en zie de terugverdientijd met uitleg per resultaat.',
+  },
+  {
     version: '2026.12.12',
     date: '2026-12-19',
     en: 'Missing market prices are now noticed and fetched again every 10 minutes, so the costs of today appear as soon as the prices are available.',

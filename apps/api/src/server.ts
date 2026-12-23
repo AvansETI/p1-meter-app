@@ -20,6 +20,8 @@ import { PresetRepository } from './db/presets';
 import { NameStore } from './db/names';
 import { NAME_WRITES_PER_HOUR, nameRoutes } from './routes/name';
 import { adminRoutes, presetRoutes } from './routes/presets';
+import { BatteryService } from './battery/service';
+import { BatteryRepository } from './db/battery';
 import { TariffRepository } from './db/tariffs';
 import { liveRoutes } from './routes/live';
 import { logsRoutes } from './routes/logs';
@@ -29,6 +31,7 @@ import { CostService } from './costs/service';
 import { CostViews } from './costs/views';
 import { CostCache } from './db/costs';
 import { costRoutes } from './routes/costs';
+import { BATTERY_RUNS_PER_HOUR, BATTERY_WRITES_PER_HOUR, batteryRoutes } from './routes/battery';
 import { TARIFF_WRITES_PER_HOUR, tariffRoutes } from './routes/tariffs';
 import { PriceJob, httpFetchers } from './prices/job';
 import { InfluxPriceStore, type PriceReader } from './prices/store';
@@ -137,6 +140,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
   // App database (tariffs, #36): in memory for tests, a file in DATA_DIR otherwise.
   const db = openDatabase(config.NODE_ENV === 'test' ? ':memory:' : config.DATA_DIR);
   const tariffs = new TariffRepository(db);
+  const battery = new BatteryRepository(db);
   const presets = new PresetRepository(db);
   // Every opened or used session counts its household as an active user (#63).
   const usage = new UsageTracker(db);
@@ -289,6 +293,17 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         tariffs,
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: TARIFF_WRITES_PER_HOUR,
+      });
+      await api.register(batteryRoutes, {
+        sessions,
+        capabilities,
+        battery,
+        simulation: new BatteryService(source, costs, tariffs, battery),
+        runs: new AttemptCounter(HOUR_MS),
+        sensitivityRuns: new AttemptCounter(HOUR_MS),
+        runsPerHour: BATTERY_RUNS_PER_HOUR,
+        writes: new AttemptCounter(HOUR_MS),
+        writesPerHour: BATTERY_WRITES_PER_HOUR,
       });
       await api.register(costRoutes, { sessions, capabilities, costs, views: costViews });
       await api.register(historyRoutes, {

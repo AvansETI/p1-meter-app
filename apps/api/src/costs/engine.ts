@@ -101,13 +101,40 @@ const daysInMonth = ({ year, month }: PlainDate) => new Date(Date.UTC(year, mont
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
 const isLastDayOfYear = (date: PlainDate) => addDays(date, 1).year !== date.year;
 
+/**
+ * What one more kWh imported costs (`buy`) and one more kWh fed in earns (`sell`) in a quarter of a
+ * dynamic contract, built from the same terms as the bill (home battery, #125). Energy tax is
+ * counted as paid on every imported kWh, and under net metering as saved by every fed-in kWh. Undefined for other tariff types: their price does not
+ * change per quarter.
+ */
+export function marginalPrices(
+  period: TariffPeriod,
+  price: number,
+  netMetering: boolean,
+): { buy: number; sell: number } | undefined {
+  const e = period.electricity;
+  if (e.type !== 'dynamic') return undefined;
+  const vat = 1 + e.vatPercent / 100;
+  const exportMarkup =
+    (netMetering && period.export.refundMarkupOnExport ? e.markupPerKwh : 0) +
+    (period.export.dynamicMarkupPerKwh ?? 0);
+  return {
+    buy: (price + e.markupPerKwh + e.energyTaxPerKwh) * vat,
+    // Without net metering the earnings carry no VAT. With it feed-in is settled inside the VAT and
+    // saves the energy tax, as long as the year's net import stays positive (assumed here).
+    sell: netMetering
+      ? (price + exportMarkup + e.energyTaxPerKwh) * vat - period.export.feePerKwh * vat
+      : price + exportMarkup - period.export.feePerKwh * vat,
+  };
+}
+
 /** Electricity cost of one day per quarter hour; undefined when a needed price is missing. */
 function electricity(
   usage: DayUsage,
   period: TariffPeriod,
   start: Balance,
+  netMetering: boolean,
 ): { quarterEur: number[]; balance: Balance } | undefined {
-  const netMetering = usage.date.year <= LAST_NET_METERING_YEAR;
   const e = period.electricity;
   const { compensationPerKwh: compensation, feePerKwh: fee } = period.export;
   // Dynamic export earns the day-ahead price, plus the import markup back while net metering
@@ -187,8 +214,17 @@ function advance(usage: DayUsage, start: Balance): Balance {
   return balance;
 }
 
-/** Cost of one local day for one tariff profile, continuing the running year balance. */
-export function dayCost(usage: DayUsage, periods: TariffPeriod[], previous: Balance): DayResult {
+/**
+ * Cost of one local day for one tariff profile, continuing the running year balance.
+ * `netMetering` forces the regime (home battery simulation, #125); by default it follows the
+ * calendar year of the day.
+ */
+export function dayCost(
+  usage: DayUsage,
+  periods: TariffPeriod[],
+  previous: Balance,
+  netMetering: boolean = usage.date.year <= LAST_NET_METERING_YEAR,
+): DayResult {
   // Net metering is settled per calendar year.
   const start = previous.year === usage.date.year ? previous : emptyBalance(usage.date.year);
   const unknown = (reason: Unknown): DayResult => ({
@@ -203,7 +239,7 @@ export function dayCost(usage: DayUsage, periods: TariffPeriod[], previous: Bala
     return unknown('no-usage');
   }
 
-  const power = electricity(usage, period, start);
+  const power = electricity(usage, period, start, netMetering);
   if (!power) return unknown('no-price');
 
   let gasEur = 0;

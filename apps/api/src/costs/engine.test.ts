@@ -5,6 +5,7 @@ import {
   dayCost,
   emptyBalance,
   isOffPeak,
+  marginalPrices,
   type Balance,
   type DayCost,
   type DayUsage,
@@ -147,6 +148,27 @@ describe('single tariff', () => {
     const period = { ...single, export: { compensationPerKwh: 0.05, feePerKwh: 0.1 } };
     const [day] = run([period], [usage('2026-05-01', [q('2026-05-01', 12, 0, 3, 1)])]);
     expect(day!.cost).toBeCloseTo(2 * 0.3 + 1 * 0.1);
+  });
+});
+
+describe('netMetering override (#125)', () => {
+  const day = (d: string) => usage(d, [q(d, 12, 0, 1, 0.5)]);
+
+  it('defaults to the calendar year', () => {
+    const d = day('2027-03-01');
+    expect(cost(dayCost(d, [single], emptyBalance(2027))).electricityEur).toBeCloseTo(
+      cost(dayCost(d, [single], emptyBalance(2027), false)).electricityEur,
+    );
+  });
+
+  it('forces net metering on for a year after 2026', () => {
+    const result = dayCost(day('2027-03-01'), [single], emptyBalance(2027), true);
+    expect(cost(result).electricityEur).toBeCloseTo((1 - 0.5) * 0.3);
+  });
+
+  it('forces net metering off for a year until 2026', () => {
+    const result = dayCost(day('2026-03-01'), [single], emptyBalance(2026), false);
+    expect(cost(result).electricityEur).toBeCloseTo(1 * 0.3 - 0.5 * 0.05);
   });
 });
 
@@ -382,5 +404,29 @@ describe('unknown days', () => {
       emptyBalance(2026),
     );
     expect(cost(result).estimated).toBe(true);
+  });
+});
+
+describe('marginalPrices (#125)', () => {
+  const costOf = (netMetering: boolean, importKwh: number, exportKwh: number) => {
+    // A second quarter keeps the year's net import positive, so energy tax is due on the margin.
+    const day = usage('2027-03-01', [
+      q('2027-03-01', 3, 0, 5, 0, 0.1),
+      q('2027-03-01', 12, 0, importKwh, exportKwh, 0.08),
+    ]);
+    const period = { ...dynamic, export: { ...dynamic.export, feePerKwh: 0.01 } };
+    return cost(dayCost(day, [period], emptyBalance(2027), netMetering)).electricityEur;
+  };
+
+  it.each([true, false])('matches the bill for one more kWh (net metering %s)', (nm) => {
+    const period = { ...dynamic, export: { ...dynamic.export, feePerKwh: 0.01 } };
+    const m = marginalPrices(period, 0.08, nm)!;
+    expect(costOf(nm, 1, 0) - costOf(nm, 0, 0)).toBeCloseTo(m.buy);
+    expect(costOf(nm, 0, 0) - costOf(nm, 0, 1)).toBeCloseTo(m.sell);
+  });
+
+  it('does not exist for a tariff whose price does not follow the market', () => {
+    expect(marginalPrices(single, 0.08, false)).toBeUndefined();
+    expect(marginalPrices(double, 0.08, true)).toBeUndefined();
   });
 });
