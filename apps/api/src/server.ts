@@ -20,6 +20,7 @@ import { PresetRepository } from './db/presets';
 import { NameStore } from './db/names';
 import { NAME_WRITES_PER_HOUR, nameRoutes } from './routes/name';
 import { adminRoutes, presetRoutes } from './routes/presets';
+import { BatteryService } from './battery/service';
 import { BatteryRepository } from './db/battery';
 import { TariffRepository } from './db/tariffs';
 import { liveRoutes } from './routes/live';
@@ -30,7 +31,7 @@ import { CostService } from './costs/service';
 import { CostViews } from './costs/views';
 import { CostCache } from './db/costs';
 import { costRoutes } from './routes/costs';
-import { BATTERY_WRITES_PER_HOUR, batteryRoutes } from './routes/battery';
+import { BATTERY_RUNS_PER_HOUR, BATTERY_WRITES_PER_HOUR, batteryRoutes } from './routes/battery';
 import { TARIFF_WRITES_PER_HOUR, tariffRoutes } from './routes/tariffs';
 import { PriceJob, httpFetchers } from './prices/job';
 import { InfluxPriceStore, type PriceReader } from './prices/store';
@@ -297,6 +298,9 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         sessions,
         capabilities,
         battery,
+        simulation: new BatteryService(source, costs, tariffs, battery),
+        runs: new AttemptCounter(HOUR_MS),
+        runsPerHour: BATTERY_RUNS_PER_HOUR,
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: BATTERY_WRITES_PER_HOUR,
       });

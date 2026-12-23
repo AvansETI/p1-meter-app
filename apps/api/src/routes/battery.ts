@@ -1,5 +1,11 @@
-import { BatterySettingsSchema, SESSION_HEADER } from '@p1/shared';
+import {
+  BatterySettingsSchema,
+  BatterySimulationQuerySchema,
+  SESSION_HEADER,
+  type BatterySimulation,
+} from '@p1/shared';
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
+import { InvalidRange, NoSettings, type BatteryService } from '../battery/service';
 import type { CapabilityService } from '../data/capabilities';
 import type { BatteryRepository } from '../db/battery';
 import { VersionConflictError } from '../db/tariffs';
@@ -10,6 +16,10 @@ export interface BatteryRouteOptions {
   sessions: SessionStore;
   capabilities: CapabilityService;
   battery: BatteryRepository;
+  simulation: BatteryService;
+  /** Simulation runs per household per hour. */
+  runs: AttemptCounter;
+  runsPerHour: number;
   /** Saves per household per hour. */
   writes: AttemptCounter;
   writesPerHour: number;
@@ -17,6 +27,8 @@ export interface BatteryRouteOptions {
 
 /** Same allowance as the tariffs: every change in the form is a save. */
 export const BATTERY_WRITES_PER_HOUR = 30;
+/** A simulation reads all history, so allow fewer runs than saves. */
+export const BATTERY_RUNS_PER_HOUR = 10;
 
 /** Home battery settings per household (docs/design/2026-12-23-home-battery.md §3, §7). */
 export const batteryRoutes: FastifyPluginCallback<BatteryRouteOptions> = (app, options, done) => {
@@ -49,6 +61,28 @@ export const batteryRoutes: FastifyPluginCallback<BatteryRouteOptions> = (app, o
       return saved;
     } catch (error) {
       if (error instanceof VersionConflictError) return fail(reply, 409, 'conflict');
+      throw error;
+    }
+  });
+
+  app.get('/battery/simulation', async (request, reply) => {
+    const query = BatterySimulationQuerySchema.safeParse(request.query);
+    if (!query.success) return fail(reply, 400, 'invalid_format');
+    const h = await household(request, reply);
+    if (!h) return reply;
+    if (options.runs.add(h.signature) > options.runsPerHour) {
+      reply.header('retry-after', options.runs.retryAfterSec(h.signature));
+      return fail(reply, 429, 'rate_limited');
+    }
+    try {
+      return (await options.simulation.simulation(
+        h.signature,
+        h.capabilities,
+        query.data,
+      )) satisfies BatterySimulation;
+    } catch (error) {
+      if (error instanceof InvalidRange) return fail(reply, 400, 'invalid_format');
+      if (error instanceof NoSettings) return fail(reply, 404, 'no_settings');
       throw error;
     }
   });

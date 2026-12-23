@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
 import { FakeDataSource } from '../data/fake';
 import { buildServer } from '../server';
-import { BATTERY_WRITES_PER_HOUR } from './battery';
+import { BATTERY_RUNS_PER_HOUR, BATTERY_WRITES_PER_HOUR } from './battery';
 
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
 const CAPS: Capabilities = {
@@ -41,7 +41,9 @@ async function setup() {
         ...(version !== undefined && { 'if-match': String(version) }),
       },
     });
-  return { call };
+  const get = (url: string, session = sessionId) =>
+    app.inject({ method: 'GET', url: `/api/v1${url}`, headers: { 'x-session': session } });
+  return { call, get };
 }
 
 describe('battery settings routes', () => {
@@ -90,6 +92,46 @@ describe('battery settings routes', () => {
       expect((await call('PUT', settings, i)).statusCode).toBe(200);
     }
     const limited = await call('PUT', settings, BATTERY_WRITES_PER_HOUR);
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+  });
+});
+
+describe('GET /battery/simulation', () => {
+  it('needs saved settings', async () => {
+    const { get } = await setup();
+    const res = await get('/battery/simulation');
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: 'no_settings' });
+  });
+
+  it('returns an empty result for a household without data', async () => {
+    const { call, get } = await setup();
+    await call('PUT', settings, 0);
+    const res = await get('/battery/simulation');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      basis: { settingsVersion: 1, skippedDays: [] },
+      profiles: [{ profile: 'own', unknown: 'no-tariff', scenarios: [] }],
+    });
+  });
+
+  it('validates the query', async () => {
+    const { call, get } = await setup();
+    await call('PUT', settings, 0);
+    for (const query of ['?from=2026-02-30', '?to=nope', '?extra=1', '?to=2999-01-01']) {
+      expect((await get(`/battery/simulation${query}`)).statusCode, query).toBe(400);
+    }
+  });
+
+  it('needs a valid session and is rate-limited per household', async () => {
+    const { call, get } = await setup();
+    expect((await get('/battery/simulation', 'nope')).statusCode).toBe(401);
+    await call('PUT', settings, 0);
+    for (let i = 0; i < BATTERY_RUNS_PER_HOUR; i++) {
+      expect((await get('/battery/simulation')).statusCode).toBe(200);
+    }
+    const limited = await get('/battery/simulation');
     expect(limited.statusCode).toBe(429);
     expect(limited.headers['retry-after']).toBeDefined();
   });
