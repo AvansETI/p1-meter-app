@@ -24,7 +24,7 @@ import {
   type HouseholdProfile,
 } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
-import PostcodeField from '../gas/PostcodeField';
+import LocationFields from '../gas/LocationFields';
 import { useGasSaveFailed } from '../gas/sync';
 import { useSettings } from '../settings/context';
 
@@ -187,7 +187,7 @@ export default function ProfilePage() {
 
         <IonList inset>
           <IonListHeader>{t('gas.location')}</IonListHeader>
-          <PostcodeField />
+          <LocationFields />
         </IonList>
 
         <IonList inset>

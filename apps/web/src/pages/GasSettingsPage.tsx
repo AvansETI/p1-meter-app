@@ -22,7 +22,6 @@ import {
   YearDivisionSchema,
   MAX_BASE_TEMPERATURE,
   MIN_BASE_TEMPERATURE,
-  STATIONS,
 } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import { useGasAnalysis } from '../gas/queries';
@@ -34,8 +33,6 @@ import { stationOf } from '../gas/station';
 import { useSession } from '../session/context';
 import { useSettings } from '../settings/context';
 import { useSyncedText } from '../settings/useSyncedText';
-
-const AUTO = 'auto';
 
 const BASES = Array.from(
   { length: (MAX_BASE_TEMPERATURE - MIN_BASE_TEMPERATURE) * 2 + 1 },
@@ -98,44 +95,17 @@ export default function GasSettingsPage() {
             {t('gas.saveFailed')}
           </p>
         )}
+
         <IonList inset>
           <IonListHeader>{t('gas.location')}</IonListHeader>
           <IonItem lines="none" routerLink="/analysis/profile" detail>
             <IonLabel className="ion-text-wrap">
-              <p>
-                {gas.postcode
-                  ? t('gas.postcodeMovedSet', { postcode: gas.postcode })
-                  : t('gas.postcodeMoved')}
-              </p>
-            </IonLabel>
-          </IonItem>
-          <IonItem>
-            <IonSelect
-              label={t('gas.stationLabel')}
-              interface="popover"
-              value={gas.station ?? AUTO}
-              onIonChange={(e) => {
-                const value = e.detail.value as string | number;
-                setGas({ station: value === AUTO ? undefined : Number(value) });
-              }}
-            >
-              <IonSelectOption value={AUTO}>{t('gas.stationAuto')}</IonSelectOption>
-              {[...STATIONS]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((s) => (
-                  <IonSelectOption key={s.code} value={s.code}>
-                    {s.name}
-                  </IonSelectOption>
-                ))}
-            </IonSelect>
-          </IonItem>
-          <IonItem lines="none">
-            <IonLabel className="ion-text-wrap">
-              <p>
+              <h3>
                 {located
                   ? t('gas.stationInUse', { name: station.name })
                   : t('gas.stationDefault', { name: station.name })}
-              </p>
+              </h3>
+              <p>{t('gas.locationMoved')}</p>
             </IonLabel>
           </IonItem>
         </IonList>

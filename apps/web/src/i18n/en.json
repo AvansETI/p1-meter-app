@@ -1178,8 +1178,7 @@
     "usedSoFar": "Used so far",
     "degreeDaysSoFar": "Degree days so far",
     "heatPumpNoComparison": "A full heat pump has no meaningful gas heating, so there is no gas comparison.",
-    "postcodeMoved": "Set your postcode in the household energy profile.",
-    "postcodeMovedSet": "Postcode {{postcode}}: change it in the household energy profile."
+    "locationMoved": "Set your postcode and weather station in the household energy profile."
   },
   "selector": {
     "label": "Active EMON: {{name}}"
