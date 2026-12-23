@@ -207,7 +207,7 @@ export class CostService {
   }
 
   /** Usage and prices per day for consecutive days, read in monthly chunks. */
-  private async usage(
+  async usage(
     signature: string,
     capabilities: Capabilities,
     days: PlainDate[],

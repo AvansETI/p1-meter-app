@@ -150,6 +150,27 @@ describe('single tariff', () => {
   });
 });
 
+describe('netMetering override (#125)', () => {
+  const day = (d: string) => usage(d, [q(d, 12, 0, 1, 0.5)]);
+
+  it('defaults to the calendar year', () => {
+    const d = day('2027-03-01');
+    expect(cost(dayCost(d, [single], emptyBalance(2027))).electricityEur).toBeCloseTo(
+      cost(dayCost(d, [single], emptyBalance(2027), false)).electricityEur,
+    );
+  });
+
+  it('forces net metering on for a year after 2026', () => {
+    const result = dayCost(day('2027-03-01'), [single], emptyBalance(2027), true);
+    expect(cost(result).electricityEur).toBeCloseTo((1 - 0.5) * 0.3);
+  });
+
+  it('forces net metering off for a year until 2026', () => {
+    const result = dayCost(day('2026-03-01'), [single], emptyBalance(2026), false);
+    expect(cost(result).electricityEur).toBeCloseTo(1 * 0.3 - 0.5 * 0.05);
+  });
+});
+
 describe('double tariff', () => {
   it('nets per band and settles a surplus against the other band on 31 December', () => {
     const days = run(
