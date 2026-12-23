@@ -335,6 +335,10 @@ the app only draws them. Texts in Dutch and English in the existing i18n files.
 > for it (it is the heaviest call). The comparison profile switch is shown only when the API
 > returns a comparison profile.
 
+> **Existing battery (#125):** with `battery` set in the profile the page tells the user to enter
+> only the extra battery and to read the result as an upper limit (the first battery's behaviour
+> is unknown and two batteries steering each other is not modelled).
+
 ## 9. Tests
 
 Pure functions (Vitest, no clock, no network):

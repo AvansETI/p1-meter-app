@@ -1358,7 +1358,7 @@
       "model": "A simulation on your past meter data, assuming the battery was not there. Real results depend on weather, behaviour and prices.",
       "export-override": "Without net metering the compensation and fee from the battery settings are used instead of those in your tariffs.",
       "no-dynamic-profile": "Trading uses day-ahead prices; none of your tariff profiles is dynamic, so it is only an indication.",
-      "has-battery": "Your profile says you already have a battery. The meter data then already contains its effect, so the simulation is less reliable."
+      "has-battery": "Your profile says you already have a battery. The meter data then already contains its effect. Enter only the extra battery in the settings: the result is then the extra yield of that battery, an indication at best. The simulation does not know what your first battery does (for example charging from the grid) and does not model two batteries steering each other, so treat it as an upper limit."
     },
     "skipped": "{{count}} days left out",
     "skippedHint": "Days without usage or without prices are left out of all figures.",

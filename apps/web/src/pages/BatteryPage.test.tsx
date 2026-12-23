@@ -221,7 +221,7 @@ describe('BatteryPage', () => {
     expect(screen.getByText(/A simulation on your past meter data/)).toBeTruthy();
     expect(screen.getByText(/compensation and fee from the battery settings/)).toBeTruthy();
     expect(screen.getByText(/none of your tariff profiles is dynamic/)).toBeTruthy();
-    expect(screen.getByText(/already have a battery/)).toBeTruthy();
+    expect(screen.getByText(/Enter only the extra battery/)).toBeTruthy();
     expect(screen.getByText('1 days left out')).toBeTruthy();
     expect(screen.getByText(/2026-03-01: no prices/)).toBeTruthy();
   });
