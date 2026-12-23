@@ -34,7 +34,7 @@ const row = (period: string, yieldEur: number, partial = false) => ({
   deliveredKwh: 850,
   cycles: 190,
 });
-const strategy = (id: 'self' | 'trade' | 'self-cheap', yieldEur: number) => ({
+const strategy = (id: 'self' | 'trade' | 'self-cheap' | 'self-price', yieldEur: number) => ({
   id,
   months: [row('2026-11', yieldEur / 12)],
   years: [row('2026', yieldEur)],
@@ -47,7 +47,12 @@ const strategy = (id: 'self' | 'trade' | 'self-cheap', yieldEur: number) => ({
 const scenario = (netMetering: boolean, self = 200) => ({
   netMetering,
   baselineLast12Eur: 900,
-  strategies: [strategy('self', self), strategy('trade', 100), strategy('self-cheap', 150)],
+  strategies: [
+    strategy('self', self),
+    strategy('trade', 100),
+    strategy('self-cheap', 150),
+    strategy('self-price', self + 20),
+  ],
 });
 const simulation = (extra: Partial<BatterySimulation> = {}): BatterySimulation => ({
   basis: {
@@ -265,10 +270,10 @@ describe('BatteryPage', () => {
       screen.getByText(/Payback = purchase price € 3\.000,00 ÷ yield € 200,00 = 15 years\./),
     ).toBeTruthy();
     expect(screen.getByText(/4,5 kWh usable of 5 kWh nominal, 85 % round trip/)).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^Explanation of the result: / })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /^Explanation of the result: / })).toHaveLength(4);
   });
 
-  it('marks trading and cheap buying as needing a dynamic contract on a fixed tariff', async () => {
+  it('marks trading, cheap buying and price-aware self-consumption as needing a dynamic contract on a fixed tariff', async () => {
     setup(
       stored(),
       simulation({
@@ -278,7 +283,7 @@ describe('BatteryPage', () => {
       }),
     );
     await screen.findByText('Result');
-    expect(screen.getAllByText('Needs a dynamic contract.')).toHaveLength(2);
+    expect(screen.getAllByText('Needs a dynamic contract.')).toHaveLength(3);
     const trade = screen.getByRole('button', { name: 'Explanation of the result: Trading' });
     fireEvent.click(trade);
     expect(screen.getByText(/Fill in a dynamic contract as comparison tariff/)).toBeTruthy();

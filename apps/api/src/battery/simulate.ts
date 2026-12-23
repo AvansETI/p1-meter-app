@@ -1,6 +1,6 @@
 import type { DayUsage, QuarterUsage } from '../costs/engine';
 import { executeQuarter, type BatteryPhysics } from './executor';
-import { planDay } from './plan';
+import { planDay, planSelf, type SelfAction } from './plan';
 import type { StrategyDefinition } from './strategies';
 
 export type SkipReason = 'no-price' | 'no-usage';
@@ -42,6 +42,8 @@ export function simulateDays(
   dayKey: (day: DayUsage) => string,
   /** Whether prices drive the plan on this day: only a dynamic contract rewards trading. */
   priced: (day: DayUsage) => boolean = () => true,
+  /** Marginal prices of a quarter for the price-aware self-consumption plan. */
+  quote?: (day: DayUsage, quarter: QuarterUsage) => { buy: number; sell: number } | undefined,
 ): SimulatedDay[] {
   let soc = 0;
   return days.map((day, dayIndex) => {
@@ -56,6 +58,25 @@ export function simulateDays(
         return owner && priced(owner) ? q?.price : undefined;
       });
       plan = planDay(physics, soc, prices, day.quarters.length);
+    }
+    let selfPlan: SelfAction[] | undefined;
+    if (strategy.selfPlan && quote) {
+      const quotes = (d: DayUsage) => d.quarters.map((q) => (q ? quote(d, q) : undefined));
+      const tomorrow = days[dayIndex + 1];
+      const next = (tomorrow ? quotes(tomorrow) : []).flatMap((x) => (x ? [x.buy] : []));
+      // What is left at the end of the day is worth tomorrow's mean import price.
+      const terminal = next.length ? next.reduce((a, b) => a + b, 0) / next.length : 0;
+      const today = quotes(day);
+      selfPlan = planSelf(
+        physics,
+        soc,
+        day.quarters.map((q, i) => ({
+          surplus: q?.exportKwh ?? 0,
+          use: q?.importKwh ?? 0,
+          ...(today[i] && { buy: today[i].buy, sell: today[i].sell }),
+        })),
+        terminal,
+      );
     }
     const past = days
       .slice(Math.max(0, dayIndex - RESERVE_DAYS), dayIndex)
@@ -75,6 +96,7 @@ export function simulateDays(
         soc,
         index,
         ...(plan && { plan }),
+        ...(selfPlan && { selfPlan }),
         reserveKwh,
         usableKwh: physics.usableKwh,
         eta: physics.eta,

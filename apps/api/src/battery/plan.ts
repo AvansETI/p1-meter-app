@@ -104,3 +104,84 @@ export function planDay(
   }
   return plan;
 }
+
+/** One quarter for the self-consumption plan (design 2026-12-23 price-aware self-consumption §3). */
+export interface SelfQuarter {
+  /** Surplus that may be stored, and use that may be covered (kWh at the meter). */
+  surplus: number;
+  use: number;
+  /** What one more imported kWh costs and one more fed-in kWh earns; undefined = no plan here. */
+  buy?: number;
+  sell?: number;
+}
+
+/** Request of one quarter; undefined where the plan has no say (the strategy then self-consumes). */
+export type SelfAction = { charge: number; discharge: number } | undefined;
+
+const SELF_LEVELS = 100;
+
+/**
+ * Plans one day of price-aware self-consumption: the battery only stores own surplus and only
+ * covers own use. In a linear price world the best move per quarter is all or nothing, so each
+ * quarter chooses between idling, storing as much surplus as fits, and covering as much use as
+ * the battery holds; the value of the rest of the day is a table over the state of charge, read
+ * with interpolation. `terminalPrice` values what is left at the end of the day (EUR per kWh
+ * delivered); ties go to idling.
+ */
+export function planSelf(
+  physics: BatteryPhysics,
+  soc: number,
+  quarters: ReadonlyArray<SelfQuarter>,
+  terminalPrice: number,
+): SelfAction[] {
+  const { usableKwh, eta, chargeMaxKwh, dischargeMaxKwh } = physics;
+  const n = quarters.length;
+  if (usableKwh <= 0 || n === 0) return Array.from({ length: n }, () => undefined);
+
+  const step = usableKwh / SELF_LEVELS;
+  const width = SELF_LEVELS + 1;
+  const value = (table: Float64Array, s: number) => {
+    const x = Math.min(SELF_LEVELS, Math.max(0, s / step));
+    const i = Math.min(SELF_LEVELS - 1, Math.floor(x));
+    return table[i]! + (table[i + 1]! - table[i]!) * (x - i);
+  };
+  /** Best move from `s` in quarter `q`, with the value of what follows in `next`. */
+  const best = (q: SelfQuarter, s: number, next: Float64Array) => {
+    let top = value(next, s);
+    let action: SelfAction;
+    if (q.buy === undefined || q.sell === undefined) return { top, action };
+    const charge = Math.min(q.surplus, chargeMaxKwh, (usableKwh - s) / eta);
+    if (charge > 1e-9) {
+      const v = -charge * q.sell + value(next, s + charge * eta);
+      if (v > top + 1e-12) {
+        top = v;
+        action = { charge, discharge: 0 };
+      }
+    }
+    const discharge = Math.min(q.use, dischargeMaxKwh, s * eta);
+    if (discharge > 1e-9) {
+      const v = discharge * q.buy + value(next, s - discharge / eta);
+      if (v > top + 1e-12) {
+        top = v;
+        action = { charge: 0, discharge };
+      }
+    }
+    return { top, action };
+  };
+
+  const tables: Float64Array[] = Array.from({ length: n + 1 }, () => new Float64Array(width));
+  for (let i = 0; i < width; i++) tables[n]![i] = terminalPrice * i * step * eta;
+  for (let t = n - 1; t >= 0; t--) {
+    for (let i = 0; i < width; i++) {
+      tables[t]![i] = best(quarters[t]!, i * step, tables[t + 1]!).top;
+    }
+  }
+
+  // Walk the day from the real state of charge.
+  let level = Math.min(usableKwh, Math.max(0, soc));
+  return quarters.map((q, t) => {
+    const { action } = best(q, level, tables[t + 1]!);
+    if (action) level += action.charge * eta - action.discharge / eta;
+    return action;
+  });
+}
