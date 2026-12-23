@@ -329,6 +329,12 @@ States: loading uses the existing hourglass; `no_settings` shows only card 1; `n
 and `never` show the messages of §6.1 instead of a number; results are calculated on the server,
 the app only draws them. Texts in Dutch and English in the existing i18n files.
 
+> **Changed during implementation (#125):** the explanation of a setting opens inline below the
+> field (toggle button with `aria-expanded`) instead of in a popover or sheet, so it works the
+> same on iOS, Android and desktop. The sensitivity table is only requested when the user asks
+> for it (it is the heaviest call). The comparison profile switch is shown only when the API
+> returns a comparison profile.
+
 ## 9. Tests
 
 Pure functions (Vitest, no clock, no network):
