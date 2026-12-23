@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.17] - 2026-12-23
+
+The energy profile is divided into blocks: household, solar panels, heating, electric car and home battery, each with a switch that clears its settings when turned off. The electric car has a type (hybrid or full electric) and home charging, estimated from the yearly distance at 19 kWh per 100 km or entered by you. The electricity comparison with the app households and CBS subtracts that home charging from your yearly usage.
+
 ## [2026.12.16] - 2026-12-23
 
 The energy profile now has one heating choice (district or block heating, boiler, hybrid or full electric heat pump) and a hot water choice. District heating and a full heat pump skip the gas comparison; existing profiles are converted. The solar page fills the screen without gaps, the About page links both meter kit versions, and the battery page uses the new section name everywhere.
@@ -192,6 +196,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.17]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.17
 [2026.12.16]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.16
 [2026.12.15]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.15
 [2026.12.14]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.14
