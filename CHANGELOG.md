@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.15] - 2026-12-23
+
+Dropdowns are readable in the dark theme again: the yield source on the solar page and the power threshold on the Electricity page.
+
 ## [2026.12.14] - 2026-12-23
 
 New solar panel analysis under Analyse: simulate planned panels, optionally with a battery, on your past data using measured solar radiation, and see yield, self-consumption, feed-in and payback. Also: the postcode and weather station moved to the energy profile, analysis cards fill the page without gaps, and the battery payback section has a clearer name.
@@ -184,6 +188,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.15]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.15
 [2026.12.14]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.14
 [2026.12.13]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.13
 [2026.12.12]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.12
