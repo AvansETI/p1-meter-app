@@ -8,8 +8,9 @@ import {
 } from '@p1/shared';
 import type { DayUsage } from '../costs/engine';
 import { dayRows, last12, LAST12_DAYS, payback, type DayRow } from '../battery/results';
+import type { SimulatedDay } from '../battery/simulate';
 
-/** Energy sums of one day with the installation. */
+/** Energy sums of one day with the installation (and the battery, if any). */
 export interface SolarDayFlows {
   productionKwh: number;
   feedInKwh: number;
@@ -22,41 +23,50 @@ export interface SolarDayRow extends DayRow, SolarDayFlows {}
  * Meter flows after the installation: `net = import − export − production`, so import and export
  * are what remains (design §5.1). Quarters without usage stay unknown.
  */
-export function withProduction(
-  day: DayUsage,
-  production: number[],
-): { usage: DayUsage; flows: SolarDayFlows } {
-  const flows: SolarDayFlows = { productionKwh: 0, feedInKwh: 0, importAfterKwh: 0 };
+export function withProduction(day: DayUsage, production: number[]): DayUsage {
   const quarters = day.quarters.map((q, i) => {
     if (!q) return null;
-    const produced = production[i] ?? 0;
-    const net = q.importKwh - q.exportKwh - produced;
-    const importKwh = Math.max(0, net);
-    const exportKwh = Math.max(0, -net);
-    flows.productionKwh += produced;
-    flows.feedInKwh += Math.max(0, exportKwh - q.exportKwh);
-    flows.importAfterKwh += importKwh;
-    return { ...q, importKwh, exportKwh };
+    const net = q.importKwh - q.exportKwh - (production[i] ?? 0);
+    return { ...q, importKwh: Math.max(0, net), exportKwh: Math.max(0, -net) };
   });
-  return { usage: { ...day, quarters }, flows };
+  return { ...day, quarters };
+}
+
+/**
+ * Energy flows of a day: the installation's feed-in is the export that exceeds the household's
+ * own export without it (design §5.4), also after a battery.
+ */
+export function flowsOf(day: DayUsage, production: number[], final: DayUsage): SolarDayFlows {
+  const flows: SolarDayFlows = { productionKwh: 0, feedInKwh: 0, importAfterKwh: 0 };
+  day.quarters.forEach((q, i) => {
+    const f = final.quarters[i];
+    if (!q || !f) return;
+    flows.productionKwh += production[i] ?? 0;
+    flows.feedInKwh += Math.max(0, f.exportKwh - q.exportKwh);
+    flows.importAfterKwh += f.importKwh;
+  });
+  return flows;
 }
 
 /** Daily cost rows without and with the installation, with the energy flows of the day. */
 export function solarDayRows(
   days: DayUsage[],
-  after: Array<{ usage: DayUsage; flows: SolarDayFlows }>,
+  productions: number[][],
+  finals: SimulatedDay[],
   periods: TariffPeriod[],
   netMetering: boolean,
   skipped: ReadonlySet<string>,
 ): SolarDayRow[] {
-  const flowsOf = new Map(after.map((a, i) => [formatPlainDate(days[i]!.date), a.flows]));
-  return dayRows(
-    days,
-    after.map((a) => ({ usage: a.usage, chargedKwh: 0, deliveredKwh: 0 })),
-    periods,
-    netMetering,
-    skipped,
-  ).map((row) => ({ ...row, ...flowsOf.get(row.date)! }));
+  const flowsOf_ = new Map(
+    days.map((day, i) => [
+      formatPlainDate(day.date),
+      flowsOf(day, productions[i] ?? [], finals[i]!.usage),
+    ]),
+  );
+  return dayRows(days, finals, periods, netMetering, skipped).map((row) => ({
+    ...row,
+    ...flowsOf_.get(row.date)!,
+  }));
 }
 
 const daysIn = (period: string): number => {
@@ -83,6 +93,7 @@ function totals(rows: SolarDayRow[], period: string): SolarPeriodRow {
     selfConsumptionKwh: productionKwh - feedInKwh,
     feedInKwh,
     importAfterKwh: sum((r) => r.importAfterKwh),
+    batteryLossKwh: sum((r) => r.chargedKwh - r.deliveredKwh),
   };
 }
 
@@ -97,12 +108,13 @@ function groupTotals(rows: SolarDayRow[], length: number): SolarPeriodRow[] {
   return [...groups].map(([period, group]) => totals(group, period));
 }
 
-/** Results of the installation alone; `installationEur` is the price that has to be earned back. */
-export function panelsResult(
+/** Results of an option; `costEur` is the price that has to be earned back (panels, plus battery). */
+export function optionResult(
+  id: SolarOptionResult['id'],
   rows: SolarDayRow[],
   lastDay: PlainDate,
-  installationEur: number,
-): SolarOptionResult & { baselineLast12Eur: number | null } {
+  costEur: number,
+): { option: SolarOptionResult; baselineLast12Eur: number | null } {
   const window = last12(rows, lastDay);
   // The same 365 days as `last12`, scaled up from the valid days in the same way.
   const end = formatPlainDate(lastDay);
@@ -111,8 +123,8 @@ export function panelsResult(
   const scale = window ? LAST12_DAYS / window.validDays : 0;
   const sum = (pick: (r: SolarDayRow) => number) =>
     inWindow.reduce((t, r) => t + pick(r), 0) * scale;
-  return {
-    id: 'panels',
+  const option: SolarOptionResult = {
+    id,
     months: groupTotals(rows, 7),
     years: groupTotals(rows, 4),
     last12:
@@ -128,7 +140,7 @@ export function panelsResult(
           validDays: window.validDays,
         };
       })(),
-    payback: payback(window, installationEur),
-    baselineLast12Eur: window?.baselineEur ?? null,
+    payback: payback(window, costEur),
   };
+  return { option, baselineLast12Eur: window?.baselineEur ?? null };
 }

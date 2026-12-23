@@ -8,14 +8,19 @@ import {
   type SolarSimulation,
   type SolarSimulationQuery,
   type SolarYieldBasis,
+  type BatteryStrategyId,
+  type TariffPeriod,
   type Capabilities,
 } from '@p1/shared';
-import { BatteryService, NoSettings, withOverrides } from '../battery/service';
+import { physicsOf } from '../battery/executor';
+import { BatteryService, dynamicOn, NoSettings, quoteOn, withOverrides } from '../battery/service';
+import { simulateDays, type SimulatedDay } from '../battery/simulate';
+import { STRATEGIES } from '../battery/strategies';
 import type { DayUsage } from '../costs/engine';
 import type { SolarRepository } from '../db/solar';
 import type { TariffRepository } from '../db/tariffs';
 import { zonedDate } from '../time';
-import { panelsResult, solarDayRows, withProduction } from './results';
+import { optionResult, solarDayRows, withProduction } from './results';
 import {
   joulePerCm2ToKwhPerM2,
   measuredProductionKwh,
@@ -32,8 +37,8 @@ const key = (date: PlainDate) => formatPlainDate(date);
 
 /** What the service needs from the weather data: the household's station and its radiation. */
 export interface RadiationSource {
-  /** Station of the household's postcode region, if any; starts fetching its data. */
-  stationOf(signature: string): number | undefined;
+  /** The station picked by hand, else that of the household's postcode region; starts fetching its data. */
+  stationOf(signature: string, picked?: number): number | undefined;
   /** Hour start (ms) → global radiation in J/cm² for the hours starting in [from, to). */
   hours(station: number, from: Date, to: Date): Promise<Map<number, number>>;
 }
@@ -101,6 +106,7 @@ export class SolarService {
       key(zonedDate(new Date(now))),
       query.from ?? null,
       query.to ?? null,
+      query.station ?? null,
     ]);
     return this.helper.cached(cacheKey, now, () =>
       this.compute(
@@ -134,7 +140,9 @@ export class SolarService {
     const factor = orientationFactor(settings.azimuthDegrees, settings.tiltDegrees);
 
     const station =
-      settings.yieldSource === 'station' ? this.radiation.stationOf(signature) : undefined;
+      settings.yieldSource === 'station'
+        ? this.radiation.stationOf(signature, query.station)
+        : undefined;
     const emptyBasis = (from: string, to: string, yieldBasis: SolarYieldBasis) => ({
       from,
       to,
@@ -182,12 +190,10 @@ export class SolarService {
     const measured = point && hours.size > 0 ? { lat: point.lat, lon: point.lon, hours } : null;
     const tally = { measured: 0, standard: 0 };
     const planeCache = new Map<number, number[]>();
-    const after = usage.map((day) => {
-      const production = skipped.has(key(day.date))
-        ? []
-        : productionOf(day, settings, measured, planeCache, tally);
-      return withProduction(day, production);
-    });
+    const productions = usage.map((day) =>
+      skipped.has(key(day.date)) ? [] : productionOf(day, settings, measured, planeCache, tally),
+    );
+    const afterPanels = usage.map((day, i) => withProduction(day, productions[i]!));
     const yieldBasis: SolarYieldBasis =
       measured && station !== undefined
         ? {
@@ -205,6 +211,43 @@ export class SolarService {
                   : 'no-radiation',
           };
 
+    // Without a battery the flows after the panels are final.
+    const noBattery: SimulatedDay[] = afterPanels.map((usage) => ({
+      usage,
+      chargedKwh: 0,
+      deliveredKwh: 0,
+    }));
+    // The battery sees a household with the net flows; plans depend on the tariff (dynamic or
+    // not), and the price-aware one also on the scenario, as on the battery page.
+    const physics = settings.battery ? physicsOf(settings.battery) : undefined;
+    const ids = Object.keys(STRATEGIES) as BatteryStrategyId[];
+    const memo = new Map<string, SimulatedDay[]>();
+    const simulate = (
+      id: BatteryStrategyId,
+      profile: string,
+      periods: TariffPeriod[],
+      effective: TariffPeriod[],
+      netMetering: boolean,
+    ) => {
+      const def = STRATEGIES[id];
+      const memoKey =
+        !def.plan && !def.selfPlan ? id : `${id}|${profile}|${def.selfPlan ? netMetering : ''}`;
+      let days = memo.get(memoKey);
+      if (!days) {
+        days = simulateDays(
+          afterPanels,
+          physics!,
+          def,
+          skipped,
+          (d) => key(d.date),
+          dynamicOn(periods),
+          def.selfPlan ? quoteOn(effective, netMetering) : undefined,
+        );
+        memo.set(memoKey, days);
+      }
+      return days;
+    };
+
     return {
       basis: { ...emptyBasis(key(range.from), key(range.to), yieldBasis), skippedDays },
       profiles: sets.map(([profile, periods]) => {
@@ -219,13 +262,24 @@ export class SolarService {
             const effective = netMetering
               ? periods
               : withOverrides(periods, settings.battery?.scenario);
-            const rows = solarDayRows(usage, after, effective, netMetering, skipped);
-            const { baselineLast12Eur, ...option } = panelsResult(
-              rows,
-              range.to,
-              settings.priceEur,
-            );
-            return { netMetering, baselineLast12Eur, options: [option] };
+            const options = [
+              { id: 'panels' as const, days: noBattery, cost: settings.priceEur },
+              ...(settings.battery
+                ? ids.map((id) => ({
+                    id,
+                    days: simulate(id, profile, periods, effective, netMetering),
+                    cost: settings.priceEur + settings.battery!.purchaseEur,
+                  }))
+                : []),
+            ].map(({ id, days, cost }) => {
+              const rows = solarDayRows(usage, productions, days, effective, netMetering, skipped);
+              return optionResult(id, rows, range.to, cost);
+            });
+            return {
+              netMetering,
+              baselineLast12Eur: options[0]!.baselineLast12Eur,
+              options: options.map((o) => o.option),
+            };
           }),
         };
       }),

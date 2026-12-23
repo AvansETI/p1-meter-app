@@ -54,7 +54,7 @@ const plain = (value: string): PlainDate => parsePlainDate(value)!;
 const key = (date: PlainDate) => formatPlainDate(date);
 
 /** Marginal prices per quarter for the price-aware plan, from the tariff in force that day. */
-const quoteOn =
+export const quoteOn =
   (periods: TariffPeriod[], netMetering: boolean) =>
   (day: { date: PlainDate }, quarter: { price?: number }) => {
     const period = periodOn(periods, key(day.date));
@@ -64,7 +64,7 @@ const quoteOn =
   };
 
 /** Days on which the import price follows the market; only then do prices drive a plan. */
-const dynamicOn = (periods: TariffPeriod[]) => (day: { date: PlainDate }) =>
+export const dynamicOn = (periods: TariffPeriod[]) => (day: { date: PlainDate }) =>
   periodOn(periods, key(day.date))?.electricity.type === 'dynamic';
 
 /** Applies the scenario export overrides to a copy of the periods (design §3, §4.5). */
