@@ -1223,3 +1223,14 @@ ion-menu.app-side-menu ion-item.selected {
 .battery-busy ion-spinner {
   flex: none;
 }
+.battery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

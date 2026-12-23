@@ -1286,7 +1286,10 @@
       "maxChargeW": "Max. laadvermogen (W)",
       "maxDischargeW": "Max. ontlaadvermogen (W)",
       "compensationPerKwh": "Terugleververgoeding (€/kWh)",
-      "feePerKwh": "Terugleverkosten (€/kWh)"
+      "feePerKwh": "Terugleverkosten (€/kWh)",
+      "summary": "{{capacity}} kWh · {{usable}} kWh bruikbaar · {{price}}",
+      "expand": "Instellingen tonen",
+      "collapse": "Instellingen verbergen"
     },
     "info": {
       "label": "Uitleg: {{setting}}",

@@ -129,6 +129,26 @@ describe('BatteryPage', () => {
     expect(paths.some((p) => p.includes('/battery/simulation'))).toBe(false);
   });
 
+  it('keeps the settings collapsed once saved, with a summary, and opens them on request', async () => {
+    setup(stored());
+    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Capacity \(kWh\)/)).toBeNull();
+    expect(screen.getByText('5 kWh · 4,5 kWh usable · € 3.000,00', { exact: false })).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: 'Battery: Show settings' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText<HTMLInputElement>(/^Capacity \(kWh\)/).value).toBe('5');
+  });
+
+  it('collapses the settings after saving', async () => {
+    setup(stored(0), null);
+    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/^Purchase price/), { target: { value: '3000' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(screen.queryByLabelText(/^Capacity \(kWh\)/)).toBeNull());
+    expect(screen.getByText('Saved.')).toBeTruthy();
+  });
+
   it('has an info button with an explanation for every setting', async () => {
     setup(stored(0), null);
     await screen.findByLabelText(/^Depth of discharge/);

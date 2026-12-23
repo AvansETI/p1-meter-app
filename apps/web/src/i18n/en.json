@@ -1286,7 +1286,10 @@
       "maxChargeW": "Max charge power (W)",
       "maxDischargeW": "Max discharge power (W)",
       "compensationPerKwh": "Feed-in compensation (€/kWh)",
-      "feePerKwh": "Selling fee (€/kWh)"
+      "feePerKwh": "Selling fee (€/kWh)",
+      "summary": "{{capacity}} kWh · {{usable}} kWh usable · {{price}}",
+      "expand": "Show settings",
+      "collapse": "Hide settings"
     },
     "info": {
       "label": "Explanation: {{setting}}",
