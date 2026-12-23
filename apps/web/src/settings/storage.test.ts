@@ -78,13 +78,29 @@ describe('settings storage', () => {
       version: 2,
       emons: [{ id: 'X', details: { evKw: 11, evKm: -5, batteryKwh: 'big' } }, { id: 'Y' }],
       activeEmon: 'X',
-      gas: { profile: { ev: true, heatPump: false, battery: 'maybe' } },
+      gas: { profile: { ev: true, hotWater: 'nothing', battery: 'maybe' } },
     });
     const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
     expect(loaded.emons[0]?.details).toEqual({ evKw: 11 });
     expect(loaded.emons[1]?.details).toBeUndefined();
     // An invalid profile falls back as a whole, like the other gas settings.
     expect(loaded.gas.profile).toEqual({});
+  });
+
+  it('turns the old heat pump flag into the heating choice', () => {
+    const load = (profile: object) =>
+      loadSettings(
+        memoryStorage({
+          [SETTINGS_KEY]: JSON.stringify({ version: 2, emons: [], gas: { profile } }),
+        }),
+      ).gas.profile;
+    expect(load({ heatPump: true })).toEqual({ heating: 'heatpump' });
+    expect(load({ heatPump: true, heating: 'boiler' })).toEqual({ heating: 'heatpump' });
+    expect(load({ heatPump: true, heating: 'hybrid' })).toEqual({ heating: 'hybrid' });
+    expect(load({ heatPump: false, heating: 'boiler', type: 'terraced' })).toEqual({
+      heating: 'boiler',
+      type: 'terraced',
+    });
   });
 
   it('prefers an existing analysis.enabled over the old key', () => {

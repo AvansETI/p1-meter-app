@@ -44,6 +44,7 @@ describe('migrations', () => {
       { version: 12 },
       { version: 13 },
       { version: 14 },
+      { version: 15 },
     ]);
   });
 });
@@ -51,14 +52,14 @@ describe('migrations', () => {
 describe('profiles migration', () => {
   it('copies gas_profiles into profiles with the new flags unknown', () => {
     const db = new DatabaseSync(':memory:');
-    // Run all migrations, then rebuild the state before the profiles migration (fourth to last).
+    // Run all migrations, then rebuild the state before the profiles migration (fifth to last).
     migrate(db);
     db.exec(`DELETE FROM profiles; CREATE TABLE gas_profiles (
       hash TEXT PRIMARY KEY, profile TEXT NOT NULL, updated_at TEXT NOT NULL);
       INSERT INTO gas_profiles VALUES
         ('h1', '{"type":"terraced","solar":true,"heating":"hybrid"}', '2026-12-01'),
         ('h2', '{"residents":"2","solar":false}', '2026-12-02');
-      DELETE FROM schema_version WHERE version >= (SELECT MAX(version) FROM schema_version) - 3;`);
+      DELETE FROM schema_version WHERE version >= (SELECT MAX(version) FROM schema_version) - 4;`);
     db.exec(
       'DROP TABLE profiles; DROP TABLE electricity_reference; DROP TABLE battery_settings; DROP TABLE solar_settings',
     );
@@ -71,12 +72,31 @@ describe('profiles migration', () => {
       solar: 1,
       heating: 'hybrid',
       ev: null,
-      heat_pump: null,
+      hot_water: null,
       battery: null,
       updated: '2026-12-01',
     });
     expect(rows[1]).toMatchObject({ hash: 'h2', residents: '2', solar: 0, type: null });
     expect(() => db.prepare('SELECT 1 FROM gas_profiles').get()).toThrow();
+  });
+
+  it('moves a full heat pump into the heating choice and keeps the rest', () => {
+    const db = new DatabaseSync(':memory:');
+    migrate(db);
+    db.exec(`ALTER TABLE profiles DROP COLUMN hot_water;
+      DELETE FROM schema_version WHERE version = (SELECT MAX(version) FROM schema_version);
+      INSERT INTO profiles (hash, heating, heat_pump, updated) VALUES
+        ('a', NULL, 1, 'x'), ('b', 'boiler', 1, 'x'), ('c', 'hybrid', 1, 'x'),
+        ('d', 'boiler', 0, 'x'), ('e', NULL, NULL, 'x');`);
+    migrate(db);
+    const rows = db.prepare('SELECT hash, heating, hot_water FROM profiles ORDER BY hash').all();
+    expect(rows).toEqual([
+      { hash: 'a', heating: 'heatpump', hot_water: null },
+      { hash: 'b', heating: 'heatpump', hot_water: null },
+      { hash: 'c', heating: 'hybrid', hot_water: null },
+      { hash: 'd', heating: 'boiler', hot_water: null },
+      { hash: 'e', heating: null, hot_water: null },
+    ]);
   });
 });
 

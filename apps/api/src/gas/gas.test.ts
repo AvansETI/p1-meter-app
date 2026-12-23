@@ -441,7 +441,7 @@ describe('gas routes', () => {
     expect((await send('PUT', { ev: 'maybe' })).statusCode).toBe(400);
     expect((await send('PUT', { colour: 'red' })).statusCode).toBe(400);
     expect(
-      (await send('PUT', { type: 'terraced', ev: true, heatPump: false, battery: true }))
+      (await send('PUT', { type: 'terraced', ev: true, hotWater: 'gas', battery: true }))
         .statusCode,
     ).toBe(204);
     const comparison = async () =>

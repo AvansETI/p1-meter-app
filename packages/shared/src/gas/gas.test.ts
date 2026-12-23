@@ -38,7 +38,7 @@ import {
   percentileRank,
   quantile,
 } from './profile';
-import { hasFullHeatPump } from '../profile/household';
+import { noGasHeating } from '../profile/household';
 import { nearestStation, STATIONS } from './stations';
 
 /** Days from `start` with a temperature pattern and gas = 1 + 0.3 × plain degree days (18 °C). */
@@ -402,27 +402,27 @@ describe('household profile flags', () => {
     expect(cbsElectricityKey({ solar: false }).heating).toBe(CBS_CODES.allDwellings.noSolar);
   });
 
-  it('keep ev, heat pump and battery out of the gas groups and CBS key', () => {
+  it('keep ev, hot water and battery out of the gas groups and CBS key', () => {
     const profile = {
       type: 'terraced',
       solar: true,
       ev: true,
-      heatPump: false,
+      hotWater: 'electricBoiler',
       battery: true,
     } as const;
     for (const group of groupCandidates(profile)) {
       expect(group).not.toHaveProperty('ev');
-      expect(group).not.toHaveProperty('heatPump');
+      expect(group).not.toHaveProperty('hotWater');
       expect(group).not.toHaveProperty('battery');
     }
     expect(cbsKey(profile)).toEqual(cbsKey({ type: 'terraced', solar: true }));
   });
 
-  it('treats a heat pump without hybrid or boiler as a full heat pump', () => {
-    expect(hasFullHeatPump({ heatPump: true })).toBe(true);
-    expect(hasFullHeatPump({ heatPump: true, heating: 'hybrid' })).toBe(false);
-    expect(hasFullHeatPump({ heatPump: true, heating: 'boiler' })).toBe(false);
-    expect(hasFullHeatPump({ heatPump: false })).toBe(false);
-    expect(hasFullHeatPump({})).toBe(false);
+  it('skips the gas comparison for a full heat pump and for district heating only', () => {
+    expect(noGasHeating({ heating: 'heatpump' })).toBe('heatpump');
+    expect(noGasHeating({ heating: 'district' })).toBe('district');
+    expect(noGasHeating({ heating: 'hybrid' })).toBeUndefined();
+    expect(noGasHeating({ heating: 'boiler' })).toBeUndefined();
+    expect(noGasHeating({})).toBeUndefined();
   });
 });

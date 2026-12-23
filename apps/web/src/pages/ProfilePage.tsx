@@ -20,6 +20,7 @@ import {
   DWELLING_TYPES,
   FLOOR_AREAS,
   HEATINGS,
+  HOT_WATERS,
   RESIDENTS,
   type HouseholdProfile,
 } from '@p1/shared';
@@ -49,7 +50,7 @@ export default function ProfilePage() {
   const profile = gas.profile;
 
   /** Details follow their flag (§4.2): a detail means "yes"; "no" or "unknown" clears them. */
-  const setFlag = (flag: 'ev' | 'heatPump' | 'battery', value: boolean | undefined) => {
+  const setFlag = (flag: 'ev' | 'battery', value: boolean | undefined) => {
     updateProfile({ [flag]: value });
     if (value !== true && activeEmon) {
       if (flag === 'ev') {
@@ -65,7 +66,7 @@ export default function ProfilePage() {
     setProfileDetails(activeEmon, { ...details, [key]: next });
     if (next !== undefined && profile[flag] !== true) updateProfile({ [flag]: true });
   };
-  const flagSelect = (flag: 'ev' | 'heatPump' | 'battery') => (
+  const flagSelect = (flag: 'ev' | 'battery') => (
     <IonItem>
       <IonSelect
         label={t(`profile.${flag}`)}
@@ -105,7 +106,7 @@ export default function ProfilePage() {
   );
 
   const select = <T extends string>(
-    field: 'type' | 'area' | 'period' | 'residents' | 'heating',
+    field: 'type' | 'area' | 'period' | 'residents' | 'heating' | 'hotWater',
     values: readonly T[],
     label: (value: T) => string,
   ) => (
@@ -167,7 +168,7 @@ export default function ProfilePage() {
             </IonSelect>
           </IonItem>
           {select('heating', HEATINGS, (v) => t(`gas.heating.${v}`))}
-          {flagSelect('heatPump')}
+          {select('hotWater', HOT_WATERS, (v) => t(`gas.hotWater.${v}`))}
           {flagSelect('ev')}
           {profile.ev === true && (
             <>

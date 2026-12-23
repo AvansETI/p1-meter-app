@@ -1074,6 +1074,10 @@
     "baseTemperature": "Stookgrens",
     "useTitle": "Gasgebruik",
     "cooking": "Koken en/of warm water op gas",
+    "cookingHint": {
+      "gas": "Je energieprofiel zegt dat je warme water op gas gaat: laat dit aan staan.",
+      "other": "Je energieprofiel zegt dat je warme water niet op gas gaat: alleen koken blijft over, dus een kleiner basisverbruik. Zet dit uit als je niet op gas kookt."
+    },
     "cookingHelp": "Dan wordt een basisverbruik afgetrokken voordat het verbruik per graaddag wordt berekend.",
     "baselineLabel": "Basisverbruik (m³/maand)",
     "baselineAuto": "automatisch: {{value}}",
@@ -1087,7 +1091,8 @@
       "period": "Bouwjaar",
       "residents": "Bewoners",
       "solar": "Zonnepanelen",
-      "heating": "Verwarming"
+      "heating": "Verwarming",
+      "hotWater": "Warm water"
     },
     "unknown": "Onbekend",
     "type": {
@@ -1124,9 +1129,18 @@
     "solarYes": "met zonnepanelen",
     "solarNo": "zonder zonnepanelen",
     "heating": {
-      "boiler": "Cv-ketel of blokverwarming",
-      "hybrid": "Hybride warmtepomp"
+      "district": "Stadsverwarming of blokverwarming",
+      "boiler": "Cv-ketel",
+      "hybrid": "Hybride warmtepomp",
+      "heatpump": "Volledig elektrische warmtepomp"
     },
+    "hotWater": {
+      "electricBoiler": "Elektrische boiler",
+      "heatPumpBoiler": "Warmtepompboiler",
+      "gas": "Gasboiler of cv-combiketel",
+      "district": "Stadsverwarming of blokverwarming"
+    },
+    "hotWaterNote": "Je warme water komt niet van gas, dus je gasverbruik is lager dan bij een woning met een gasboiler of combiketel; de vergelijking is indicatief.",
     "shareTitle": "Vergelijken met vergelijkbare woningen",
     "share": "Woningprofiel anoniem delen",
     "shareHelp": "Je woningprofiel wordt op de server bewaard onder een versleutelde code, niet onder je EMON-ID. Je ziet dan hoe je verbruik zich verhoudt tot woningen zoals de jouwe; anderen zien nooit jouw cijfers. Uitzetten verwijdert het profiel van de server.",
@@ -1178,14 +1192,17 @@
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
     "degreeDaysSoFar": "Graaddagen tot nu",
-    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking.",
+    "noComparison": {
+      "heatpump": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking.",
+      "district": "Met stadsverwarming of blokverwarming heb je meestal geen eigen gasverbruik voor verwarming, daarom is er geen gasvergelijking."
+    },
     "locationMoved": "Postcode en weerstation stel je in bij het energieprofiel huishouden."
   },
   "selector": {
     "label": "Actieve EMON: {{name}}"
   },
   "profile": {
-    "heatPump": "Elektrische warmtepomp",
+    "heatPump": "Volledig elektrische warmtepomp",
     "ev": "Elektrische auto",
     "battery": "Thuisbatterij",
     "yes": "Ja",
@@ -1248,6 +1265,7 @@
     "compareCbsNet": "Netto (afname min teruglevering): jij {{own}} kWh, mediaan {{median}} kWh.",
     "compareCbsNetMedian": "Netto (afname min teruglevering): mediaan {{median}} kWh.",
     "compareCbsNote": "CBS-cijfers bevatten ook huishoudens met een elektrische auto of warmtepomp. Met een eigen auto of warmtepomp is de vergelijking minder zuiver.",
+    "hotWaterNote": "Een deel van je verbruik is warm water (elektrische boiler of warmtepompboiler); een gemiddeld huishouden heeft dat niet op elektriciteit, dus de vergelijking is indicatief.",
     "compareCbsNoteFlags": "Jij hebt een elektrische auto of warmtepomp: jouw afname is hoger dan bij een gemiddeld huishouden, dus de vergelijking is indicatief.",
     "compareAttribution": "Vergelijking: CBS StatLine 85140NED (CC BY 4.0)",
     "compareAll": "Alle huishoudens met een meterkit",
