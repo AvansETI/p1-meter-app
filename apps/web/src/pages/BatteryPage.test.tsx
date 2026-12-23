@@ -213,9 +213,9 @@ describe('BatteryPage', () => {
   it('shows a spinner with a message while the sensitivity table is calculated', async () => {
     setup(stored());
     fireEvent.click(await screen.findByText('Show payback per capacity'));
-    expect(await screen.findByText(/Calculating the sensitivity table/)).toBeTruthy();
+    expect(await screen.findByText(/Calculating the payback per storage capacity/)).toBeTruthy();
     expect(await screen.findByText('2 kWh')).toBeTruthy();
-    expect(screen.queryByText(/Calculating the sensitivity table/)).toBeNull();
+    expect(screen.queryByText(/Calculating the payback per storage capacity/)).toBeNull();
   });
 
   it('shows yield and payback per strategy for the scenario without net metering', async () => {
