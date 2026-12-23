@@ -151,7 +151,7 @@ export class BatteryService {
   }
 
   /** Cached until the next full hour; concurrent requests share one run. */
-  private cached<T>(cacheKey: string, now: number, make: () => Promise<T>): Promise<T> {
+  cached<T>(cacheKey: string, now: number, make: () => Promise<T>): Promise<T> {
     for (const [k, v] of this.cache) if (v.expires <= now) this.cache.delete(k);
     const hit = this.cache.get(cacheKey);
     if (hit) return hit.run as Promise<T>;
@@ -162,7 +162,7 @@ export class BatteryService {
   }
 
   /** Quarter-hour usage with prices for a range, and the days that are skipped (§4.4). */
-  private async load(
+  async load(
     signature: string,
     capabilities: Capabilities,
     range: { from: PlainDate; to: PlainDate },

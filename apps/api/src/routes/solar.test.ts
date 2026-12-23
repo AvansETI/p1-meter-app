@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
 import { FakeDataSource } from '../data/fake';
 import { buildServer } from '../server';
-import { SOLAR_WRITES_PER_HOUR } from './solar';
+import { SOLAR_RUNS_PER_HOUR, SOLAR_WRITES_PER_HOUR } from './solar';
 
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
 const CAPS: Capabilities = {
@@ -31,16 +31,26 @@ async function setup() {
       payload: { emonId: 'A1B2C3-000000' },
     })
   ).json<{ sessionId: string }>();
-  return (method: 'GET' | 'PUT', payload?: unknown, version?: number, session = sessionId) =>
+  const call = (
+    method: 'GET' | 'PUT',
+    payload?: unknown,
+    version?: number,
+    session = sessionId,
+    path = 'settings',
+  ) =>
     app.inject({
       method,
-      url: '/api/v1/solar/settings',
+      url: `/api/v1/solar/${path}`,
       payload: payload as object | undefined,
       headers: {
         'x-session': session,
         ...(version !== undefined && { 'if-match': String(version) }),
       },
     });
+  return Object.assign(call, {
+    simulation: (query = '', session = sessionId) =>
+      call('GET', undefined, undefined, session, `simulation${query}`),
+  });
 }
 
 describe('solar settings routes', () => {
@@ -125,6 +135,46 @@ describe('solar settings routes', () => {
       expect((await call('PUT', settings, i)).statusCode).toBe(200);
     }
     const limited = await call('PUT', settings, SOLAR_WRITES_PER_HOUR);
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+  });
+});
+
+describe('GET /solar/simulation', () => {
+  it('needs saved settings', async () => {
+    const call = await setup();
+    const res = await call.simulation();
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: 'no_settings' });
+  });
+
+  it('returns an empty result for a household without data or tariffs', async () => {
+    const call = await setup();
+    await call('PUT', settings, 0);
+    const res = await call.simulation();
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      basis: { settingsVersion: 1, skippedDays: [], yield: { kind: 'standard' } },
+      profiles: [{ profile: 'own', unknown: 'no-tariff', scenarios: [] }],
+    });
+  });
+
+  it('validates the query', async () => {
+    const call = await setup();
+    await call('PUT', settings, 0);
+    for (const query of ['?from=2026-02-30', '?to=nope', '?extra=1', '?to=2999-01-01']) {
+      expect((await call.simulation(query)).statusCode, query).toBe(400);
+    }
+  });
+
+  it('needs a valid session and is rate-limited per household', async () => {
+    const call = await setup();
+    expect((await call.simulation('', 'nope')).statusCode).toBe(401);
+    await call('PUT', settings, 0);
+    for (let i = 0; i < SOLAR_RUNS_PER_HOUR; i++) {
+      expect((await call.simulation()).statusCode).toBe(200);
+    }
+    const limited = await call.simulation();
     expect(limited.statusCode).toBe(429);
     expect(limited.headers['retry-after']).toBeDefined();
   });
