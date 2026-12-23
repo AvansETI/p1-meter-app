@@ -21,7 +21,7 @@
   "analysis": {
     "title": "Analyse",
     "intro": "Analyses van je energieverbruik.",
-    "profile": "Profiel",
+    "profile": "Energieprofiel huishouden",
     "gas": "Gas",
     "electricity": "Elektriciteit",
     "battery": "Thuisbatterij"
@@ -1315,12 +1315,14 @@
     "strategy": {
       "self": "Zelfverbruik",
       "trade": "Handelen",
-      "self-cheap": "Zelfverbruik + goedkoop inkopen"
+      "self-cheap": "Zelfverbruik + goedkoop inkopen",
+      "self-price": "Zelfverbruik, prijsbewust"
     },
     "strategyHint": {
       "self": "Slaat je overschot (zon) op en geeft het terug als je stroom gebruikt.",
       "trade": "Laadt bij lage en ontlaadt bij hoge day-ahead-prijzen, los van je verbruik.",
-      "self-cheap": "Zelfverbruik, plus laden van het net in de goedkoopste kwartieren."
+      "self-cheap": "Zelfverbruik, plus laden van het net in de goedkoopste kwartieren.",
+      "self-price": "Slaat je eigen overschot op als terugleveren het minst oplevert en dekt je verbruik als inkopen het duurst is. Alleen met een dynamisch contract."
     },
     "summary": {
       "title": "Resultaat",
@@ -1377,7 +1379,8 @@
       "method": {
         "self": "Werkwijze: de batterij slaat op wat je teruglevert (zonne-overschot) en geeft het terug zodra je stroom gebruikt, tot zijn maximale vermogen. Elk kwartier wordt op je eigen meterdata gesimuleerd.",
         "trade": "Werkwijze: de batterij laadt in de goedkoopste kwartieren en ontlaadt in de duurste kwartieren van de day-ahead-prijzen, los van je eigen verbruik. Elke dag wordt een plan voor vandaag en morgen gemaakt, en alleen als het prijsverschil de verliezen waard is.",
-        "self-cheap": "Werkwijze: zoals zelfverbruik, plus laden van het net in de goedkoopste kwartieren van de day-ahead-prijzen. Er blijft ruimte vrij voor de zon, op basis van je teruglevering van de laatste 7 dagen, en de batterij wordt niet voor eigen verbruik leeggehaald zolang stroom goedkoop is."
+        "self-cheap": "Werkwijze: zoals zelfverbruik, plus laden van het net in de goedkoopste kwartieren van de day-ahead-prijzen. Er blijft ruimte vrij voor de zon, op basis van je teruglevering van de laatste 7 dagen, en de batterij wordt niet voor eigen verbruik leeggehaald zolang stroom goedkoop is.",
+        "self-price": "Werkwijze: een plan per dag, op basis van de day-ahead-prijzen, bepaalt in welke kwartieren je eigen overschot wordt opgeslagen en in welke kwartieren de opgeslagen energie je verbruik dekt. Er wordt nooit van het net geladen en de batterij levert nooit terug aan het net. Het plan gebruikt je verbruik en overschot van die dag als bekend, wat een echte omvormer niet kan, dus lees dit resultaat als bovengrens."
       },
       "cost": "Stroomkosten over de laatste 12 maanden zonder batterij: {{baseline}}; met deze batterij: {{battery}}.",
       "yield": "Opbrengst = {{baseline}} − {{battery}} = {{yield}}.",

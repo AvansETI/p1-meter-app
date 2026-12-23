@@ -5,6 +5,7 @@ import {
   dayCost,
   emptyBalance,
   isOffPeak,
+  marginalPrices,
   type Balance,
   type DayCost,
   type DayUsage,
@@ -403,5 +404,29 @@ describe('unknown days', () => {
       emptyBalance(2026),
     );
     expect(cost(result).estimated).toBe(true);
+  });
+});
+
+describe('marginalPrices (#125)', () => {
+  const costOf = (netMetering: boolean, importKwh: number, exportKwh: number) => {
+    // A second quarter keeps the year's net import positive, so energy tax is due on the margin.
+    const day = usage('2027-03-01', [
+      q('2027-03-01', 3, 0, 5, 0, 0.1),
+      q('2027-03-01', 12, 0, importKwh, exportKwh, 0.08),
+    ]);
+    const period = { ...dynamic, export: { ...dynamic.export, feePerKwh: 0.01 } };
+    return cost(dayCost(day, [period], emptyBalance(2027), netMetering)).electricityEur;
+  };
+
+  it.each([true, false])('matches the bill for one more kWh (net metering %s)', (nm) => {
+    const period = { ...dynamic, export: { ...dynamic.export, feePerKwh: 0.01 } };
+    const m = marginalPrices(period, 0.08, nm)!;
+    expect(costOf(nm, 1, 0) - costOf(nm, 0, 0)).toBeCloseTo(m.buy);
+    expect(costOf(nm, 0, 0) - costOf(nm, 0, 1)).toBeCloseTo(m.sell);
+  });
+
+  it('does not exist for a tariff whose price does not follow the market', () => {
+    expect(marginalPrices(single, 0.08, false)).toBeUndefined();
+    expect(marginalPrices(double, 0.08, true)).toBeUndefined();
   });
 });

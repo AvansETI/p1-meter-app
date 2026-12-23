@@ -21,6 +21,7 @@ import type { BatteryRepository } from '../db/battery';
 import type { TariffRepository } from '../db/tariffs';
 import { zonedDate } from '../time';
 import { physicsOf } from './executor';
+import { marginalPrices } from '../costs/engine';
 import { dayRows, last12, LAST12_DAYS, payback, strategyResult } from './results';
 import { simulateDays, skipReason, type SkipReason } from './simulate';
 import { STRATEGIES } from './strategies';
@@ -51,6 +52,16 @@ const priceFor = (settings: BatterySettings, capacityKwh: number) =>
 
 const plain = (value: string): PlainDate => parsePlainDate(value)!;
 const key = (date: PlainDate) => formatPlainDate(date);
+
+/** Marginal prices per quarter for the price-aware plan, from the tariff in force that day. */
+const quoteOn =
+  (periods: TariffPeriod[], netMetering: boolean) =>
+  (day: { date: PlainDate }, quarter: { price?: number }) => {
+    const period = periodOn(periods, key(day.date));
+    return period && quarter.price !== undefined
+      ? marginalPrices(period, quarter.price, netMetering)
+      : undefined;
+  };
 
 /** Days on which the import price follows the market; only then do prices drive a plan. */
 const dynamicOn = (periods: TariffPeriod[]) => (day: { date: PlainDate }) =>
@@ -264,6 +275,7 @@ export class BatteryService {
           skipped,
           (d) => key(d.date),
           dynamicOn(periods),
+          quoteOn(effective, netMetering),
         );
         const rows = dayRows(usage, simulated, effective, netMetering, skipped);
         const window = last12(rows, range.to);
@@ -322,14 +334,34 @@ export class BatteryService {
 
     const physics = physicsOf(settings);
     const ids = Object.keys(STRATEGIES) as BatteryStrategyId[];
-    // Strategies with a price plan depend on the tariff (dynamic or not); the others do not.
-    const run = (id: BatteryStrategyId, periods: TariffPeriod[]) =>
-      simulateDays(usage, physics, STRATEGIES[id], skipped, (d) => key(d.date), dynamicOn(periods));
-    const shared = new Map(
-      ids.filter((id) => !STRATEGIES[id].plan).map((id) => [id, run(id, [])] as const),
-    );
-    const simulatedFor = (periods: TariffPeriod[]) =>
-      new Map(ids.map((id) => [id, shared.get(id) ?? run(id, periods)] as const));
+    // Strategies with a price plan depend on the tariff (dynamic or not), and the price-aware one
+    // also on the scenario; the others do not depend on either.
+    const memo = new Map<string, ReturnType<typeof simulateDays>>();
+    const simulate = (
+      id: BatteryStrategyId,
+      profile: string,
+      periods: TariffPeriod[],
+      effective: TariffPeriod[],
+      netMetering: boolean,
+    ) => {
+      const def = STRATEGIES[id];
+      const memoKey =
+        !def.plan && !def.selfPlan ? id : `${id}|${profile}|${def.selfPlan ? netMetering : ''}`;
+      let days = memo.get(memoKey);
+      if (!days) {
+        days = simulateDays(
+          usage,
+          physics,
+          def,
+          skipped,
+          (d) => key(d.date),
+          dynamicOn(periods),
+          def.selfPlan ? quoteOn(effective, netMetering) : undefined,
+        );
+        memo.set(memoKey, days);
+      }
+      return days;
+    };
 
     const result: BatterySimulation = {
       basis: {
@@ -344,7 +376,6 @@ export class BatteryService {
         if (periods.length === 0) {
           return { profile, dynamic, unknown: 'no-tariff' as const, scenarios: [] };
         }
-        const simulated = simulatedFor(periods);
         return {
           profile,
           dynamic,
@@ -352,7 +383,13 @@ export class BatteryService {
             const effective = netMetering ? periods : withOverrides(periods, settings.scenario);
             let baselineLast12Eur: number | null = null;
             const strategies = ids.map((id) => {
-              const rows = dayRows(usage, simulated.get(id)!, effective, netMetering, skipped);
+              const rows = dayRows(
+                usage,
+                simulate(id, profile, periods, effective, netMetering),
+                effective,
+                netMetering,
+                skipped,
+              );
               const { baselineLast12Eur: baseline, ...strategy } = strategyResult(
                 id,
                 rows,

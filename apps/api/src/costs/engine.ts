@@ -101,6 +101,33 @@ const daysInMonth = ({ year, month }: PlainDate) => new Date(Date.UTC(year, mont
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
 const isLastDayOfYear = (date: PlainDate) => addDays(date, 1).year !== date.year;
 
+/**
+ * What one more kWh imported costs (`buy`) and one more kWh fed in earns (`sell`) in a quarter of a
+ * dynamic contract, built from the same terms as the bill (home battery, #125). Energy tax is
+ * counted as paid on every imported kWh, and under net metering as saved by every fed-in kWh. Undefined for other tariff types: their price does not
+ * change per quarter.
+ */
+export function marginalPrices(
+  period: TariffPeriod,
+  price: number,
+  netMetering: boolean,
+): { buy: number; sell: number } | undefined {
+  const e = period.electricity;
+  if (e.type !== 'dynamic') return undefined;
+  const vat = 1 + e.vatPercent / 100;
+  const exportMarkup =
+    (netMetering && period.export.refundMarkupOnExport ? e.markupPerKwh : 0) +
+    (period.export.dynamicMarkupPerKwh ?? 0);
+  return {
+    buy: (price + e.markupPerKwh + e.energyTaxPerKwh) * vat,
+    // Without net metering the earnings carry no VAT. With it feed-in is settled inside the VAT and
+    // saves the energy tax, as long as the year's net import stays positive (assumed here).
+    sell: netMetering
+      ? (price + exportMarkup + e.energyTaxPerKwh) * vat - period.export.feePerKwh * vat
+      : price + exportMarkup - period.export.feePerKwh * vat,
+  };
+}
+
 /** Electricity cost of one day per quarter hour; undefined when a needed price is missing. */
 function electricity(
   usage: DayUsage,

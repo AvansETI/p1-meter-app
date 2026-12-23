@@ -1,7 +1,7 @@
 import type { BatteryStrategyId } from '@p1/shared';
 import type { QuarterUsage } from '../costs/engine';
 import type { BatteryRequest } from './executor';
-import type { DayPlan } from './plan';
+import type { DayPlan, SelfAction } from './plan';
 
 export interface StrategyContext {
   soc: number;
@@ -14,6 +14,8 @@ export interface StrategyContext {
    * previous 7 days, capped at the usable capacity (§5.3).
    */
   reserveKwh: number;
+  /** Price-aware self-consumption plan of the day, per quarter; only for strategies that ask. */
+  selfPlan?: SelfAction[];
   usableKwh: number;
   eta: number;
 }
@@ -24,6 +26,8 @@ export type Strategy = (quarter: QuarterUsage, context: StrategyContext) => Batt
 export interface StrategyDefinition {
   /** Whether the day-ahead price plan is made and passed in the context. */
   plan: boolean;
+  /** Whether the price-aware self-consumption plan is made (dynamic contracts only). */
+  selfPlan?: boolean;
   run: Strategy;
 }
 
@@ -61,8 +65,16 @@ export const selfConsumptionCheap: Strategy = (quarter, context) => {
   return { charge: quarter.exportKwh, discharge: held ? 0 : quarter.importKwh };
 };
 
+/**
+ * Strategy 4: self-consumption where the plan decides in which quarters surplus is stored and
+ * stored energy covers the use; quarters without a plan self-consume as in strategy 1.
+ */
+export const selfConsumptionPrice: Strategy = (quarter, context) =>
+  context.selfPlan?.[context.index] ?? selfConsumption(quarter, context);
+
 export const STRATEGIES: Record<BatteryStrategyId, StrategyDefinition> = {
   self: { plan: false, run: selfConsumption },
   trade: { plan: true, run: trading },
   'self-cheap': { plan: true, run: selfConsumptionCheap },
+  'self-price': { plan: false, selfPlan: true, run: selfConsumptionPrice },
 };

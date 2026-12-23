@@ -370,8 +370,18 @@ describe('strategies with a price plan', () => {
         ),
       );
     });
-    for (const id of ['self', 'trade', 'self-cheap'] as const) {
-      const sims = simulateDays(days, lossy, STRATEGIES[id], new Set(), key);
+    const quote = (_day: DayUsage, quarter: QuarterUsage) =>
+      quarter.price === undefined ? undefined : { buy: quarter.price + 0.2, sell: quarter.price };
+    for (const id of ['self', 'trade', 'self-cheap', 'self-price'] as const) {
+      const sims = simulateDays(
+        days,
+        lossy,
+        STRATEGIES[id],
+        new Set(),
+        key,
+        () => true,
+        id === 'self-price' ? quote : undefined,
+      );
       let charged = 0;
       let delivered = 0;
       let net = 0;

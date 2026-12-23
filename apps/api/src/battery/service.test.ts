@@ -167,20 +167,28 @@ describe('BatteryService', () => {
     expect(result.profiles[0]!.scenarios[1]!.strategies[0]!.last12!.validDays).toBe(355);
   });
 
-  it('returns all three strategies, and trading earns money on a dynamic contract', async () => {
+  it('returns all four strategies, and trading earns money on a dynamic contract', async () => {
     const { service, saveSettings, saveTariffs } = setup({ byHour: { 12: 0.05, 20: 0.5 } });
     saveSettings();
     saveTariffs([single], [dynamic]);
     const result = await service.simulation(SIG, CAPS, {}, NOW);
     for (const profile of result.profiles) {
       for (const scenario of profile.scenarios) {
-        expect(scenario.strategies.map((s) => s.id)).toEqual(['self', 'trade', 'self-cheap']);
+        expect(scenario.strategies.map((s) => s.id)).toEqual([
+          'self',
+          'trade',
+          'self-cheap',
+          'self-price',
+        ]);
       }
     }
     const compare = result.profiles[1]!.scenarios[1]!;
     const trade = compare.strategies[1]!;
     expect(trade.last12!.yieldEur).toBeGreaterThan(0);
     expect(trade.payback).toMatchObject({ state: 'years' });
+    // Price-aware self-consumption never does worse than plain self-consumption on a dynamic contract.
+    const [self, , , price] = compare.strategies;
+    expect(price!.last12!.yieldEur).toBeGreaterThanOrEqual(self!.last12!.yieldEur - 1e-6);
   });
 
   it('does not trade or buy cheap on a fixed tariff: cheap buying then equals self-consumption', async () => {
@@ -188,8 +196,9 @@ describe('BatteryService', () => {
     saveSettings();
     saveTariffs([single], [dynamic]);
     const result = await service.simulation(SIG, CAPS, {}, NOW);
-    const [self, trade, cheap] = result.profiles[0]!.scenarios[1]!.strategies;
+    const [self, trade, cheap, price] = result.profiles[0]!.scenarios[1]!.strategies;
     expect(trade!.last12!.yieldEur).toBeCloseTo(0);
+    expect(price!.last12!.yieldEur).toBeCloseTo(self!.last12!.yieldEur);
     expect(cheap!.last12!.yieldEur).toBeCloseTo(self!.last12!.yieldEur);
     expect(cheap!.years).toEqual(self!.years);
     // The dynamic comparison profile does get the plan, with its own result.

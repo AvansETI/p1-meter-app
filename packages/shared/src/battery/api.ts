@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { parsePlainDate } from '../calendar';
 
-export const BATTERY_STRATEGIES = ['self', 'trade', 'self-cheap'] as const;
+export const BATTERY_STRATEGIES = ['self', 'trade', 'self-cheap', 'self-price'] as const;
 export const BatteryStrategyIdSchema = z.enum(BATTERY_STRATEGIES);
 export type BatteryStrategyId = z.infer<typeof BatteryStrategyIdSchema>;
 

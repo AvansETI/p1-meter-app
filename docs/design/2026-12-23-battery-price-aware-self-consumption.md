@@ -1,6 +1,6 @@
 # Home battery: price-aware self-consumption
 
-Status: draft (2026-12-23). Extends `2026-12-23-home-battery.md` (#125). Issue: to be created.
+Status: approved (2026-12-23). Extends `2026-12-23-home-battery.md` (#125). Issue: #126.
 
 ## 1. Goal
 
@@ -52,6 +52,12 @@ Ties go to doing nothing. A quarter without a price is simulated as self-consump
 
 The plan is made once per day from the real `soc` at the start of the day, like `planDay`, then
 executed per quarter with the same physics (`executeQuarter`).
+
+> **Changed during implementation (#126):** the plan is a table of the value of the rest of the day
+> over the state of charge, read with interpolation, instead of a grid of fixed steps: in a linear
+> price world each quarter either idles, stores as much surplus as fits or covers as much use as
+> the battery holds. Under net metering a fed-in kWh also saves the energy tax, so `sell` includes
+> it while the year's net import is positive. The terminal value is tomorrow's mean import price.
 
 ## 4. Where it changes the code
 

@@ -6,7 +6,12 @@ import { dateFormat } from '../i18n/dates';
 import { css, useEChart } from '../live/useEChart';
 import { batteryMonthsOption } from './chartOption';
 
-const VARIABLES = ['--app-data-import', '--app-data-export', '--app-data-gas'];
+const VARIABLES = [
+  '--app-data-import',
+  '--app-data-export',
+  '--app-data-gas',
+  '--app-line-weekend',
+];
 
 /** Yield per month for every strategy. */
 export default function BatteryChart({ strategies }: { strategies: BatteryStrategyResult[] }) {
@@ -39,7 +44,10 @@ export default function BatteryChart({ strategies }: { strategies: BatteryStrate
       <div ref={ref} className="history-chart" role="img" aria-label={t('battery.monthsChart')} />
       <p className="gas-legend">
         {strategies.map((s, i) => (
-          <span key={s.id} style={{ '--marker': `var(${VARIABLES[i % 3]})` } as CSSProperties}>
+          <span
+            key={s.id}
+            style={{ '--marker': `var(${VARIABLES[i % VARIABLES.length]})` } as CSSProperties}
+          >
             {t(`battery.strategy.${s.id}`)}
           </span>
         ))}

@@ -1,7 +1,7 @@
 import { BatterySettingsSchema } from '@p1/shared';
 import { describe, expect, it } from 'vitest';
 import { physicsOf } from './executor';
-import { MIN_SPREAD, planDay } from './plan';
+import { MIN_SPREAD, planDay, planSelf, type SelfQuarter } from './plan';
 
 // 2 kWh usable (capacity 2.5, DoD 80 %), 8 kW both ways = 2 kWh per quarter, no losses.
 const lossless = physicsOf(
@@ -122,5 +122,56 @@ describe('planDay', () => {
     const start = performance.now();
     for (let i = 0; i < 20; i++) planDay(lossy, 1, prices, 96);
     expect((performance.now() - start) / 20).toBeLessThan(50);
+  });
+});
+
+describe('planSelf (price-aware self-consumption)', () => {
+  const quarter = (
+    surplus: number,
+    use: number,
+    buy: number | undefined,
+    sell: number | undefined,
+  ): SelfQuarter => ({ surplus, use, ...(buy !== undefined && { buy, sell }) });
+
+  it('feeds in at the good price and stores at the low price', () => {
+    const plan = planSelf(
+      lossless,
+      0,
+      [quarter(1, 0, 0.3, 0.2), quarter(1, 0, 0.3, 0.02), quarter(0, 1, 0.3, 0.02)],
+      0,
+    );
+    expect(plan[0]).toBeUndefined();
+    expect(plan[1]).toEqual({ charge: 1, discharge: 0 });
+    expect(plan[2]).toEqual({ charge: 0, discharge: 1 });
+  });
+
+  it('stores everything at equal prices, like strategy 1', () => {
+    const plan = planSelf(lossless, 0, [quarter(1, 0, 0.3, 0.1), quarter(0, 1, 0.3, 0.1)], 0);
+    expect(plan[0]).toEqual({ charge: 1, discharge: 0 });
+    expect(plan[1]).toEqual({ charge: 0, discharge: 1 });
+  });
+
+  it('stores at a negative sell price, because feeding in costs money', () => {
+    const plan = planSelf(lossless, 0, [quarter(1, 0, 0.3, -0.05)], 0);
+    expect(plan[0]).toEqual({ charge: 1, discharge: 0 });
+  });
+
+  it('does nothing without a price in that quarter and respects the limits', () => {
+    const plan = planSelf(
+      lossy,
+      0,
+      [quarter(5, 0, undefined, undefined), quarter(5, 0, 0.3, 0)],
+      0.3,
+    );
+    expect(plan[0]).toBeUndefined();
+    expect(plan[1]!.charge).toBeLessThanOrEqual(lossy.chargeMaxKwh);
+    expect(plan[1]!.charge * lossy.eta).toBeLessThanOrEqual(lossy.usableKwh + 1e-9);
+  });
+
+  it('values what is left at the end of the day', () => {
+    const none = planSelf(lossless, 0, [quarter(1, 0, 0.3, 0.1)], 0);
+    expect(none[0]).toBeUndefined();
+    const kept = planSelf(lossless, 0, [quarter(1, 0, 0.3, 0.1)], 0.3);
+    expect(kept[0]).toEqual({ charge: 1, discharge: 0 });
   });
 });
