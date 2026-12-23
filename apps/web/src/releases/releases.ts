@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.16',
+    date: '2026-12-23',
+    en: 'The energy profile now has one heating choice (district or block heating, boiler, hybrid or full electric heat pump) and a hot water choice. District heating and a full heat pump skip the gas comparison; existing profiles are converted. The solar page fills the screen without gaps, the About page links both meter kit versions, and the battery page uses the new section name everywhere.',
+    nl: 'Het energieprofiel heeft nu één verwarmingskeuze (stads- of blokverwarming, cv-ketel, hybride of volledig elektrische warmtepomp) en een keuze voor warm water. Stadsverwarming en een volledige warmtepomp slaan de gasvergelijking over; bestaande profielen worden omgezet. De zonnepagina sluit zonder gaten aan, de Over-pagina verwijst naar beide versies van de meterkit en de batterijpagina gebruikt overal de nieuwe naam van het onderdeel.',
+  },
+  {
     version: '2026.12.15',
     date: '2026-12-23',
     en: 'Dropdowns are readable in the dark theme again: the yield source on the solar page and the power threshold on the Electricity page.',

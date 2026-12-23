@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.16] - 2026-12-23
+
+The energy profile now has one heating choice (district or block heating, boiler, hybrid or full electric heat pump) and a hot water choice. District heating and a full heat pump skip the gas comparison; existing profiles are converted. The solar page fills the screen without gaps, the About page links both meter kit versions, and the battery page uses the new section name everywhere.
+
 ## [2026.12.15] - 2026-12-23
 
 Dropdowns are readable in the dark theme again: the yield source on the solar page and the power threshold on the Electricity page.
@@ -188,6 +192,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.16]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.16
 [2026.12.15]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.15
 [2026.12.14]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.14
 [2026.12.13]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.13
