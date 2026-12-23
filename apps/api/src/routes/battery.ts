@@ -1,11 +1,13 @@
 import {
   BatterySettingsSchema,
+  BatterySensitivityQuerySchema,
   BatterySimulationQuerySchema,
   SESSION_HEADER,
+  type BatterySensitivity,
   type BatterySimulation,
 } from '@p1/shared';
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
-import { InvalidRange, NoSettings, type BatteryService } from '../battery/service';
+import { InvalidRange, NoSettings, ProfileNotFound, type BatteryService } from '../battery/service';
 import type { CapabilityService } from '../data/capabilities';
 import type { BatteryRepository } from '../db/battery';
 import { VersionConflictError } from '../db/tariffs';
@@ -20,6 +22,8 @@ export interface BatteryRouteOptions {
   /** Simulation runs per household per hour. */
   runs: AttemptCounter;
   runsPerHour: number;
+  /** Sensitivity runs per household per hour. */
+  sensitivityRuns: AttemptCounter;
   /** Saves per household per hour. */
   writes: AttemptCounter;
   writesPerHour: number;
@@ -83,6 +87,28 @@ export const batteryRoutes: FastifyPluginCallback<BatteryRouteOptions> = (app, o
     } catch (error) {
       if (error instanceof InvalidRange) return fail(reply, 400, 'invalid_format');
       if (error instanceof NoSettings) return fail(reply, 404, 'no_settings');
+      throw error;
+    }
+  });
+
+  app.get('/battery/sensitivity', async (request, reply) => {
+    const query = BatterySensitivityQuerySchema.safeParse(request.query);
+    if (!query.success) return fail(reply, 400, 'invalid_format');
+    const h = await household(request, reply);
+    if (!h) return reply;
+    if (options.sensitivityRuns.add(h.signature) > options.runsPerHour) {
+      reply.header('retry-after', options.sensitivityRuns.retryAfterSec(h.signature));
+      return fail(reply, 429, 'rate_limited');
+    }
+    try {
+      return (await options.simulation.sensitivity(
+        h.signature,
+        h.capabilities,
+        query.data,
+      )) satisfies BatterySensitivity;
+    } catch (error) {
+      if (error instanceof NoSettings) return fail(reply, 404, 'no_settings');
+      if (error instanceof ProfileNotFound) return fail(reply, 404, 'not_found');
       throw error;
     }
   });

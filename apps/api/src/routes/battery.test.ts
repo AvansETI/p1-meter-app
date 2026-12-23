@@ -136,3 +136,56 @@ describe('GET /battery/simulation', () => {
     expect(limited.headers['retry-after']).toBeDefined();
   });
 });
+
+describe('GET /battery/sensitivity', () => {
+  const base = '/battery/sensitivity?strategy=self&scenario=no-net-metering&profile=own';
+
+  it('validates the query', async () => {
+    const { call, get } = await setup();
+    await call('PUT', settings, 0);
+    for (const query of [
+      '',
+      '?strategy=self&scenario=no-net-metering',
+      '?strategy=nope&scenario=no-net-metering&profile=own',
+      '?strategy=self&scenario=maybe&profile=own',
+      `${base.slice(base.indexOf('?'))}&extra=1`,
+    ]) {
+      expect((await get(`/battery/sensitivity${query}`)).statusCode, query).toBe(400);
+    }
+  });
+
+  it('needs saved settings and an existing comparison profile', async () => {
+    const { call, get } = await setup();
+    expect((await get(base)).json()).toEqual({ error: 'no_settings' });
+    await call('PUT', settings, 0);
+    const res = await get(base.replace('profile=own', 'profile=compare'));
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: 'not_found' });
+  });
+
+  it('returns the grid, empty without data', async () => {
+    const { call, get } = await setup();
+    await call('PUT', settings, 0);
+    const res = await get(base);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      strategy: 'self',
+      own: { capacityKwh: 5, efficiencyPercent: 85 },
+      capacities: [2, 5, 10, 15],
+    });
+    expect(res.json<{ cells: unknown[] }>().cells).toHaveLength(16);
+  });
+
+  it('needs a session and is rate-limited separately from the simulation', async () => {
+    const { call, get } = await setup();
+    expect((await get(base, 'nope')).statusCode).toBe(401);
+    await call('PUT', settings, 0);
+    for (let i = 0; i < BATTERY_RUNS_PER_HOUR; i++) {
+      expect((await get(base)).statusCode).toBe(200);
+    }
+    const limited = await get(base);
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+    expect((await get('/battery/simulation')).statusCode).toBe(200);
+  });
+});
