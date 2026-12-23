@@ -93,7 +93,7 @@ export default function ProfilePage() {
         type="number"
         inputmode="decimal"
         min={0}
-        className="ion-text-end"
+        className="profile-detail-input"
         placeholder={t('profile.optional')}
         value={details[key] ?? ''}
         onIonChange={(e) => setDetail(flag, key, String(e.detail.value ?? ''))}

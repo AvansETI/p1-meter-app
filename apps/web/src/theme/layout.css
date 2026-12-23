@@ -1261,3 +1261,8 @@ ion-menu.app-side-menu ion-item.selected {
 .battery-card__info p {
   margin: 4px 0;
 }
+
+/* Right-align the value and the placeholder of the optional profile details (EV, battery). */
+ion-input.profile-detail-input input.native-input {
+  text-align: end;
+}
