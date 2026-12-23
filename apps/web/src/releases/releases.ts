@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.15',
+    date: '2026-12-23',
+    en: 'Dropdowns are readable in the dark theme again: the yield source on the solar page and the power threshold on the Electricity page.',
+    nl: 'Keuzelijsten zijn in het donkere thema weer leesbaar: de opbrengstbron op de zonnepanelenpagina en de grens op de Elektriciteit-pagina.',
+  },
+  {
     version: '2026.12.14',
     date: '2026-12-23',
     en: 'New solar panel analysis under Analyse: simulate planned panels, optionally with a battery, on your past data using measured solar radiation, and see yield, self-consumption, feed-in and payback. Also: the postcode and weather station moved to the energy profile, analysis cards fill the page without gaps, and the battery payback section has a clearer name.',
