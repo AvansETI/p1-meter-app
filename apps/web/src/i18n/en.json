@@ -1394,7 +1394,7 @@
       "label": "Explanation: {{setting}}",
       "capacityKwh": "The rated (nominal) capacity of the battery, as on its data sheet. Between 0.5 and 100 kWh. Only part of it is used, see depth of discharge.",
       "depthOfDischargePercent": "The share of the nominal capacity that is actually used, between 10 and 100 %. Default 90 %: the usable capacity is the nominal capacity times this percentage, because a battery should not be emptied and filled completely.",
-      "purchaseEur": "What the battery costs you, installed. Between 0 and 100,000 euro. Used for the payback time; a larger battery in the sensitivity table is assumed to cost proportionally more.",
+      "purchaseEur": "What the battery costs you, installed. Between 0 and 100,000 euro. Used for the payback time; a larger battery in the payback per storage capacity table is assumed to cost proportionally more.",
       "roundTripEfficiencyPercent": "The share of the energy put in that comes out again, between 50 and 100 %. Default 85 %. The rest is lost as heat in the battery and the inverter.",
       "maxChargeW": "The most power the battery takes in, between 100 and 20,000 W. Default 2000 W. Limits how fast it charges from the sun or the grid.",
       "maxDischargeW": "The most power the battery gives out, between 100 and 20,000 W. Default 800 W, the usual limit for a plug-in inverter. Limits how much of your use it can cover at once.",
@@ -1471,7 +1471,7 @@
       "no-usage": "no usage"
     },
     "calculating": "Calculating the analysis… this can take a few seconds.",
-    "calculatingSensitivity": "Calculating the sensitivity table… this can take a few seconds.",
+    "calculatingSensitivity": "Calculating the payback per storage capacity… this can take a few seconds.",
     "calc": {
       "label": "Explanation of the result: {{strategy}}",
       "needsDynamic": "Needs a dynamic contract. On a fixed price the market price changes nothing on your bill, so this strategy has nothing to earn. Fill in a dynamic contract as comparison tariff to see what it would earn.",

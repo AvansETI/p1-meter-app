@@ -1394,7 +1394,7 @@
       "label": "Uitleg: {{setting}}",
       "capacityKwh": "De nominale capaciteit van de batterij, zoals op het gegevensblad. Tussen 0,5 en 100 kWh. Er wordt maar een deel van gebruikt, zie ontladingsdiepte.",
       "depthOfDischargePercent": "Het deel van de nominale capaciteit dat echt wordt gebruikt, tussen 10 en 100 %. Standaard 90 %: de bruikbare capaciteit is de nominale capaciteit maal dit percentage, want een batterij hoort niet helemaal leeg of vol te gaan.",
-      "purchaseEur": "Wat de batterij je kost, geïnstalleerd. Tussen 0 en 100.000 euro. Wordt gebruikt voor de terugverdientijd; in de gevoeligheidstabel kost een grotere batterij evenredig meer.",
+      "purchaseEur": "Wat de batterij je kost, geïnstalleerd. Tussen 0 en 100.000 euro. Wordt gebruikt voor de terugverdientijd; in de tabel met terugverdientijd per opslagcapaciteit kost een grotere batterij evenredig meer.",
       "roundTripEfficiencyPercent": "Het deel van de energie dat erin gaat en er weer uitkomt, tussen 50 en 100 %. Standaard 85 %. De rest gaat als warmte verloren in de batterij en de omvormer.",
       "maxChargeW": "Het meeste vermogen waarmee de batterij laadt, tussen 100 en 20.000 W. Standaard 2000 W. Bepaalt hoe snel hij laadt van de zon of het net.",
       "maxDischargeW": "Het meeste vermogen dat de batterij afgeeft, tussen 100 en 20.000 W. Standaard 800 W, de gebruikelijke grens van een stekkeromvormer. Bepaalt hoeveel van je verbruik hij in één keer kan dekken.",
@@ -1471,7 +1471,7 @@
       "no-usage": "geen verbruik"
     },
     "calculating": "De analyse wordt gemaakt… dit kan even duren.",
-    "calculatingSensitivity": "De gevoeligheidstabel wordt berekend… dit kan even duren.",
+    "calculatingSensitivity": "De terugverdientijd per opslagcapaciteit wordt berekend… dit kan even duren.",
     "calc": {
       "label": "Uitleg van het resultaat: {{strategy}}",
       "needsDynamic": "Vraagt een dynamisch contract. Bij een vaste prijs verandert de marktprijs niets aan je rekening, dus is er met deze strategie niets te verdienen. Vul een dynamisch contract in als vergelijkingstarief om te zien wat het zou opleveren.",
