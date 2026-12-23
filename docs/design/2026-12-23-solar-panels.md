@@ -16,29 +16,29 @@ equipment and nothing forecasts the future.
 
 ## 2. Decisions
 
-| Topic          | Decision                                                                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What-if        | Planned panels, added virtually to the measured quarter-hour flows, like the battery (#125). Existing panels: enter only the extra panels                           |
-| Yield          | A **standard yield profile** (§4), no location, no weather service. The app states this on the page and in every explanation                                        |
-| Time step      | One local quarter hour, the same quarters as the cost engine                                                                                                        |
-| Cost and yield | Cost without panels minus cost with panels, both from the existing cost engine (`dayCost`). No second price model                                                   |
-| Battery        | Optional; reuses the battery settings of #125 and strategy 1 (self-consumption). The battery acts on the flows after the panels                                     |
-| Scenarios      | With and without net metering, own and comparison tariff profile, exactly as the battery analysis                                                                   |
-| Payback        | Price of the installation (plus battery price if added) divided by the yield of the last 365 days, same states as the battery (`years`, `never`, `not-enough-data`) |
-| Where          | Calculation in `apps/api/src/solar/`; schemas in `packages/shared/src/solar/`; settings in a new table `solar_settings` per EMON                                    |
-| Determinism    | No randomness, no clock inside the calculation                                                                                                                      |
+| Topic          | Decision                                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What-if        | Planned panels, added virtually to the measured quarter-hour flows, like the battery (#125). Existing panels: enter only the extra panels                               |
+| Yield          | A **standard yield profile** (§4), no location, no weather service. The app states this on the page and in every explanation                                            |
+| Time step      | One local quarter hour, the same quarters as the cost engine                                                                                                            |
+| Cost and yield | Cost without panels minus cost with panels, both from the existing cost engine (`dayCost`). No second price model                                                       |
+| Battery        | Optional, with **the same inputs as the battery analysis** (§3) and the same four strategies and explanations. Own settings per EMON, independent of the battery page   |
+| Scenarios      | With and without net metering, own and comparison tariff profile, exactly as the battery analysis                                                                       |
+| Payback        | Price of the installation (plus the battery price if added) divided by the yield of the last 365 days; same states as the battery (`years`, `never`, `not-enough-data`) |
+| Where          | Calculation in `apps/api/src/solar/`; schemas in `packages/shared/src/solar/`; settings in a new table `solar_settings` per EMON                                        |
+| Determinism    | No randomness, no clock inside the calculation                                                                                                                          |
 
 ## 3. Settings (per EMON, on the server)
 
-| Field              | Rule                                                     |
-| ------------------ | -------------------------------------------------------- |
-| `panels`           | Whole number 1 to 200                                    |
-| `wattPeakPerPanel` | Wp, 50 to 1000, default 400                              |
-| `azimuthDegrees`   | 0 to 359 compass direction the panels face, 180 = south  |
-| `tiltDegrees`      | 0 to 90, 0 = flat                                        |
-| `shadingPercent`   | Yield lost to shade, 0 to 100, default 0                 |
-| `priceEur`         | Price of the installation incl. VAT, 0 to 200 000        |
-| `withBattery`      | Boolean; when true the battery settings of #125 are used |
+| Field              | Rule                                                                                                                                                                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `panels`           | Whole number 1 to 200                                                                                                                                                                                                                                                                          |
+| `wattPeakPerPanel` | Wp, 50 to 1000, default 400                                                                                                                                                                                                                                                                    |
+| `azimuthDegrees`   | 0 to 359 compass direction the panels face, 180 = south                                                                                                                                                                                                                                        |
+| `tiltDegrees`      | 0 to 90, 0 = flat                                                                                                                                                                                                                                                                              |
+| `shadingPercent`   | Yield lost to shade, 0 to 100, default 0                                                                                                                                                                                                                                                       |
+| `priceEur`         | Price of the installation incl. VAT, 0 to 200 000                                                                                                                                                                                                                                              |
+| `battery`          | Optional block with exactly the fields of the battery analysis: `capacityKwh`, `depthOfDischargePercent` (90), `purchaseEur`, `roundTripEfficiencyPercent` (85), `maxChargeW` (2000), `maxDischargeW` (800) and the optional scenario overrides, validated by the same `BatterySettingsSchema` |
 
 Shown next to the inputs: total power in kWp (`panels × Wp / 1000`). An "i" with an explanation
 next to every field, like the battery. Saved with a version number and the same rate limit as the
@@ -63,11 +63,11 @@ an indication of a typical year; the page says so (§7).
 Input per quarter: measured `importKwh`, `exportKwh` (assumed without the new panels), the price.
 
 1. Net after panels: `net = import − export − production`; the new flows are `import' = max(0, net)` and `export' = max(0, −net)`.
-2. With battery: `executeQuarter` of #125 (strategy 1) acts on `import'` and `export'`.
+2. With battery: the strategies of #125 (`self`, `trade`, `self-cheap`, `self-price`) run unchanged on `import'` and `export'` (same executor, plans and rules). The battery does not know the panels; it sees a household with that net flow.
 3. The cost engine prices the baseline and the result for each scenario and profile with the running year balance.
 4. Per quarter the **feed-in of the installation** is `max(0, export'' − export)`, with `export''` the flow after the optional battery; per month and year: `production`, `feedIn`, `selfConsumption = production − feedIn` (with a battery this includes what the battery stores and its losses, shown as its own line), `importAfter`.
 
-Yield = baseline cost − cost with installation. Payback follows the battery rules (≥ 300 valid
+Results per option, like the cards of the battery page: **Panels only** and, with a battery, **Panels + battery** per strategy (strategies that need a dynamic contract are marked and disabled on a fixed tariff, as there). The battery's own share is the difference between the two. Yield = baseline cost − cost with installation. Payback follows the battery rules (≥ 300 valid
 days of the last 365, `never` when yield ≤ 0). Days that are skipped for the battery (no usage or no price) are skipped here too.
 
 ## 6. API
@@ -79,8 +79,8 @@ days of the last 365, `never` when yield ≤ 0). Days that are skipped for the b
 
 New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar`:
 
-- Settings card (collapsible once saved, like the battery) with the fields of §3 and the optional battery switch. A note: "Based on a standard yield profile for the Netherlands, not your location or the weather."
-- Result card: yield per year, self-consumption and feed-in in kWh and % of yield, saved euro, payback time; an "i" explains the calculation (method, numbers, standard profile, scenario, tariff profile).
+- Settings card (collapsible once saved, like the battery) with the fields of §3. "Add a battery" opens the same battery form as the battery page (the same component, labels, defaults, (i) explanations and validation); the battery price is entered there. A note: "Based on a standard yield profile for the Netherlands, not your location or the weather."
+- Result cards, like the battery page: "Panels only" and, with a battery, one card per strategy ("Panels + battery: …"); the selected card drives the chart and table. Each card: yield per year, self-consumption and feed-in in kWh and % of yield, saved euro, payback time; an (i) explains the calculation (method, standard profile, the battery's share, numbers, standard profile, scenario, tariff profile).
 - Chart per month: stacked self-consumption and feed-in; table per year.
 - Household with panels already (`profile.solar`): note to enter only the extra panels. Without data or settings: neutral messages as on the battery page.
 - Hourglass while calculating; texts in Dutch and English.
@@ -88,6 +88,7 @@ New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar
 ## 8. Tests
 
 - Yield model: monthly shares add up to 1, a day shape adds up to 1, orientation factors (south 35° = 1, symmetric east and west), shading scales linearly.
+- Battery: the same `BatterySettingsSchema` cases as #125; the four strategies keep the energy balance on the flows after the panels.
 - Simulation: `self + feedIn = production` for random days; no negative flows; zero panels equals the baseline; with battery self-consumption is not lower than without.
 - Cost: yield equals baseline minus cost with panels for one hand-computed day, per scenario.
 - Routes and page: settings validation, rate limits, neutral errors; cards, explanation, standard profile note.
@@ -99,8 +100,7 @@ New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar
 ## 10. Open points for approval
 
 - Specific yield and the orientation table are calibrated against PVGIS during the build; the first numbers above are estimates.
-- With battery only strategy 1 is used. Price-aware strategies for panels plus battery are a follow-up.
-- Battery and panels share the battery settings of #125: changing them changes both analyses.
+- The battery in the solar analysis is stored separately from the battery page; changing one does not change the other. The form is shared code.
 
 ## 11. Out of scope
 
