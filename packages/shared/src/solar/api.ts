@@ -1,6 +1,6 @@
 /** Request and response shapes of the solar panel simulation (design 2026-12-23-solar-panels §5, §6). */
 import { z } from 'zod';
-import { BatteryPaybackSchema, BatterySimulationQuerySchema } from '../battery';
+import { BATTERY_STRATEGIES, BatteryPaybackSchema, BatterySimulationQuerySchema } from '../battery';
 import { STATION_CODES } from '../gas/stations';
 
 /** Local dates, inclusive; default: first data up to yesterday (same as the battery). */
@@ -31,11 +31,14 @@ export const SolarPeriodRowSchema = z.object({
   feedInKwh: z.number(),
   /** Grid import with the installation. */
   importAfterKwh: z.number(),
+  /** Energy lost in the battery (charged minus delivered); 0 without a battery. */
+  batteryLossKwh: z.number(),
 });
 export type SolarPeriodRow = z.infer<typeof SolarPeriodRowSchema>;
 
 export const SolarOptionResultSchema = z.object({
-  id: z.literal('panels'),
+  /** `panels` alone, or the panels combined with the battery strategy of that id. */
+  id: z.enum(['panels', ...BATTERY_STRATEGIES]),
   months: z.array(SolarPeriodRowSchema),
   years: z.array(SolarPeriodRowSchema),
   /** Last 365 days, scaled up from the valid days; null without enough data. */

@@ -168,4 +168,54 @@ describe('SolarService', () => {
     expect(year.selfConsumptionKwh + year.feedInKwh).toBeCloseTo(year.productionKwh, 6);
     expect(year.importAfterKwh).toBeLessThan(365 * 2);
   });
+
+  describe('with a battery', () => {
+    const battery = {
+      capacityKwh: 10,
+      purchaseEur: 4000,
+      roundTripEfficiencyPercent: 90,
+      maxChargeW: 20000,
+      maxDischargeW: 20000,
+    };
+    const optionsOf = async (service: SolarService) =>
+      (await service.simulation(SIG, CAPS, {}, NOW)).profiles[0]!.scenarios[0]!.options;
+
+    it('adds one option per strategy next to the panels alone', async () => {
+      const { service, save } = setup();
+      save({ panels: 40, battery });
+      const options = await optionsOf(service);
+      expect(options.map((o) => o.id)).toEqual([
+        'panels',
+        'self',
+        'trade',
+        'self-cheap',
+        'self-price',
+      ]);
+      expect(options[0]!.years[0]!.batteryLossKwh).toBe(0);
+    });
+
+    it('stores surplus for the evening: less feed-in and import, a loss, and the price of both in the payback', async () => {
+      const { service, save } = setup();
+      save({ panels: 40, battery });
+      const [panels, self] = await optionsOf(service);
+      const a = panels!.years[0]!;
+      const b = self!.years[0]!;
+      expect(a.feedInKwh).toBeGreaterThan(0);
+      expect(b.feedInKwh).toBeLessThan(a.feedInKwh);
+      expect(b.importAfterKwh).toBeLessThan(a.importAfterKwh);
+      expect(b.productionKwh).toBeCloseTo(a.productionKwh, 6);
+      // What the battery stores counts as self-consumption.
+      expect(b.selfConsumptionKwh).toBeGreaterThan(a.selfConsumptionKwh);
+      expect(b.batteryLossKwh).toBeGreaterThan(0);
+      // Payback: panels (5000) plus battery (4000) over the yield of that option.
+      expect(self!.payback).toEqual({ state: 'years', years: 9000 / self!.last12!.yieldEur });
+      expect(panels!.payback).toEqual({ state: 'years', years: 5000 / panels!.last12!.yieldEur });
+    });
+
+    it('has no strategy options without a battery in the settings', async () => {
+      const { service, save } = setup();
+      save({ panels: 40 });
+      expect((await optionsOf(service)).map((o) => o.id)).toEqual(['panels']);
+    });
+  });
 });
