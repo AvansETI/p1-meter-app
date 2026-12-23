@@ -4,6 +4,8 @@ import {
   formatPlainDate,
   parsePlainDate,
   type BatterySettings,
+  type BatterySensitivity,
+  type BatterySensitivityQuery,
   type BatterySimulation,
   type BatterySimulationQuery,
   type BatteryStrategyId,
@@ -18,7 +20,7 @@ import type { BatteryRepository } from '../db/battery';
 import type { TariffRepository } from '../db/tariffs';
 import { zonedDate } from '../time';
 import { physicsOf } from './executor';
-import { dayRows, strategyResult } from './results';
+import { dayRows, last12, LAST12_DAYS, payback, strategyResult } from './results';
 import { simulateDays, skipReason, type SkipReason } from './simulate';
 import { STRATEGIES } from './strategies';
 
@@ -30,9 +32,21 @@ const MAX_DAYS = 3000;
 export class InvalidRange extends Error {
   override name = 'InvalidRange';
 }
+export class ProfileNotFound extends Error {
+  override name = 'ProfileNotFound';
+}
 export class NoSettings extends Error {
   override name = 'NoSettings';
 }
+
+/** Capacities and efficiencies tried next to the saved ones (design §6.2). */
+export const CAPACITY_LADDER_KWH = [2, 5, 10, 15];
+export const EFFICIENCY_LADDER_PERCENT = [80, 85, 90, 95];
+const ladder = (own: number, steps: number[]) =>
+  [...new Set([own, ...steps])].sort((a, b) => a - b);
+/** The purchase price scales linearly with the nominal capacity. */
+const priceFor = (settings: BatterySettings, capacityKwh: number) =>
+  (settings.purchaseEur / settings.capacityKwh) * capacityKwh;
 
 const plain = (value: string): PlainDate => parsePlainDate(value)!;
 const key = (date: PlainDate) => formatPlainDate(date);
@@ -58,7 +72,7 @@ export function withOverrides(
 
 /** Simulates a virtual home battery over past data (docs/design/2026-12-23-home-battery.md). */
 export class BatteryService {
-  private readonly cache = new Map<string, { expires: number; run: Promise<BatterySimulation> }>();
+  private readonly cache = new Map<string, { expires: number; run: Promise<unknown> }>();
 
   constructor(
     private readonly source: Pick<HouseholdDataSource, 'firstPoint'>,
@@ -107,21 +121,153 @@ export class BatteryService {
       query.from ?? null,
       query.to ?? null,
     ]);
+    return this.cached(cacheKey, now, () =>
+      this.compute(
+        signature,
+        capabilities,
+        query,
+        settings.settings!,
+        settings.version,
+        tariffVersion,
+        now,
+      ),
+    );
+  }
+
+  /** Cached until the next full hour; concurrent requests share one run. */
+  private cached<T>(cacheKey: string, now: number, make: () => Promise<T>): Promise<T> {
     for (const [k, v] of this.cache) if (v.expires <= now) this.cache.delete(k);
     const hit = this.cache.get(cacheKey);
-    if (hit) return hit.run;
-    const run = this.compute(
-      signature,
-      capabilities,
-      query,
-      settings.settings,
-      settings.version,
-      tariffVersion,
-      now,
-    );
+    if (hit) return hit.run as Promise<T>;
+    const run = make();
     this.cache.set(cacheKey, { expires: (Math.floor(now / HOUR_MS) + 1) * HOUR_MS, run });
     run.catch(() => this.cache.delete(cacheKey));
     return run;
+  }
+
+  /** Quarter-hour usage with prices for a range, and the days that are skipped (§4.4). */
+  private async load(
+    signature: string,
+    capabilities: Capabilities,
+    range: { from: PlainDate; to: PlainDate },
+    now: number,
+  ) {
+    const days: PlainDate[] = [];
+    for (let d = range.from; key(d) <= key(range.to); d = addDays(d, 1)) days.push(d);
+    const usage = await this.costs.usage(signature, capabilities, days, now);
+    const skippedDays: Array<{ day: string; reason: SkipReason }> = [];
+    for (const day of usage) {
+      const reason = skipReason(day);
+      if (reason) skippedDays.push({ day: key(day.date), reason });
+    }
+    return { usage, skippedDays, skipped: new Set(skippedDays.map((s) => s.day)) };
+  }
+
+  /**
+   * Payback for other capacities and round-trip efficiencies, for one strategy, scenario and
+   * tariff profile over the last 365 days (design §6.2). `ProfileNotFound` for an absent
+   * comparison profile.
+   */
+  sensitivity(
+    signature: string,
+    capabilities: Capabilities,
+    query: BatterySensitivityQuery,
+    now = Date.now(),
+  ): Promise<BatterySensitivity> {
+    const saved = this.battery.get(signature);
+    if (!saved.settings) return Promise.reject(new NoSettings());
+    const stored = this.tariffs.get(signature);
+    const cacheKey = JSON.stringify([
+      'sensitivity',
+      signature,
+      saved.version,
+      stored.version,
+      key(zonedDate(new Date(now))),
+      query.strategy,
+      query.scenario,
+      query.profile,
+    ]);
+    return this.cached(cacheKey, now, () =>
+      this.computeSensitivity(signature, capabilities, query, saved.settings!, now),
+    );
+  }
+
+  private async computeSensitivity(
+    signature: string,
+    capabilities: Capabilities,
+    query: BatterySensitivityQuery,
+    settings: BatterySettings,
+    now: number,
+  ): Promise<BatterySensitivity> {
+    const profiles = this.tariffs.get(signature).profiles;
+    const periods =
+      query.profile === 'own' ? profiles.own.periods : activeCompare(profiles)?.periods;
+    if (!periods) throw new ProfileNotFound();
+    const netMetering = query.scenario === 'net-metering';
+    const effective = netMetering ? periods : withOverrides(periods, settings.scenario);
+
+    const capacities = ladder(settings.capacityKwh, CAPACITY_LADDER_KWH);
+    const efficiencies = ladder(settings.roundTripEfficiencyPercent, EFFICIENCY_LADDER_PERCENT);
+    const result: BatterySensitivity = {
+      strategy: query.strategy,
+      scenario: query.scenario,
+      profile: query.profile,
+      own: {
+        capacityKwh: settings.capacityKwh,
+        efficiencyPercent: settings.roundTripEfficiencyPercent,
+      },
+      capacities,
+      efficiencies,
+      cells: [],
+    };
+    const yesterday = addDays(zonedDate(new Date(now)), -1);
+    const range = await this.range(
+      signature,
+      { from: key(addDays(yesterday, -(LAST12_DAYS - 1))) },
+      now,
+    );
+    if (!range || periods.length === 0) {
+      for (const capacityKwh of capacities) {
+        for (const efficiencyPercent of efficiencies) {
+          result.cells.push({
+            capacityKwh,
+            efficiencyPercent,
+            purchaseEur: priceFor(settings, capacityKwh),
+            yieldEur: null,
+            payback: { state: 'not-enough-data' },
+          });
+        }
+      }
+      return result;
+    }
+
+    const { usage, skipped } = await this.load(signature, capabilities, range, now);
+    for (const capacityKwh of capacities) {
+      for (const efficiencyPercent of efficiencies) {
+        // One cell is CPU work: let other requests in between.
+        await new Promise((resolve) => setImmediate(resolve));
+        const variant: BatterySettings = {
+          ...settings,
+          capacityKwh,
+          roundTripEfficiencyPercent: efficiencyPercent,
+        };
+        const physics = physicsOf(variant);
+        const simulated = simulateDays(usage, physics, STRATEGIES[query.strategy], skipped, (d) =>
+          key(d.date),
+        );
+        const rows = dayRows(usage, simulated, effective, netMetering, skipped);
+        const window = last12(rows, range.to);
+        const purchaseEur = priceFor(settings, capacityKwh);
+        result.cells.push({
+          capacityKwh,
+          efficiencyPercent,
+          purchaseEur,
+          yieldEur: window?.yieldEur ?? null,
+          payback: payback(window, purchaseEur),
+        });
+      }
+    }
+    return result;
   }
 
   private async compute(
@@ -161,16 +307,7 @@ export class BatteryService {
       return empty(day, day);
     }
 
-    const days: PlainDate[] = [];
-    for (let d = range.from; key(d) <= key(range.to); d = addDays(d, 1)) days.push(d);
-    const usage = await this.costs.usage(signature, capabilities, days, now);
-
-    const skippedDays: Array<{ day: string; reason: SkipReason }> = [];
-    for (const day of usage) {
-      const reason = skipReason(day);
-      if (reason) skippedDays.push({ day: key(day.date), reason });
-    }
-    const skipped = new Set(skippedDays.map((s) => s.day));
+    const { usage, skippedDays, skipped } = await this.load(signature, capabilities, range, now);
 
     const physics = physicsOf(settings);
     const ids = Object.keys(STRATEGIES) as BatteryStrategyId[];

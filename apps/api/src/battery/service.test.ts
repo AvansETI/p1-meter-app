@@ -12,7 +12,13 @@ import { BatteryRepository } from '../db/battery';
 import { migrate } from '../db/database';
 import { TariffRepository } from '../db/tariffs';
 import { zonedToUtc } from '../time';
-import { BatteryService, InvalidRange, NoSettings, withOverrides } from './service';
+import {
+  BatteryService,
+  InvalidRange,
+  NoSettings,
+  ProfileNotFound,
+  withOverrides,
+} from './service';
 
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
 const CAPS: Capabilities = { hasGas: false, hasExport: true, hasLogs: false, lastSeen: '' };
@@ -225,5 +231,99 @@ describe('withOverrides', () => {
     expect(fixed!.export).toMatchObject({ compensationPerKwh: 0.2, feePerKwh: -0.01 });
     expect(dyn!.export).toMatchObject({ compensationPerKwh: 0.05, feePerKwh: -0.01 });
     expect(withOverrides([single], undefined)[0]).toBe(single);
+  });
+});
+
+describe('BatteryService.sensitivity', () => {
+  const query = { strategy: 'self', scenario: 'no-net-metering', profile: 'own' } as const;
+
+  it('needs saved settings and an existing profile', async () => {
+    const { service, saveSettings, saveTariffs } = setup();
+    await expect(service.sensitivity(SIG, CAPS, query, NOW)).rejects.toBeInstanceOf(NoSettings);
+    saveSettings();
+    saveTariffs([single]);
+    await expect(
+      service.sensitivity(SIG, CAPS, { ...query, profile: 'compare' }, NOW),
+    ).rejects.toBeInstanceOf(ProfileNotFound);
+  });
+
+  it('gives a grid of the own values plus the ladders, with the price scaled by capacity', async () => {
+    const { service, saveSettings, saveTariffs } = setup();
+    saveSettings({ capacityKwh: 7, roundTripEfficiencyPercent: 87 });
+    saveTariffs([single]);
+    const result = await service.sensitivity(SIG, CAPS, query, NOW);
+    expect(result.capacities).toEqual([2, 5, 7, 10, 15]);
+    expect(result.efficiencies).toEqual([80, 85, 87, 90, 95]);
+    expect(result.own).toEqual({ capacityKwh: 7, efficiencyPercent: 87 });
+    expect(result.cells).toHaveLength(25);
+    const cell = (capacityKwh: number, efficiencyPercent: number) =>
+      result.cells.find(
+        (c) => c.capacityKwh === capacityKwh && c.efficiencyPercent === efficiencyPercent,
+      )!;
+    expect(cell(7, 87).purchaseEur).toBeCloseTo(4000);
+    expect(cell(5, 87).purchaseEur).toBeCloseTo((4000 / 7) * 5);
+    expect(cell(15, 80).purchaseEur).toBeCloseTo((4000 / 7) * 15);
+  });
+
+  it('shows a lower yield and a longer payback for a lower efficiency', async () => {
+    const { service, saveSettings, saveTariffs } = setup();
+    saveSettings({ roundTripEfficiencyPercent: 100 });
+    saveTariffs([single]);
+    const result = await service.sensitivity(SIG, CAPS, query, NOW);
+    const cell = (capacityKwh: number, efficiencyPercent: number) =>
+      result.cells.find(
+        (c) => c.capacityKwh === capacityKwh && c.efficiencyPercent === efficiencyPercent,
+      )!;
+    const best = cell(10, 100);
+    const worse = cell(10, 80);
+    expect(best.yieldEur).toBeCloseTo(0.25 * 365);
+    expect(worse.yieldEur!).toBeLessThan(best.yieldEur!);
+    const years = (c: ReturnType<typeof cell>) => (c.payback as { years: number }).years;
+    expect(years(worse)).toBeGreaterThan(years(best));
+    // 2 kWh nominal (1.8 usable) still covers the 1 kWh of every day: same yield, lower price.
+    expect(cell(2, 100).yieldEur).toBeCloseTo(best.yieldEur!);
+    expect(years(cell(2, 100))).toBeLessThan(years(best));
+  });
+
+  it('uses the net metering scenario and the strategy asked for', async () => {
+    const { service, saveSettings, saveTariffs } = setup();
+    saveSettings({ roundTripEfficiencyPercent: 100 });
+    saveTariffs([single]);
+    const nm = await service.sensitivity(SIG, CAPS, { ...query, scenario: 'net-metering' }, NOW);
+    expect(nm.cells.every((c) => c.payback.state === 'never')).toBe(true);
+    const trade = await service.sensitivity(SIG, CAPS, { ...query, strategy: 'trade' }, NOW);
+    expect(trade.strategy).toBe('trade');
+    expect(trade.cells).toHaveLength(20);
+  });
+
+  it('says not-enough-data without data, and when too few days are valid', async () => {
+    const none = setup({ first: null });
+    none.saveSettings();
+    none.saveTariffs([single]);
+    const empty = await none.service.sensitivity(SIG, CAPS, query, NOW);
+    expect(empty.cells).toHaveLength(20);
+    expect(
+      empty.cells.every((c) => c.payback.state === 'not-enough-data' && c.yieldEur === null),
+    ).toBe(true);
+
+    const gaps = setup({ price: (day) => (day < '2026-11-01' ? null : 0.1) });
+    gaps.saveSettings();
+    gaps.saveTariffs([single]);
+    const sparse = await gaps.service.sensitivity(SIG, CAPS, query, NOW);
+    expect(sparse.cells.every((c) => c.payback.state === 'not-enough-data')).toBe(true);
+  });
+
+  it('caches per query and loads the usage once for all cells', async () => {
+    const { service, usage, saveSettings, saveTariffs } = setup();
+    saveSettings();
+    saveTariffs([single]);
+    const [a, b] = await Promise.all([
+      service.sensitivity(SIG, CAPS, query, NOW),
+      service.sensitivity(SIG, CAPS, query, NOW),
+    ]);
+    expect(a).toBe(b);
+    expect(usage).toHaveBeenCalledTimes(1);
+    await service.sensitivity(SIG, CAPS, { ...query, strategy: 'trade' }, NOW);
+    expect(usage).toHaveBeenCalledTimes(2);
   });
 });

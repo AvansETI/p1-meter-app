@@ -85,3 +85,37 @@ export const BatterySimulationSchema = z.object({
   warnings: z.array(BatteryWarningSchema),
 });
 export type BatterySimulation = z.infer<typeof BatterySimulationSchema>;
+
+export const BATTERY_SCENARIOS = ['net-metering', 'no-net-metering'] as const;
+
+export const BatterySensitivityQuerySchema = z
+  .object({
+    strategy: BatteryStrategyIdSchema,
+    scenario: z.enum(BATTERY_SCENARIOS),
+    profile: z.enum(['own', 'compare']),
+  })
+  .strict();
+export type BatterySensitivityQuery = z.infer<typeof BatterySensitivityQuerySchema>;
+
+export const BatterySensitivityCellSchema = z.object({
+  capacityKwh: z.number(),
+  efficiencyPercent: z.number(),
+  /** Scales linearly with the capacity (design §6.2). */
+  purchaseEur: z.number(),
+  yieldEur: z.number().nullable(),
+  payback: BatteryPaybackSchema,
+});
+export type BatterySensitivityCell = z.infer<typeof BatterySensitivityCellSchema>;
+
+export const BatterySensitivitySchema = z.object({
+  strategy: BatteryStrategyIdSchema,
+  scenario: z.enum(BATTERY_SCENARIOS),
+  profile: z.enum(['own', 'compare']),
+  /** The saved settings, to highlight in the grid. */
+  own: z.object({ capacityKwh: z.number(), efficiencyPercent: z.number() }),
+  capacities: z.array(z.number()),
+  efficiencies: z.array(z.number()),
+  /** One cell per capacity and efficiency, capacities first (row-major by capacity). */
+  cells: z.array(BatterySensitivityCellSchema),
+});
+export type BatterySensitivity = z.infer<typeof BatterySensitivitySchema>;

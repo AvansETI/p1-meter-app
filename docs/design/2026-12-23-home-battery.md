@@ -233,11 +233,15 @@ day yes, household flows of the future no).
 For one chosen strategy, scenario and profile, a grid of payback years:
 
 - capacities: the own capacity plus 2, 5, 10 and 15 kWh (unique values, sorted);
-- round-trip efficiencies: 80 %, 85 %, 90 %, 95 %.
+- round-trip efficiencies: the own efficiency plus 80 %, 85 %, 90 %, 95 % (unique values, sorted).
 - The purchase price scales **linearly** with nominal capacity (`purchaseEur / capacityKwh × capacity`);
   stated on the page. Efficiency does not change the price.
-- Each cell is a full run over the last 365 days (12 cells at most per request). Cells use
-  the same skip and scale rules as `last12`.
+- Each cell is a full run over the last 365 days (at most 25 cells per request: 5 capacities ×
+  5 efficiencies). Cells use the same skip and scale rules as `last12`; without 300 valid days
+  every cell says `not-enough-data`. Depth of discharge, powers and the scenario overrides are
+  those of the saved settings.
+- The cells run one after the other and give the server back to other requests in between,
+  because a run is CPU work (a few seconds in the worst case for strategies 2 and 3).
 
 ## 7. API
 

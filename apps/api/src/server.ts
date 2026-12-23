@@ -300,6 +300,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         battery,
         simulation: new BatteryService(source, costs, tariffs, battery),
         runs: new AttemptCounter(HOUR_MS),
+        sensitivityRuns: new AttemptCounter(HOUR_MS),
         runsPerHour: BATTERY_RUNS_PER_HOUR,
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: BATTERY_WRITES_PER_HOUR,
