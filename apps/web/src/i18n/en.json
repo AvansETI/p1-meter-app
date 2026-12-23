@@ -1360,7 +1360,7 @@
     "note": {
       "model": "A simulation on your past meter data, assuming the battery was not there. Real results depend on weather, behaviour and prices.",
       "export-override": "Without net metering the compensation and fee from the battery settings are used instead of those in your tariffs.",
-      "no-dynamic-profile": "Trading uses day-ahead prices; none of your tariff profiles is dynamic, so it is only an indication.",
+      "no-dynamic-profile": "None of your tariff profiles is dynamic. With a fixed price the market price changes nothing on your bill, so trading earns nothing and cheap buying behaves like self-consumption. Fill in a dynamic contract as comparison tariff to see what they would earn.",
       "has-battery": "Your profile says you already have a battery. The meter data then already contains its effect. Enter only the extra battery in the settings: the result is then the extra yield of that battery, an indication at best. The simulation does not know what your first battery does (for example charging from the grid) and does not model two batteries steering each other, so treat it as an upper limit."
     },
     "skipped": "{{count}} days left out",
@@ -1370,6 +1370,25 @@
       "no-usage": "no usage"
     },
     "calculating": "Calculating the analysis… this can take a few seconds.",
-    "calculatingSensitivity": "Calculating the sensitivity table… this can take a few seconds."
+    "calculatingSensitivity": "Calculating the sensitivity table… this can take a few seconds.",
+    "calc": {
+      "label": "Explanation of the result: {{strategy}}",
+      "needsDynamic": "Needs a dynamic contract. On a fixed price the market price changes nothing on your bill, so this strategy has nothing to earn. Fill in a dynamic contract as comparison tariff to see what it would earn.",
+      "method": {
+        "self": "Method: the battery stores what you feed in (solar surplus) and gives it back as soon as you use power, up to its maximum power. Every quarter hour is simulated on your own meter data.",
+        "trade": "Method: the battery charges in the cheapest quarter hours and discharges in the most expensive ones of the day-ahead prices, whatever your own use is. A plan for today and tomorrow is made every day, and only if the price gap is worth the losses.",
+        "self-cheap": "Method: as self-consumption, plus charging from the grid in the cheapest quarter hours of the day-ahead prices. Room is kept free for the sun, based on your feed-in of the last 7 days, and the battery is not emptied for your own use while power is cheap."
+      },
+      "cost": "Electricity cost over the last 12 months without battery: {{baseline}}; with this battery: {{battery}}.",
+      "yield": "Yield = {{baseline}} − {{battery}} = {{yield}}.",
+      "scaled": "Based on {{days}} days with usage and prices out of the last 365; the result is scaled up to a full year.",
+      "payback": "Payback = purchase price {{price}} ÷ yield {{yield}} = {{years}} years.",
+      "paybackNever": "There is no payback: the yield is zero or negative.",
+      "paybackNone": "There is no payback time: fewer than 300 days with usage and prices in the last 12 months.",
+      "battery": "Battery: {{usable}} kWh usable of {{capacity}} kWh nominal, {{efficiency}} % round trip, at most {{charge}} W in and {{discharge}} W out.",
+      "scenario": "Scenario: {{scenario}}.",
+      "profile": "Tariffs: {{profile}}.",
+      "noYield": "No result for this strategy."
+    }
   }
 }

@@ -64,6 +64,8 @@ export type BatteryScenarioResult = z.infer<typeof BatteryScenarioResultSchema>;
 
 export const BatteryProfileResultSchema = z.object({
   profile: z.enum(['own', 'compare']),
+  /** Some period of the profile has a dynamic import tariff: only then do strategies 2 and 3 apply. */
+  dynamic: z.boolean(),
   /** Why this profile has no results. */
   unknown: z.literal('no-tariff').optional(),
   scenarios: z.array(BatteryScenarioResultSchema),

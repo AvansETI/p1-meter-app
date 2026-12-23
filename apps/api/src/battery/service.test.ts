@@ -151,7 +151,9 @@ describe('BatteryService', () => {
     const { service, saveSettings } = setup();
     saveSettings();
     const result = await service.simulation(SIG, CAPS, {}, NOW);
-    expect(result.profiles).toEqual([{ profile: 'own', unknown: 'no-tariff', scenarios: [] }]);
+    expect(result.profiles).toEqual([
+      { profile: 'own', dynamic: false, unknown: 'no-tariff', scenarios: [] },
+    ]);
   });
 
   it('skips days without a price for everything and reports them', async () => {
@@ -179,9 +181,28 @@ describe('BatteryService', () => {
     const trade = compare.strategies[1]!;
     expect(trade.last12!.yieldEur).toBeGreaterThan(0);
     expect(trade.payback).toMatchObject({ state: 'years' });
-    // On a fixed tariff trading the day-ahead market earns less than on the dynamic contract.
-    const own = result.profiles[0]!.scenarios[1]!.strategies[1]!;
-    expect(own.last12!.yieldEur).toBeLessThan(trade.last12!.yieldEur);
+  });
+
+  it('does not trade or buy cheap on a fixed tariff: cheap buying then equals self-consumption', async () => {
+    const { service, saveSettings, saveTariffs } = setup({ byHour: { 12: 0.05, 20: 0.5 } });
+    saveSettings();
+    saveTariffs([single], [dynamic]);
+    const result = await service.simulation(SIG, CAPS, {}, NOW);
+    const [self, trade, cheap] = result.profiles[0]!.scenarios[1]!.strategies;
+    expect(trade!.last12!.yieldEur).toBeCloseTo(0);
+    expect(cheap!.last12!.yieldEur).toBeCloseTo(self!.last12!.yieldEur);
+    expect(cheap!.years).toEqual(self!.years);
+    // The dynamic comparison profile does get the plan, with its own result.
+    const dyn = result.profiles[1]!.scenarios[1]!.strategies;
+    expect(dyn[1]!.last12!.yieldEur).toBeGreaterThan(0);
+    // The sensitivity table follows the same rule.
+    const grid = await service.sensitivity(
+      SIG,
+      CAPS,
+      { strategy: 'trade', scenario: 'no-net-metering', profile: 'own' },
+      NOW,
+    );
+    expect(grid.cells.every((c) => c.payback.state === 'never')).toBe(true);
   });
 
   it('gives an empty result without any data', async () => {
@@ -189,7 +210,7 @@ describe('BatteryService', () => {
     saveSettings();
     saveTariffs([single]);
     const result = await service.simulation(SIG, CAPS, {}, NOW);
-    expect(result.profiles[0]).toEqual({ profile: 'own', scenarios: [] });
+    expect(result.profiles[0]).toEqual({ profile: 'own', dynamic: false, scenarios: [] });
   });
 
   it('validates the range', async () => {

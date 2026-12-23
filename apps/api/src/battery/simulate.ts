@@ -32,7 +32,7 @@ const exportOf = (day: DayUsage) =>
  * Runs the battery over consecutive days in order, starting empty. Unknown quarters and skipped
  * days leave the state of charge unchanged. A strategy with a price plan gets a new plan every
  * day from the real state of charge, over that day and the next (§5.4); a quarter without a
- * known price is not traded in.
+ * known price is not traded in, and neither is a day whose tariff is not dynamic.
  */
 export function simulateDays(
   days: DayUsage[],
@@ -40,6 +40,8 @@ export function simulateDays(
   strategy: StrategyDefinition,
   skipped: ReadonlySet<string>,
   dayKey: (day: DayUsage) => string,
+  /** Whether prices drive the plan on this day: only a dynamic contract rewards trading. */
+  priced: (day: DayUsage) => boolean = () => true,
 ): SimulatedDay[] {
   let soc = 0;
   return days.map((day, dayIndex) => {
@@ -48,7 +50,11 @@ export function simulateDays(
     let plan: ReturnType<typeof planDay> | undefined;
     if (strategy.plan) {
       const tomorrow = days[dayIndex + 1];
-      const prices = [...day.quarters, ...(tomorrow?.quarters ?? [])].map((q) => q?.price);
+      // With a fixed tariff the market price changes nothing on the bill: no spread, no trading.
+      const prices = [...day.quarters, ...(tomorrow?.quarters ?? [])].map((q, i) => {
+        const owner = i < day.quarters.length ? day : tomorrow;
+        return owner && priced(owner) ? q?.price : undefined;
+      });
       plan = planDay(physics, soc, prices, day.quarters.length);
     }
     const past = days
