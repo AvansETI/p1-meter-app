@@ -33,7 +33,8 @@ import { CostViews } from './costs/views';
 import { CostCache } from './db/costs';
 import { costRoutes } from './routes/costs';
 import { BATTERY_RUNS_PER_HOUR, BATTERY_WRITES_PER_HOUR, batteryRoutes } from './routes/battery';
-import { SOLAR_WRITES_PER_HOUR, solarRoutes } from './routes/solar';
+import { SOLAR_RUNS_PER_HOUR, SOLAR_WRITES_PER_HOUR, solarRoutes } from './routes/solar';
+import { SolarService } from './solar/service';
 import { TARIFF_WRITES_PER_HOUR, tariffRoutes } from './routes/tariffs';
 import { PriceJob, httpFetchers } from './prices/job';
 import { InfluxPriceStore, type PriceReader } from './prices/store';
@@ -297,11 +298,12 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: TARIFF_WRITES_PER_HOUR,
       });
+      const batteryService = new BatteryService(source, costs, tariffs, battery);
       await api.register(batteryRoutes, {
         sessions,
         capabilities,
         battery,
-        simulation: new BatteryService(source, costs, tariffs, battery),
+        simulation: batteryService,
         runs: new AttemptCounter(HOUR_MS),
         sensitivityRuns: new AttemptCounter(HOUR_MS),
         runsPerHour: BATTERY_RUNS_PER_HOUR,
@@ -312,6 +314,16 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         sessions,
         capabilities,
         solar,
+        simulation: new SolarService(batteryService, tariffs, solar, {
+          stationOf: (signature) => {
+            const station = gas.stationOf(signature);
+            if (station !== undefined) openData.useStation(station);
+            return station;
+          },
+          hours: (station, from, to) => openDataStore.hourlyRadiation(station, from, to),
+        }),
+        runs: new AttemptCounter(HOUR_MS),
+        runsPerHour: SOLAR_RUNS_PER_HOUR,
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: SOLAR_WRITES_PER_HOUR,
       });
