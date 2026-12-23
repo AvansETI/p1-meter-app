@@ -186,14 +186,19 @@ to 200 quarters) and only today's part is executed; without next-day prices the 
 - Dynamic programme over the quarters; state is `soc` in `N = 40` equal steps; an action is a
   charge or discharge to any reachable level within the power limits (bounded number of
   transitions per quarter because of §4.2). The value per quarter is `−p × c + p × d`.
-- A cycle must pay for its losses: a discharge is only planned when `p_discharge × η² − p_charge
-  > minSpread`, with `minSpread = 0.02`EUR/kWh (constant, excl. VAT, avoids cycling on noise).
-Enforced by charging a cost`minSpread` per kWh charged.
+- A cycle must pay for its losses: a discharge is only planned when `p_discharge × η² − p_charge >
+minSpread`, with `minSpread = 0.02` EUR/kWh (constant, excl. VAT, avoids cycling on noise).
+  Enforced by charging `minSpread` per kWh charged.
 - Terminal value 0 at the end of the horizon; start state is the real `soc` of the simulation, so
   days run in order and depend on earlier days. Planned intentions are executed by §4.2, so a
   plan that is wrong about the household simply under-delivers.
 - Per day the plan yields `charge quarters`, `deliver quarters` and the `charge threshold` (the
   highest price of a planned charge quarter, used in §5.3).
+- **Changed during implementation (#125):** the number of steps is not fixed at 40: the step is
+  the smallest of `U / 40` and half the energy that one quarter can move in either direction
+  (at most 400 steps), so a slow discharge power still gets at least one step per quarter. A
+  quarter without a known price (usage unknown) is never traded in, but energy is held through it.
+  Measured: 0.2 s per simulated year at 5-10 kWh and 0.7 s at 40 kWh, per strategy.
 - Cost: about `200 × 40 × 10` operations per day; one year of one strategy stays well under a
   second. To be measured in the build; if too slow, the number of steps `N` is the knob.
 
