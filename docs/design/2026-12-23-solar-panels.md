@@ -55,6 +55,7 @@ provides the hourly **global radiation** (KNMI hourly data, variable `Q`, J/cm²
 
 - The open-data job fetches and stores `Q` next to the hourly temperature, from `HOURLY_FROM_YEAR`, with the same retry, refresh and storage rules; only for stations in use.
 - Per hour: `G` (kWh/m²) = `Q / 360`. The part on the tilted panel plane follows from a standard transposition model (split of `G` in direct and diffuse with Erbs, then isotropic sky for the diffuse part), using the sun position at the station for that hour, the azimuth and the tilt of the settings.
+- **Orientation correction:** azimuth and tilt enter through this transposition, hour by hour: the same radiation gives a different yield on a south roof than on an east-west or flat roof, and east and west panels produce earlier or later in the day. The result explanation shows the correction as a figure: yield relative to the same installation facing south at 35°.
 - `production = kWp × planeIrradiation × performanceRatio × (1 − shading/100)`, with one performance ratio (about 0.85 for temperature, inverter and cable losses, one constant).
 - An hour is spread over its four quarters with the sun's elevation at each quarter, so the quarters add up to the hour.
 - Hours without radiation data on a day: the day uses §4.2 for the missing hours; days with no data at all are skipped like days without usage, and the page counts them.
@@ -103,6 +104,7 @@ New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar
 
 ## 8. Tests
 
+- Orientation: east and west of the same tilt give mirrored days and an equal yield; south 35° is the highest of the table in the Netherlands; flat is lower than south 35° in winter and close to it in June; the correction figure shown equals the yield ratio to south 35°.
 - Radiation: hand-computed hour (known sun position, south 35° versus flat), quarters add up to the hour, missing hours fall back to the standard profile, a year of radiation gives a plausible yield per kWp.
 - Yield model: monthly shares add up to 1, a day shape adds up to 1, orientation factors (south 35° = 1, symmetric east and west), shading scales linearly.
 - Battery: the same `BatterySettingsSchema` cases as #125; the four strategies keep the energy balance on the flows after the panels.
