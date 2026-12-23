@@ -24,7 +24,8 @@
     "profile": "Household energy profile",
     "gas": "Gas",
     "electricity": "Electricity",
-    "battery": "Home battery"
+    "battery": "Home battery",
+    "solar": "Solar panels"
   },
   "admin": {
     "menu": "Admin",
@@ -1263,6 +1264,103 @@
     "costsNoTariff": "Fill in your tariffs to see the costs.",
     "fillTariffs": "Fill in tariffs",
     "costsHours": "Costs per hour on {{day}}"
+  },
+  "solar": {
+    "title": "Solar panels",
+    "intro": "What would solar panels have earned on your own past data? Next to your real meter data, the yield of the planned installation is simulated every quarter hour.",
+    "unavailable": "The solar panel results are unavailable right now.",
+    "calculating": "The analysis is being made… this can take a moment.",
+    "settings": {
+      "title": "Solar panels",
+      "save": "Save",
+      "saved": "Saved.",
+      "invalid": "Check the values: they must be within the limits in the explanation.",
+      "conflict": "The settings were changed elsewhere. They have been reloaded; check them and save again.",
+      "rateLimited": "Too many changes. Try again later.",
+      "failed": "Saving failed. Try again.",
+      "panels": "Number of panels",
+      "wattPeakPerPanel": "Power per panel (Wp)",
+      "azimuthDegrees": "Direction (degrees)",
+      "tiltDegrees": "Tilt (degrees)",
+      "shadingPercent": "Shading (%)",
+      "priceEur": "Installation price (€)",
+      "totalKwp": "Total: {{kwp}} kWp",
+      "yieldTitle": "Calculate the yield with",
+      "yield": {
+        "station": "Measured solar radiation of the weather station",
+        "standard": "Standard yield profile"
+      },
+      "locationHint": "Enter the first two digits of your postcode, or pick a weather station in the energy profile, for the measured radiation. Without them the standard profile is used.",
+      "stationInUse": "Weather station in use: {{station}}.",
+      "addBattery": "Add a battery",
+      "batteryTitle": "Battery",
+      "summary": "{{panels}} panels · {{kwp}} kWp · {{direction}}° · {{tilt}}° · {{price}}",
+      "expand": "Show settings",
+      "collapse": "Hide settings"
+    },
+    "info": {
+      "label": "Explanation: {{setting}}",
+      "panels": "The number of panels you are considering, between 1 and 200.",
+      "wattPeakPerPanel": "The peak power of one panel in Wp, between 50 and 1000. Default 400 Wp. The total is the number of panels times this power.",
+      "azimuthDegrees": "The direction the panels face: 180 is south, 90 east, 270 west and 0 north. Between 0 and 360. South yields the most.",
+      "tiltDegrees": "The angle of the panels with the horizontal: 0 is flat, 90 is vertical. Default 35 degrees, a common pitched roof.",
+      "shadingPercent": "The part of the yield lost to shade from trees, buildings or chimneys, between 0 and 100 %. Default 0.",
+      "priceEur": "What the installation costs, installed. Between 0 and 200,000 euros. Used for the payback time; with a battery its price is added.",
+      "yield": "With measurements, the analysis uses the actual solar radiation of the nearest KNMI station, converted to the direction and tilt of your panels. The standard profile uses an average year for the Netherlands."
+    },
+    "option": {
+      "panels": "Panels only",
+      "withBattery": "Panels + battery: {{strategy}}"
+    },
+    "summary": {
+      "title": "Result",
+      "yield": "Yield, last 12 months",
+      "payback": "Payback",
+      "production": "Production",
+      "selfConsumption": "Self-consumption",
+      "feedIn": "Feed-in",
+      "baseline": "Electricity cost without panels over the last 12 months: {{eur}}.",
+      "notEnoughHint": "At least 300 days with usage and prices are needed in the last 12 months.",
+      "withBatteryOnly": "Including battery"
+    },
+    "source": {
+      "station": "Calculated with the measured solar radiation of weather station {{station}}.",
+      "stationGaps": "{{percent}} % of the daylight hours had no measurement and use the standard profile.",
+      "chosen": "Calculated with a standard yield profile for the Netherlands: about 900 kWh per kWp per year facing south at 35 degrees.",
+      "no-station": "Calculated with a standard yield profile for the Netherlands. Enter your postcode for the measured solar radiation.",
+      "no-radiation": "This weather station has no solar radiation available yet, so a standard yield profile was used.",
+      "orientation": "Direction and tilt give {{percent}} % of the yield of south at 35 degrees."
+    },
+    "monthsTitle": "Per month",
+    "monthsChart": "Production per month: self-consumption and feed-in",
+    "selfConsumption": "Self-consumption",
+    "feedIn": "Feed-in",
+    "yearsTitle": "Per year",
+    "year": "Year",
+    "production": "Production",
+    "yieldShort": "Yield",
+    "partial": "part of the year",
+    "notesTitle": "Note",
+    "note": {
+      "model": "A simulation on your own past meter data, as if the panels had been there. Yield and payback depend on weather, behaviour, prices and the net metering rules.",
+      "has-solar": "Your profile says you already have solar panels. The meter data then already contains their effect. Enter only the extra panels in the settings: the result is then an indication of the extra yield.",
+      "battery": "With a battery the results per strategy are modelled as on the Home battery page; strategies that trade need a dynamic contract."
+    },
+    "calc": {
+      "label": "Explanation of the result: {{option}}",
+      "needsDynamic": "Needs a dynamic contract. With a fixed price the market price changes nothing on your bill, so this strategy earns nothing.",
+      "cost": "Electricity cost over the last 12 months without panels: {{baseline}}; with this installation: {{after}}.",
+      "yield": "Yield = {{baseline}} − {{after}} = {{yield}}.",
+      "scaled": "Based on {{days}} days with usage and prices out of the last 365; the result is scaled up to a full year.",
+      "payback": "Payback = {{price}} ÷ yield {{yield}} = {{years}} years.",
+      "paybackBattery": "Payback = panels {{panels}} + battery {{battery}} = {{price}}, divided by the yield {{yield}} = {{years}} years.",
+      "flows": "Production {{production}} kWh, of which {{self}} kWh self-consumption ({{selfPercent}} %) and {{feedIn}} kWh feed-in ({{feedPercent}} %), per year.",
+      "paybackNever": "There is no payback: the yield is zero or negative.",
+      "paybackNone": "There is no payback: fewer than 300 days with usage and prices in the last 12 months.",
+      "installation": "Installation: {{panels}} panels of {{wp}} Wp ({{kwp}} kWp), direction {{direction}}°, tilt {{tilt}}°, shading {{shading}} %.",
+      "scenario": "Scenario: {{scenario}}.",
+      "profile": "Tariffs: {{profile}}."
+    }
   },
   "battery": {
     "title": "Home battery",
