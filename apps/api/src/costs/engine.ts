@@ -106,8 +106,8 @@ function electricity(
   usage: DayUsage,
   period: TariffPeriod,
   start: Balance,
+  netMetering: boolean,
 ): { quarterEur: number[]; balance: Balance } | undefined {
-  const netMetering = usage.date.year <= LAST_NET_METERING_YEAR;
   const e = period.electricity;
   const { compensationPerKwh: compensation, feePerKwh: fee } = period.export;
   // Dynamic export earns the day-ahead price, plus the import markup back while net metering
@@ -187,8 +187,17 @@ function advance(usage: DayUsage, start: Balance): Balance {
   return balance;
 }
 
-/** Cost of one local day for one tariff profile, continuing the running year balance. */
-export function dayCost(usage: DayUsage, periods: TariffPeriod[], previous: Balance): DayResult {
+/**
+ * Cost of one local day for one tariff profile, continuing the running year balance.
+ * `netMetering` forces the regime (home battery simulation, #125); by default it follows the
+ * calendar year of the day.
+ */
+export function dayCost(
+  usage: DayUsage,
+  periods: TariffPeriod[],
+  previous: Balance,
+  netMetering: boolean = usage.date.year <= LAST_NET_METERING_YEAR,
+): DayResult {
   // Net metering is settled per calendar year.
   const start = previous.year === usage.date.year ? previous : emptyBalance(usage.date.year);
   const unknown = (reason: Unknown): DayResult => ({
@@ -203,7 +212,7 @@ export function dayCost(usage: DayUsage, periods: TariffPeriod[], previous: Bala
     return unknown('no-usage');
   }
 
-  const power = electricity(usage, period, start);
+  const power = electricity(usage, period, start, netMetering);
   if (!power) return unknown('no-price');
 
   let gasEur = 0;
