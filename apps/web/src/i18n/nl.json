@@ -23,7 +23,8 @@
     "intro": "Analyses van je energieverbruik.",
     "profile": "Profiel",
     "gas": "Gas",
-    "electricity": "Elektriciteit"
+    "electricity": "Elektriciteit",
+    "battery": "Thuisbatterij"
   },
   "admin": {
     "menu": "Admin",
@@ -1261,5 +1262,109 @@
     "costsNoTariff": "Vul uw tarieven in om de kosten te zien.",
     "fillTariffs": "Tarieven invullen",
     "costsHours": "Kosten per uur op {{day}}"
+  },
+  "battery": {
+    "title": "Thuisbatterij",
+    "intro": "Wat had een thuisbatterij op jouw eigen gegevens uit het verleden opgeleverd? Naast je echte meterdata wordt per kwartier een virtuele batterij gesimuleerd.",
+    "unavailable": "De batterijresultaten zijn nu niet beschikbaar.",
+    "retry": "Opnieuw proberen",
+    "settings": {
+      "title": "Batterij",
+      "save": "Opslaan",
+      "saved": "Opgeslagen.",
+      "invalid": "Controleer de waarden: ze moeten binnen de grenzen uit de uitleg vallen.",
+      "conflict": "De instellingen zijn elders gewijzigd. Ze zijn opnieuw geladen; controleer ze en sla opnieuw op.",
+      "rateLimited": "Te veel wijzigingen. Probeer het later opnieuw.",
+      "failed": "Opslaan is mislukt. Probeer het opnieuw.",
+      "optional": "optioneel",
+      "scenarioTitle": "Zonder salderen",
+      "scenarioHint": "Alleen gebruikt voor het scenario zonder salderen (vanaf 2027). Leeg laten om je tarieven te gebruiken.",
+      "capacityKwh": "Capaciteit (kWh)",
+      "depthOfDischargePercent": "Ontladingsdiepte (%)",
+      "purchaseEur": "Aanschafprijs (€)",
+      "roundTripEfficiencyPercent": "Rendement heen en terug (%)",
+      "maxChargeW": "Max. laadvermogen (W)",
+      "maxDischargeW": "Max. ontlaadvermogen (W)",
+      "compensationPerKwh": "Terugleververgoeding (€/kWh)",
+      "feePerKwh": "Terugleverkosten (€/kWh)"
+    },
+    "info": {
+      "label": "Uitleg: {{setting}}",
+      "capacityKwh": "De nominale capaciteit van de batterij, zoals op het gegevensblad. Tussen 0,5 en 100 kWh. Er wordt maar een deel van gebruikt, zie ontladingsdiepte.",
+      "depthOfDischargePercent": "Het deel van de nominale capaciteit dat echt wordt gebruikt, tussen 10 en 100 %. Standaard 90 %: de bruikbare capaciteit is de nominale capaciteit maal dit percentage, want een batterij hoort niet helemaal leeg of vol te gaan.",
+      "purchaseEur": "Wat de batterij je kost, geïnstalleerd. Tussen 0 en 100.000 euro. Wordt gebruikt voor de terugverdientijd; in de gevoeligheidstabel kost een grotere batterij evenredig meer.",
+      "roundTripEfficiencyPercent": "Het deel van de energie dat erin gaat en er weer uitkomt, tussen 50 en 100 %. Standaard 85 %. De rest gaat als warmte verloren in de batterij en de omvormer.",
+      "maxChargeW": "Het meeste vermogen waarmee de batterij laadt, tussen 100 en 20.000 W. Standaard 2000 W. Bepaalt hoe snel hij laadt van de zon of het net.",
+      "maxDischargeW": "Het meeste vermogen dat de batterij afgeeft, tussen 100 en 20.000 W. Standaard 800 W, de gebruikelijke grens van een stekkeromvormer. Bepaalt hoeveel van je verbruik hij in één keer kan dekken.",
+      "compensationPerKwh": "Wat je per teruggeleverde kWh krijgt als salderen is afgelopen. Alleen voor een vast tarief; bij een dynamisch tarief geldt de marktprijs. Tussen 0 en 1 euro. Leeg: uit je tarieven.",
+      "feePerKwh": "Wat de leverancier per teruggeleverde kWh rekent als salderen is afgelopen; negatief is een bonus. Tussen -1 en 1 euro. Leeg: uit je tarieven."
+    },
+    "profile": {
+      "own": "Mijn tarieven",
+      "compare": "Vergelijkingstarieven",
+      "label": "Tarieven"
+    },
+    "scenario": {
+      "label": "Scenario",
+      "net-metering": "Met salderen",
+      "no-net-metering": "Zonder salderen (vanaf 2027)"
+    },
+    "strategy": {
+      "self": "Zelfverbruik",
+      "trade": "Handelen",
+      "self-cheap": "Zelfverbruik + goedkoop inkopen"
+    },
+    "strategyHint": {
+      "self": "Slaat je overschot (zon) op en geeft het terug als je stroom gebruikt.",
+      "trade": "Laadt bij lage en ontlaadt bij hoge day-ahead-prijzen, los van je verbruik.",
+      "self-cheap": "Zelfverbruik, plus laden van het net in de goedkoopste kwartieren."
+    },
+    "summary": {
+      "title": "Resultaat",
+      "yield": "Opbrengst, laatste 12 maanden",
+      "payback": "Terugverdientijd",
+      "baseline": "Stroomkosten zonder batterij over de laatste 12 maanden: {{eur}}.",
+      "years": "{{years}} jaar",
+      "over30": "meer dan 30 jaar",
+      "never": "nooit: geen opbrengst",
+      "notEnough": "te weinig gegevens",
+      "notEnoughHint": "Er zijn minstens 300 dagen met verbruik en prijzen nodig in de laatste 12 maanden."
+    },
+    "noTariff": "Dit tariefprofiel heeft nog geen tarieven, dus er is niets te berekenen.",
+    "fillTariffs": "Tarieven invullen",
+    "noData": "Er zijn nog geen gegevens om te simuleren.",
+    "monthsTitle": "Opbrengst per maand",
+    "monthsChart": "Opbrengst per maand voor elke strategie",
+    "yearsTitle": "Per jaar",
+    "year": "Jaar",
+    "month": "Maand",
+    "cost": "Kosten zonder batterij",
+    "costBattery": "Kosten met batterij",
+    "yieldShort": "Opbrengst",
+    "cycles": "Cycli",
+    "partial": "deel van het jaar",
+    "sensitivityTitle": "Gevoeligheid",
+    "sensitivityHint": "Terugverdientijd in jaren voor andere capaciteiten en rendementen. De aanschafprijs schaalt lineair met de capaciteit.",
+    "sensitivityShow": "Gevoeligheid tonen",
+    "sensitivityUnavailable": "De gevoeligheidstabel is nu niet beschikbaar.",
+    "capacity": "Capaciteit",
+    "efficiency": "Rendement",
+    "yearsShort": "{{years}} j",
+    "over30Short": "> 30 j",
+    "neverShort": "nooit",
+    "noDataShort": "—",
+    "notesTitle": "Let op",
+    "note": {
+      "model": "Een simulatie op je eigen meterdata uit het verleden, alsof de batterij er niet was. De werkelijkheid hangt af van weer, gedrag en prijzen.",
+      "export-override": "Zonder salderen gelden de vergoeding en kosten uit de batterij-instellingen in plaats van die uit je tarieven.",
+      "no-dynamic-profile": "Handelen gebruikt day-ahead-prijzen; geen van je tariefprofielen is dynamisch, dus dit is slechts een indicatie.",
+      "has-battery": "Je profiel zegt dat je al een batterij hebt. De meterdata bevat dan al het effect ervan. Vul bij de instellingen alleen de extra batterij in: het resultaat is dan de meeropbrengst van die batterij, hooguit een indicatie. De simulatie weet niet wat je eerste batterij doet (bijvoorbeeld laden van het net) en modelleert geen twee batterijen die elkaar bijsturen, dus zie het als bovengrens."
+    },
+    "skipped": "{{count}} dagen weggelaten",
+    "skippedHint": "Dagen zonder verbruik of zonder prijzen zijn uit alle cijfers weggelaten.",
+    "reason": {
+      "no-price": "geen prijzen",
+      "no-usage": "geen verbruik"
+    }
   }
 }

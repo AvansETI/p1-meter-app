@@ -329,6 +329,16 @@ States: loading uses the existing hourglass; `no_settings` shows only card 1; `n
 and `never` show the messages of §6.1 instead of a number; results are calculated on the server,
 the app only draws them. Texts in Dutch and English in the existing i18n files.
 
+> **Changed during implementation (#125):** the explanation of a setting opens inline below the
+> field (toggle button with `aria-expanded`) instead of in a popover or sheet, so it works the
+> same on iOS, Android and desktop. The sensitivity table is only requested when the user asks
+> for it (it is the heaviest call). The comparison profile switch is shown only when the API
+> returns a comparison profile.
+
+> **Existing battery (#125):** with `battery` set in the profile the page tells the user to enter
+> only the extra battery and to read the result as an upper limit (the first battery's behaviour
+> is unknown and two batteries steering each other is not modelled).
+
 ## 9. Tests
 
 Pure functions (Vitest, no clock, no network):

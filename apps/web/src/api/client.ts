@@ -6,6 +6,14 @@ import {
   GasSeriesSchema,
   HistorySchema,
   TariffsResponseSchema,
+  BatterySettingsResponseSchema,
+  BatterySimulationSchema,
+  BatterySensitivitySchema,
+  type BatterySettings,
+  type BatterySettingsResponse,
+  type BatterySimulation,
+  type BatterySensitivity,
+  type BatterySensitivityQuery,
   CostsTodaySchema,
   TariffVersionSchema,
   LiveSnapshotSchema,
@@ -227,6 +235,35 @@ export class ApiClient {
       { method: 'DELETE', headers: { 'if-match': String(current) } },
       TariffsResponseSchema,
     );
+  }
+
+  getBatterySettings(): Promise<ApiResult<BatterySettingsResponse>> {
+    return this.authorized('/battery/settings', {}, BatterySettingsResponseSchema);
+  }
+
+  /** Saves if `version` is still current (0 for the first save); otherwise `conflict`. */
+  saveBatterySettings(
+    settings: BatterySettings,
+    version: number,
+  ): Promise<ApiResult<BatterySettingsResponse>> {
+    return this.authorized(
+      '/battery/settings',
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', 'if-match': String(version) },
+        body: JSON.stringify(settings),
+      },
+      BatterySettingsResponseSchema,
+    );
+  }
+
+  getBatterySimulation(): Promise<ApiResult<BatterySimulation>> {
+    return this.authorized('/battery/simulation', {}, BatterySimulationSchema);
+  }
+
+  getBatterySensitivity(query: BatterySensitivityQuery): Promise<ApiResult<BatterySensitivity>> {
+    const params = new URLSearchParams(query).toString();
+    return this.authorized(`/battery/sensitivity?${params}`, {}, BatterySensitivitySchema);
   }
 
   getHistory(period: Period, date: string): Promise<ApiResult<History>> {

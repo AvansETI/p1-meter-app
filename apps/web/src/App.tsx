@@ -19,6 +19,7 @@ import { useGasWarmup } from './gas/queries';
 import { useGasSettingsSync } from './gas/sync';
 import { navItems } from './navigation';
 import AboutPage from './pages/AboutPage';
+import BatteryPage from './pages/BatteryPage';
 import ElectricityPage from './pages/ElectricityPage';
 import GasPage from './pages/GasPage';
 import AnalysisPage from './pages/AnalysisPage';
@@ -75,6 +76,10 @@ function MainLayout() {
             <Route
               path="/analysis/electricity"
               element={showAnalysis ? <ElectricityPage /> : <Navigate to="/live" replace />}
+            />
+            <Route
+              path="/analysis/battery"
+              element={showAnalysis ? <BatteryPage /> : <Navigate to="/live" replace />}
             />
             <Route
               path="/analysis/gas"

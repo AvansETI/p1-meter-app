@@ -23,7 +23,8 @@
     "intro": "Analyses of your energy use.",
     "profile": "Profile",
     "gas": "Gas",
-    "electricity": "Electricity"
+    "electricity": "Electricity",
+    "battery": "Home battery"
   },
   "admin": {
     "menu": "Admin",
@@ -1261,5 +1262,109 @@
     "costsNoTariff": "Fill in your tariffs to see the costs.",
     "fillTariffs": "Fill in tariffs",
     "costsHours": "Costs per hour on {{day}}"
+  },
+  "battery": {
+    "title": "Home battery",
+    "intro": "What would a home battery have earned on your own past data? A virtual battery is simulated per quarter hour, next to your real meter data.",
+    "unavailable": "The battery results are unavailable right now.",
+    "retry": "Try again",
+    "settings": {
+      "title": "Battery",
+      "save": "Save",
+      "saved": "Saved.",
+      "invalid": "Check the values: they must be within the limits given in the explanation.",
+      "conflict": "The settings were changed elsewhere. They have been reloaded; check them and save again.",
+      "rateLimited": "Too many changes. Try again later.",
+      "failed": "Saving failed. Try again.",
+      "optional": "optional",
+      "scenarioTitle": "Without net metering",
+      "scenarioHint": "Only used for the scenario without net metering (from 2027). Leave empty to use your tariffs.",
+      "capacityKwh": "Capacity (kWh)",
+      "depthOfDischargePercent": "Depth of discharge (%)",
+      "purchaseEur": "Purchase price (€)",
+      "roundTripEfficiencyPercent": "Round-trip efficiency (%)",
+      "maxChargeW": "Max charge power (W)",
+      "maxDischargeW": "Max discharge power (W)",
+      "compensationPerKwh": "Feed-in compensation (€/kWh)",
+      "feePerKwh": "Selling fee (€/kWh)"
+    },
+    "info": {
+      "label": "Explanation: {{setting}}",
+      "capacityKwh": "The rated (nominal) capacity of the battery, as on its data sheet. Between 0.5 and 100 kWh. Only part of it is used, see depth of discharge.",
+      "depthOfDischargePercent": "The share of the nominal capacity that is actually used, between 10 and 100 %. Default 90 %: the usable capacity is the nominal capacity times this percentage, because a battery should not be emptied and filled completely.",
+      "purchaseEur": "What the battery costs you, installed. Between 0 and 100,000 euro. Used for the payback time; a larger battery in the sensitivity table is assumed to cost proportionally more.",
+      "roundTripEfficiencyPercent": "The share of the energy put in that comes out again, between 50 and 100 %. Default 85 %. The rest is lost as heat in the battery and the inverter.",
+      "maxChargeW": "The most power the battery takes in, between 100 and 20,000 W. Default 2000 W. Limits how fast it charges from the sun or the grid.",
+      "maxDischargeW": "The most power the battery gives out, between 100 and 20,000 W. Default 800 W, the usual limit for a plug-in inverter. Limits how much of your use it can cover at once.",
+      "compensationPerKwh": "What you get per kWh fed in once net metering has ended. Only for a fixed tariff; with a dynamic tariff the market price is used. Between 0 and 1 euro. Empty: from your tariffs.",
+      "feePerKwh": "What the supplier charges per kWh fed in once net metering has ended; negative is a bonus. Between -1 and 1 euro. Empty: from your tariffs."
+    },
+    "profile": {
+      "own": "My tariffs",
+      "compare": "Comparison tariffs",
+      "label": "Tariffs"
+    },
+    "scenario": {
+      "label": "Scenario",
+      "net-metering": "With net metering",
+      "no-net-metering": "Without net metering (from 2027)"
+    },
+    "strategy": {
+      "self": "Self-consumption",
+      "trade": "Trading",
+      "self-cheap": "Self-consumption + cheap buying"
+    },
+    "strategyHint": {
+      "self": "Stores your surplus (solar) and gives it back when you use power.",
+      "trade": "Charges at low and discharges at high day-ahead prices, regardless of your use.",
+      "self-cheap": "Self-consumption, plus charging from the grid in the cheapest quarters."
+    },
+    "summary": {
+      "title": "Result",
+      "yield": "Yield, last 12 months",
+      "payback": "Payback",
+      "baseline": "Electricity cost without battery over the last 12 months: {{eur}}.",
+      "years": "{{years}} years",
+      "over30": "more than 30 years",
+      "never": "never: no yield",
+      "notEnough": "not enough data",
+      "notEnoughHint": "At least 300 days with usage and prices are needed in the last 12 months."
+    },
+    "noTariff": "This tariff profile has no tariffs yet, so no results can be calculated.",
+    "fillTariffs": "Fill in tariffs",
+    "noData": "There is no data to simulate yet.",
+    "monthsTitle": "Yield per month",
+    "monthsChart": "Yield per month for every strategy",
+    "yearsTitle": "Per year",
+    "year": "Year",
+    "month": "Month",
+    "cost": "Cost without battery",
+    "costBattery": "Cost with battery",
+    "yieldShort": "Yield",
+    "cycles": "Cycles",
+    "partial": "partial year",
+    "sensitivityTitle": "Sensitivity",
+    "sensitivityHint": "Payback in years for other capacities and efficiencies. The purchase price is assumed to scale linearly with the capacity.",
+    "sensitivityShow": "Show sensitivity",
+    "sensitivityUnavailable": "The sensitivity table is unavailable right now.",
+    "capacity": "Capacity",
+    "efficiency": "Efficiency",
+    "yearsShort": "{{years}} y",
+    "over30Short": "> 30 y",
+    "neverShort": "never",
+    "noDataShort": "—",
+    "notesTitle": "Notes",
+    "note": {
+      "model": "A simulation on your past meter data, assuming the battery was not there. Real results depend on weather, behaviour and prices.",
+      "export-override": "Without net metering the compensation and fee from the battery settings are used instead of those in your tariffs.",
+      "no-dynamic-profile": "Trading uses day-ahead prices; none of your tariff profiles is dynamic, so it is only an indication.",
+      "has-battery": "Your profile says you already have a battery. The meter data then already contains its effect. Enter only the extra battery in the settings: the result is then the extra yield of that battery, an indication at best. The simulation does not know what your first battery does (for example charging from the grid) and does not model two batteries steering each other, so treat it as an upper limit."
+    },
+    "skipped": "{{count}} days left out",
+    "skippedHint": "Days without usage or without prices are left out of all figures.",
+    "reason": {
+      "no-price": "no prices",
+      "no-usage": "no usage"
+    }
   }
 }
