@@ -131,6 +131,11 @@ const MIGRATIONS: string[] = [
      version    INTEGER NOT NULL,
      updated_at TEXT NOT NULL
    );`,
+  // One heating choice (#138): a full heat pump moves into `heating`, and hot water is new. The
+  // old `heat_pump` column stays, unused.
+  `ALTER TABLE profiles ADD COLUMN hot_water TEXT;
+   UPDATE profiles SET heating = 'heatpump'
+     WHERE heat_pump = 1 AND (heating IS NULL OR heating = 'boiler');`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */

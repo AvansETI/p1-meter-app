@@ -12,7 +12,7 @@ import {
 import {
   addDays,
   formatPlainDate,
-  hasFullHeatPump,
+  noGasHeating,
   parsePlainDate,
   type GasAnalysis,
   type GasComparison,
@@ -257,9 +257,9 @@ export default function GasPage() {
   const { station, located } = stationOf(gas);
   const analysis = useGasAnalysis(emonId, gas, ready);
   const hourly = useGasHourly(emonId, gas, ready);
-  // A full heat pump has no meaningful gas heating: no gas comparison (§4.3 of the design).
-  const heatPump = hasFullHeatPump(gas.profile);
-  const comparison = useGasComparison(emonId, gas.profile, ready && !heatPump);
+  // A full heat pump or district heating has no own gas heating: no gas comparison (#138).
+  const noGas = noGasHeating(gas.profile);
+  const comparison = useGasComparison(emonId, gas.profile, ready && !noGas);
   // While the station's weather is still being fetched the analysis is meaningless.
   const data = analysis.data?.pending ? undefined : analysis.data;
   const periods = data
@@ -406,10 +406,15 @@ export default function GasPage() {
               </section>
               <section>
                 <h2 className="live__heading">{t('gas.compareTitle')}</h2>
-                {heatPump ? (
-                  <p className="history-hint">{t('gas.heatPumpNoComparison')}</p>
+                {noGas ? (
+                  <p className="history-hint">{t(`gas.noComparison.${noGas}`)}</p>
                 ) : comparison.data ? (
-                  <Comparison comparison={comparison.data} profile={gas.profile} />
+                  <>
+                    <Comparison comparison={comparison.data} profile={gas.profile} />
+                    {gas.profile.hotWater && gas.profile.hotWater !== 'gas' && (
+                      <p className="history-hint">{t('gas.hotWaterNote')}</p>
+                    )}
+                  </>
                 ) : comparison.isError ? (
                   <p className="live__error">{t('gas.unavailable')}</p>
                 ) : (

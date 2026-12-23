@@ -212,7 +212,7 @@ describe('ElectricityService comparison', () => {
   });
 
   it('never sends EV, heat pump or battery to CBS', async () => {
-    const result = await service().comparison(SIG, caps(), { ev: true, heatPump: true }, now);
+    const result = await service().comparison(SIG, caps(), { ev: true, heating: 'heatpump' }, now);
     expect(result.cbs!.profile).toEqual({});
   });
 

@@ -10,7 +10,7 @@ interface ProfileRow {
   solar: number | null;
   heating: string | null;
   ev: number | null;
-  heat_pump: number | null;
+  hot_water: string | null;
   battery: number | null;
 }
 
@@ -18,7 +18,7 @@ interface ProfileRow {
 export function loadSharedProfiles(db: DatabaseSync): Map<string, HouseholdProfile> {
   const rows = db
     .prepare(
-      'SELECT hash, type, area, period, residents, solar, heating, ev, heat_pump, battery FROM profiles',
+      'SELECT hash, type, area, period, residents, solar, heating, ev, hot_water, battery FROM profiles',
     )
     .all() as unknown as ProfileRow[];
   const flag = (value: number | null) => (value === null ? undefined : value === 1);
@@ -32,7 +32,7 @@ export function loadSharedProfiles(db: DatabaseSync): Map<string, HouseholdProfi
         solar: flag(row.solar),
         heating: row.heating ?? undefined,
         ev: flag(row.ev),
-        heatPump: flag(row.heat_pump),
+        hotWater: row.hot_water ?? undefined,
         battery: flag(row.battery),
       });
       return parsed.success ? [[row.hash, parsed.data] as const] : [];

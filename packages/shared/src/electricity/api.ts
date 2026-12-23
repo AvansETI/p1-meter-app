@@ -1,12 +1,14 @@
 /** Request and response shapes of the electricity analysis endpoints (design §7). */
 import { z } from 'zod';
 import { parsePlainDate } from '../calendar';
+import { ElectricityGroupSchema } from './group';
 import { CbsFiguresSchema, DistributionSchema } from '../gas/api';
 import {
   BUILD_PERIODS,
   DWELLING_TYPES,
   FLOOR_AREAS,
   HEATINGS,
+  HOT_WATERS,
   HouseholdProfileSchema,
   RESIDENTS,
 } from '../profile/household';
@@ -130,7 +132,7 @@ export const ElectricityComparisonQuerySchema = z.object({
   solar: flag.optional(),
   heating: z.enum(HEATINGS).optional(),
   ev: flag.optional(),
-  heatPump: flag.optional(),
+  hotWater: z.enum(HOT_WATERS).optional(),
   battery: flag.optional(),
 });
 
@@ -150,7 +152,7 @@ export const ElectricityComparisonSchema = z.object({
   /** Yearly import of all app households (design §6.3); null below 5 households. */
   all: DistributionSchema.nullable(),
   /** The narrowest shared-profile group with at least 5 households. */
-  group: DistributionSchema.extend({ profile: HouseholdProfileSchema }).nullable(),
+  group: DistributionSchema.extend({ profile: ElectricityGroupSchema }).nullable(),
   /** The CBS row for the profile (possibly broadened), design §6.2; null when none. */
   cbs: z
     .object({

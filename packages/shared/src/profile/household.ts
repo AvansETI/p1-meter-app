@@ -1,7 +1,7 @@
 /**
  * The household profile shared by the gas and electricity analyses
  * (docs/design/2026-12-11-electricity-analysis.md §4). The classes follow CBS StatLine 85140NED;
- * `ev`, `heatPump` and `battery` have no CBS class and never go into a CBS query.
+ * `ev`, `hotWater` and `battery` have no CBS class and never go into a CBS query.
  */
 import { z } from 'zod';
 
@@ -23,7 +23,9 @@ export const BUILD_PERIODS = [
   'gte2015',
 ] as const;
 export const RESIDENTS = ['1', '2', '3', '4', '5plus'] as const;
-export const HEATINGS = ['boiler', 'hybrid'] as const;
+/** Space heating (docs/design/2026-12-23-heating-choice.md §2). */
+export const HEATINGS = ['district', 'boiler', 'hybrid', 'heatpump'] as const;
+export const HOT_WATERS = ['electricBoiler', 'heatPumpBoiler', 'gas', 'district'] as const;
 
 /** Every field is optional: unknown fields count as CBS "Total" and as "unknown" for the flags. */
 export const HouseholdProfileSchema = z.object({
@@ -34,14 +36,18 @@ export const HouseholdProfileSchema = z.object({
   solar: z.boolean().optional(),
   heating: z.enum(HEATINGS).optional(),
   ev: z.boolean().optional(),
-  /** Hybrid stays in `heating`; this flag is a full (electric) heat pump. */
-  heatPump: z.boolean().optional(),
+  hotWater: z.enum(HOT_WATERS).optional(),
   battery: z.boolean().optional(),
 });
 export type HouseholdProfile = z.infer<typeof HouseholdProfileSchema>;
 export type HouseholdProfileField = keyof HouseholdProfile;
 
-/** A full heat pump: no meaningful gas heating, so the gas comparison is skipped (§4.3). */
-export function hasFullHeatPump(profile: HouseholdProfile): boolean {
-  return profile.heatPump === true && profile.heating !== 'hybrid' && profile.heating !== 'boiler';
+/**
+ * Why the gas comparison does not apply, if it does not: a full heat pump burns no gas and with
+ * district or block heating there is normally no own gas use (design §3).
+ */
+export function noGasHeating(profile: HouseholdProfile): 'heatpump' | 'district' | undefined {
+  return profile.heating === 'heatpump' || profile.heating === 'district'
+    ? profile.heating
+    : undefined;
 }

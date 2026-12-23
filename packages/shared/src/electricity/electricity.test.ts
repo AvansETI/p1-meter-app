@@ -184,16 +184,33 @@ describe('electricityGroupCandidates', () => {
       heating: 'hybrid',
     });
     expect(candidates).toEqual([
-      { type: 'terraced', residents: '2', solar: true, ev: true, battery: false },
-      { type: 'terraced', residents: '2', solar: true, ev: true },
+      { type: 'terraced', residents: '2', solar: true, ev: true, battery: false, heatPump: false },
+      { type: 'terraced', residents: '2', solar: true, ev: true, heatPump: false },
+      { type: 'terraced', residents: '2', solar: true, heatPump: false },
       { type: 'terraced', residents: '2', solar: true },
       { type: 'terraced', residents: '2' },
       { type: 'terraced' },
     ]);
   });
 
+  it('forms a heat pump step from the heating choice', () => {
+    expect(electricityGroupCandidates({ type: 'terraced', heating: 'heatpump' })).toEqual([
+      { type: 'terraced', heatPump: true },
+      { type: 'terraced' },
+    ]);
+    expect(electricityGroupCandidates({ type: 'terraced', heating: 'district' })[0]).toEqual({
+      type: 'terraced',
+      heatPump: false,
+    });
+    expect(matchesElectricityGroup({ heating: 'heatpump' }, { heatPump: true })).toBe(true);
+    expect(matchesElectricityGroup({ heating: 'hybrid' }, { heatPump: true })).toBe(false);
+    expect(electricityGroupCandidates({ hotWater: 'gas', type: 'terraced' })).toEqual([
+      { type: 'terraced' },
+    ]);
+  });
+
   it('has no group for an empty profile and matches on the fields a group sets', () => {
-    expect(electricityGroupCandidates({ heating: 'boiler' })).toEqual([]);
+    expect(electricityGroupCandidates({ hotWater: 'gas' })).toEqual([]);
     expect(matchesElectricityGroup({ residents: '2', ev: true }, { residents: '2' })).toBe(true);
     expect(matchesElectricityGroup({ residents: '2' }, { residents: '2', ev: true })).toBe(false);
   });

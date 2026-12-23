@@ -218,6 +218,22 @@ function migrateAnalysis(raw: unknown): unknown {
   return typeof enabled === 'boolean' ? { ...raw, analysis: { enabled } } : raw;
 }
 
+/**
+ * Heating is one choice (#138): the old `heatPump` flag becomes `heating: 'heatpump'` unless the
+ * household chose a hybrid heat pump. The flag is dropped by the schema.
+ */
+function migrateHeating(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null) return raw;
+  const gas = (raw as { gas?: unknown }).gas;
+  if (typeof gas !== 'object' || gas === null) return raw;
+  const profile = (gas as { profile?: unknown }).profile;
+  if (typeof profile !== 'object' || profile === null || !('heatPump' in profile)) return raw;
+  const { heatPump, ...rest } = profile as { heatPump?: unknown; heating?: unknown };
+  const heating = heatPump === true && rest.heating !== 'hybrid' ? 'heatpump' : rest.heating;
+  const next = heating === undefined ? rest : { ...rest, heating };
+  return { ...raw, gas: { ...gas, profile: next } };
+}
+
 /** Reads settings; falls back to defaults when storage is unavailable or the data is invalid. */
 export function loadSettings(
   storage: Storage | undefined = globalThis.localStorage,
@@ -225,7 +241,7 @@ export function loadSettings(
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw) return toStored(DEFAULT_SETTINGS);
-    const parsed = SettingsSchema.safeParse(migrateAnalysis(JSON.parse(raw)));
+    const parsed = SettingsSchema.safeParse(migrateHeating(migrateAnalysis(JSON.parse(raw))));
     return parsed.success ? parsed.data : toStored(DEFAULT_SETTINGS);
   } catch {
     return toStored(DEFAULT_SETTINGS);

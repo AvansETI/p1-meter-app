@@ -230,6 +230,15 @@ export default function GasSettingsPage() {
           <IonItem>
             <IonLabel className="ion-text-wrap">
               <p>{t('gas.cookingHelp')}</p>
+              {gas.profile.hotWater && (
+                <p>
+                  {t(
+                    gas.profile.hotWater === 'gas'
+                      ? 'gas.cookingHint.gas'
+                      : 'gas.cookingHint.other',
+                  )}
+                </p>
+              )}
             </IonLabel>
           </IonItem>
           {gas.cooking && (

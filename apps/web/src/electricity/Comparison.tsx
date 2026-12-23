@@ -1,4 +1,9 @@
-import type { Distribution, ElectricityComparison, HouseholdProfile } from '@p1/shared';
+import type {
+  Distribution,
+  ElectricityComparison,
+  ElectricityGroup,
+  HouseholdProfile,
+} from '@p1/shared';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Band, BandLegend, cbsBand, ProfileList } from '../gas/Comparison';
@@ -8,7 +13,7 @@ const whole = (v: number) => Math.round(v).toLocaleString('nl-NL');
 const kwh = (v: number) => `${whole(v)} kWh`;
 
 /** The group profile in words, with the flags that have no CBS class. */
-function groupSummary(profile: HouseholdProfile, t: TFunction): string {
+function groupSummary(profile: ElectricityGroup, t: TFunction): string {
   const flags = (['ev', 'heatPump', 'battery'] as const).flatMap((field) =>
     profile[field] === undefined
       ? []
@@ -140,10 +145,13 @@ export default function Comparison({
             </>
           )}
           <p className="history-hint">
-            {profile.ev === true || profile.heatPump === true
+            {profile.ev === true || profile.heating === 'heatpump'
               ? t('electricity.compareCbsNoteFlags')
               : t('electricity.compareCbsNote')}
           </p>
+          {(profile.hotWater === 'electricBoiler' || profile.hotWater === 'heatPumpBoiler') && (
+            <p className="history-hint">{t('electricity.hotWaterNote')}</p>
+          )}
         </div>
       ) : (
         <p className="history-hint">{t('electricity.compareNoCbs')}</p>
