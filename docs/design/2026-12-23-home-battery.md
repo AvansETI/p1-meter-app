@@ -1,7 +1,7 @@
 # Home battery analysis
 
 - Issue: #125
-- Status: **draft** (2026-12-23), waiting for approval
+- Status: **approved** (2026-12-23)
 - Date: 2026-12-23
 - Builds on: [costs](2026-11-09-costs.md), [electricity analysis](2026-12-11-electricity-analysis.md),
   [tariff fields](2026-11-17-tariff-fields.md), [multiple EMONs](2026-12-08-multiple-emons.md)
