@@ -1365,6 +1365,9 @@
     "reason": {
       "no-price": "no prices",
       "no-usage": "no usage"
-    }
+    },
+    "calculating": "Calculating the analysis… this can take a few seconds.",
+    "calculatingSensitivity": "Calculating the sensitivity table… this can take a few seconds.",
+    "saving": "Saving…"
   }
 }

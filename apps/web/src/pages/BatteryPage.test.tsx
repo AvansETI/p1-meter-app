@@ -176,6 +176,23 @@ describe('BatteryPage', () => {
     });
   });
 
+  it('shows a spinner with a message while the analysis is being made', async () => {
+    setup(stored());
+    expect(
+      await screen.findByText(/The analysis is being made|Calculating the analysis/),
+    ).toBeTruthy();
+    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(screen.queryByText(/Calculating the analysis/)).toBeNull();
+  });
+
+  it('shows a spinner with a message while the sensitivity table is calculated', async () => {
+    setup(stored());
+    fireEvent.click(await screen.findByText('Show sensitivity'));
+    expect(await screen.findByText(/Calculating the sensitivity table/)).toBeTruthy();
+    expect(await screen.findByText('2 kWh')).toBeTruthy();
+    expect(screen.queryByText(/Calculating the sensitivity table/)).toBeNull();
+  });
+
   it('shows yield and payback per strategy for the scenario without net metering', async () => {
     setup(stored());
     expect(await screen.findByText('Result')).toBeTruthy();

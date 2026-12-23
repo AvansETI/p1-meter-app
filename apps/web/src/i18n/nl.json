@@ -1365,6 +1365,9 @@
     "reason": {
       "no-price": "geen prijzen",
       "no-usage": "geen verbruik"
-    }
+    },
+    "calculating": "De analyse wordt gemaakt… dit kan even duren.",
+    "calculatingSensitivity": "De gevoeligheidstabel wordt berekend… dit kan even duren.",
+    "saving": "Opslaan…"
   }
 }
