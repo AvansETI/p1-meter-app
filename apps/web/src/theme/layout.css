@@ -1266,3 +1266,14 @@ ion-menu.app-side-menu ion-item.selected {
 ion-input.profile-detail-input input.native-input {
   text-align: end;
 }
+
+/*
+ * Side by side, the result spans the rows of the settings and the monthly chart, so the chart
+ * follows the settings directly, also when these are collapsed.
+ */
+@media (min-width: 992px) {
+  .battery-sections > .battery-results {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

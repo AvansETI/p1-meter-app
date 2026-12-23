@@ -142,7 +142,7 @@ function Results({
 
   return (
     <>
-      <section>
+      <section className="battery-results">
         <div className="gas-section-head">
           <h2 className="live__heading">{t('battery.summary.title')}</h2>
           <div className="gas-switch" role="group" aria-label={t('battery.scenario.label')}>
@@ -318,7 +318,7 @@ export default function BatteryPage() {
           {stored.isError && <p className="live__error">{t('battery.unavailable')}</p>}
           {stored.isPending && chartFallback}
           {stored.data && (
-            <div className="history-charts gas-sections">
+            <div className="history-charts gas-sections battery-sections">
               <SettingsCard emonId={settings.emonId} stored={stored.data} />
               {saved && simulation.isPending && <Busy message={t('battery.calculating')} />}
               {saved && simulation.isError && (
