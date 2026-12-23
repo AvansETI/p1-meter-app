@@ -92,8 +92,18 @@ const ProfileDetailsSchema = z.object({
   evKw: z.number().min(0.5).max(50).optional().catch(undefined),
   /** EV yearly distance in km. */
   evKm: z.number().min(0).max(200000).optional().catch(undefined),
+  /** Electric car: plug-in hybrid or full electric. */
+  evType: z.enum(['hybrid', 'electric']).optional().catch(undefined),
+  /** Home charging in kWh per year, only when entered (else estimated from `evKm`). */
+  evHomeKwh: z.number().min(0).max(100000).optional().catch(undefined),
+  /** Solar panels: number, Wp per panel and total kWp (the total follows panels and Wp). */
+  solarPanels: z.number().int().min(1).max(500).optional().catch(undefined),
+  solarWp: z.number().min(50).max(1000).optional().catch(undefined),
+  solarKwp: z.number().min(0.05).max(500).optional().catch(undefined),
   /** Battery capacity in kWh. */
   batteryKwh: z.number().min(0.1).max(500).optional().catch(undefined),
+  /** Battery power in kW. */
+  batteryKw: z.number().min(0.1).max(100).optional().catch(undefined),
 });
 export type ProfileDetails = z.infer<typeof ProfileDetailsSchema>;
 

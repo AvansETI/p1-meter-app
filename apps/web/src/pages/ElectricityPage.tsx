@@ -25,6 +25,7 @@ import {
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { formatEuro, formatKwh } from '../format';
 import { dateFormat } from '../i18n/dates';
+import { homeCharging } from '../profile/details';
 import { useSession } from '../session/context';
 import { useSettings } from '../settings/context';
 
@@ -159,7 +160,14 @@ export default function ElectricityPage() {
   const ready = state.status === 'ready';
   const analysis = useElectricityAnalysis(settings.emonId, threshold, ready);
   const data = analysis.data;
-  const comparison = useElectricityComparison(settings.emonId, settings.gas.profile, ready);
+  const details = settings.emons.find((emon) => emon.id === settings.emonId)?.details ?? {};
+  const charging = homeCharging(settings.gas.profile, details);
+  const comparison = useElectricityComparison(
+    settings.emonId,
+    settings.gas.profile,
+    ready,
+    charging?.kwh,
+  );
   const battery = settings.gas.profile.battery === true;
   // Feed-in is shown for solar households, or when the household has exported on 30+ days (§5.4).
   const showSolar =
@@ -318,7 +326,11 @@ export default function ElectricityPage() {
               {comparison.data && (
                 <section>
                   <h2 className="live__heading">{t('electricity.compareTitle')}</h2>
-                  <Comparison comparison={comparison.data} profile={settings.gas.profile} />
+                  <Comparison
+                    comparison={comparison.data}
+                    profile={settings.gas.profile}
+                    homeEstimated={charging?.estimated}
+                  />
                 </section>
               )}
             </div>

@@ -230,6 +230,25 @@ describe('ElectricityService comparison', () => {
     expect(result.own!.netKwh).toBeNull();
   });
 
+  it('subtracts home charging from the own value only, and never below zero', async () => {
+    const since = { year: 2025, month: 10, day: 1 };
+    const plain = await service(false, since).comparison(SIG, caps(), { residents: '2' }, now);
+    const base = plain.own!.importKwh;
+    expect(plain.own!.homeChargingKwh).toBe(0);
+    const corrected = await service(false, since).comparison(
+      SIG,
+      caps(),
+      { residents: '2' },
+      now,
+      400,
+    );
+    expect(corrected.own!.importKwh).toBe(base - 400);
+    expect(corrected.own!.perResidentKwh).toBe(Math.round((base - 400) / 2));
+    expect(corrected.own!.homeChargingKwh).toBe(400);
+    const huge = await service(false, since).comparison(SIG, caps(), {}, now, 1_000_000);
+    expect(huge.own!.importKwh).toBe(0);
+  });
+
   it('has no own value without 300 valid days (data since August only)', async () => {
     const result = await service().comparison(SIG, caps(), {}, now);
     expect(result.own).toBeNull();

@@ -57,9 +57,12 @@ function AppComparison({
 export default function Comparison({
   comparison,
   profile,
+  homeEstimated = false,
 }: {
   comparison: ElectricityComparison;
   profile: HouseholdProfile;
+  /** Whether the home charging that was subtracted is an estimate (else entered). */
+  homeEstimated?: boolean;
 }) {
   const { t } = useTranslation();
   const { own, all, group, cbs } = comparison;
@@ -71,6 +74,16 @@ export default function Comparison({
           ? t('electricity.compareOwnUnknown')
           : t('electricity.compareOwnReference', { kwh: whole(own.importKwh) })}
       </p>
+      {own !== null && own.homeChargingKwh > 0 && (
+        <p className="history-hint">
+          {t(
+            homeEstimated ? 'electricity.homeChargingEstimated' : 'electricity.homeChargingEntered',
+            {
+              kwh: whole(own.homeChargingKwh),
+            },
+          )}
+        </p>
+      )}
       {all ? (
         <AppComparison
           title={t('electricity.compareAll')}
