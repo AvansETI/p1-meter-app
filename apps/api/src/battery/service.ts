@@ -54,7 +54,7 @@ const plain = (value: string): PlainDate => parsePlainDate(value)!;
 const key = (date: PlainDate) => formatPlainDate(date);
 
 /** Marginal prices per quarter for the price-aware plan, from the tariff in force that day. */
-const quoteOn =
+export const quoteOn =
   (periods: TariffPeriod[], netMetering: boolean) =>
   (day: { date: PlainDate }, quarter: { price?: number }) => {
     const period = periodOn(periods, key(day.date));
@@ -64,7 +64,7 @@ const quoteOn =
   };
 
 /** Days on which the import price follows the market; only then do prices drive a plan. */
-const dynamicOn = (periods: TariffPeriod[]) => (day: { date: PlainDate }) =>
+export const dynamicOn = (periods: TariffPeriod[]) => (day: { date: PlainDate }) =>
   periodOn(periods, key(day.date))?.electricity.type === 'dynamic';
 
 /** Applies the scenario export overrides to a copy of the periods (design §3, §4.5). */
@@ -151,7 +151,7 @@ export class BatteryService {
   }
 
   /** Cached until the next full hour; concurrent requests share one run. */
-  private cached<T>(cacheKey: string, now: number, make: () => Promise<T>): Promise<T> {
+  cached<T>(cacheKey: string, now: number, make: () => Promise<T>): Promise<T> {
     for (const [k, v] of this.cache) if (v.expires <= now) this.cache.delete(k);
     const hit = this.cache.get(cacheKey);
     if (hit) return hit.run as Promise<T>;
@@ -162,7 +162,7 @@ export class BatteryService {
   }
 
   /** Quarter-hour usage with prices for a range, and the days that are skipped (§4.4). */
-  private async load(
+  async load(
     signature: string,
     capabilities: Capabilities,
     range: { from: PlainDate; to: PlainDate },

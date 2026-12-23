@@ -212,7 +212,7 @@ describe('BatteryPage', () => {
 
   it('shows a spinner with a message while the sensitivity table is calculated', async () => {
     setup(stored());
-    fireEvent.click(await screen.findByText('Show sensitivity'));
+    fireEvent.click(await screen.findByText('Show payback per capacity'));
     expect(await screen.findByText(/Calculating the sensitivity table/)).toBeTruthy();
     expect(await screen.findByText('2 kWh')).toBeTruthy();
     expect(screen.queryByText(/Calculating the sensitivity table/)).toBeNull();
@@ -246,7 +246,7 @@ describe('BatteryPage', () => {
     );
     expect(await screen.findByText(/no tariffs yet/)).toBeTruthy();
     expect(screen.getByText('Fill in tariffs')).toBeTruthy();
-    expect(screen.queryByText('Show sensitivity')).toBeNull();
+    expect(screen.queryByText('Show payback per capacity')).toBeNull();
   });
 
   it('shows how each result was calculated, behind an info button per strategy', async () => {
@@ -310,7 +310,7 @@ describe('BatteryPage', () => {
 
   it('loads the sensitivity table on request and marks the own cell', async () => {
     const fetch = setup(stored());
-    fireEvent.click(await screen.findByText('Show sensitivity'));
+    fireEvent.click(await screen.findByText('Show payback per capacity'));
     expect(await screen.findByText('2 kWh')).toBeTruthy();
     expect(screen.getByText('never')).toBeTruthy();
     const own = screen.getByText('10 y');

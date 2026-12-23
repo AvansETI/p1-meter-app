@@ -22,6 +22,7 @@ import { NAME_WRITES_PER_HOUR, nameRoutes } from './routes/name';
 import { adminRoutes, presetRoutes } from './routes/presets';
 import { BatteryService } from './battery/service';
 import { BatteryRepository } from './db/battery';
+import { SolarRepository } from './db/solar';
 import { TariffRepository } from './db/tariffs';
 import { liveRoutes } from './routes/live';
 import { logsRoutes } from './routes/logs';
@@ -32,6 +33,8 @@ import { CostViews } from './costs/views';
 import { CostCache } from './db/costs';
 import { costRoutes } from './routes/costs';
 import { BATTERY_RUNS_PER_HOUR, BATTERY_WRITES_PER_HOUR, batteryRoutes } from './routes/battery';
+import { SOLAR_RUNS_PER_HOUR, SOLAR_WRITES_PER_HOUR, solarRoutes } from './routes/solar';
+import { SolarService } from './solar/service';
 import { TARIFF_WRITES_PER_HOUR, tariffRoutes } from './routes/tariffs';
 import { PriceJob, httpFetchers } from './prices/job';
 import { InfluxPriceStore, type PriceReader } from './prices/store';
@@ -141,6 +144,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
   const db = openDatabase(config.NODE_ENV === 'test' ? ':memory:' : config.DATA_DIR);
   const tariffs = new TariffRepository(db);
   const battery = new BatteryRepository(db);
+  const solar = new SolarRepository(db);
   const presets = new PresetRepository(db);
   // Every opened or used session counts its household as an active user (#63).
   const usage = new UsageTracker(db);
@@ -294,16 +298,34 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: TARIFF_WRITES_PER_HOUR,
       });
+      const batteryService = new BatteryService(source, costs, tariffs, battery);
       await api.register(batteryRoutes, {
         sessions,
         capabilities,
         battery,
-        simulation: new BatteryService(source, costs, tariffs, battery),
+        simulation: batteryService,
         runs: new AttemptCounter(HOUR_MS),
         sensitivityRuns: new AttemptCounter(HOUR_MS),
         runsPerHour: BATTERY_RUNS_PER_HOUR,
         writes: new AttemptCounter(HOUR_MS),
         writesPerHour: BATTERY_WRITES_PER_HOUR,
+      });
+      await api.register(solarRoutes, {
+        sessions,
+        capabilities,
+        solar,
+        simulation: new SolarService(batteryService, tariffs, solar, {
+          stationOf: (signature, picked) => {
+            const station = picked ?? gas.stationOf(signature);
+            if (station !== undefined) openData.useStation(station);
+            return station;
+          },
+          hours: (station, from, to) => openDataStore.hourlyRadiation(station, from, to),
+        }),
+        runs: new AttemptCounter(HOUR_MS),
+        runsPerHour: SOLAR_RUNS_PER_HOUR,
+        writes: new AttemptCounter(HOUR_MS),
+        writesPerHour: SOLAR_WRITES_PER_HOUR,
       });
       await api.register(costRoutes, { sessions, capabilities, costs, views: costViews });
       await api.register(historyRoutes, {

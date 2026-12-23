@@ -4,8 +4,8 @@ import { chevronDown, chevronForward } from 'ionicons/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/unwrap';
-import { InfoLabel } from './InfoButton';
-import { draftOf, MAIN, SCENARIO, settingsOf, type Field } from './draft';
+import BatteryForm from './BatteryForm';
+import { draftOf, settingsOf } from './draft';
 import { formatEuro } from '../format';
 import { useSaveBatterySettings } from './queries';
 
@@ -49,20 +49,6 @@ export default function SettingsCard({
     );
   };
 
-  const field = (f: Field) => (
-    <InfoLabel key={f} label={t(`battery.settings.${f}`)} info={t(`battery.info.${f}`)}>
-      <input
-        type="text"
-        inputMode="decimal"
-        value={draft[f]}
-        onChange={(e) => {
-          setDraft({ ...draft, [f]: e.target.value });
-          setMessage(undefined);
-        }}
-      />
-    </InfoLabel>
-  );
-
   const current = stored.settings;
   return (
     <section>
@@ -99,10 +85,13 @@ export default function SettingsCard({
       {open && (
         <>
           <div className="battery-form">
-            {MAIN.map(field)}
-            <h3 className="battery-subheading">{t('battery.settings.scenarioTitle')}</h3>
-            <p className="history-hint">{t('battery.settings.scenarioHint')}</p>
-            {SCENARIO.map(field)}
+            <BatteryForm
+              draft={draft}
+              onChange={(f, value) => {
+                setDraft({ ...draft, [f]: value });
+                setMessage(undefined);
+              }}
+            />
           </div>
           <IonButton size="small" disabled={save.isPending} onClick={submit}>
             {t('battery.settings.save')}

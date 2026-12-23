@@ -24,6 +24,7 @@ import {
   type HouseholdProfile,
 } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
+import LocationFields from '../gas/LocationFields';
 import { useGasSaveFailed } from '../gas/sync';
 import { useSettings } from '../settings/context';
 
@@ -93,7 +94,7 @@ export default function ProfilePage() {
         type="number"
         inputmode="decimal"
         min={0}
-        className="ion-text-end"
+        className="profile-detail-input"
         placeholder={t('profile.optional')}
         value={details[key] ?? ''}
         onIonChange={(e) => setDetail(flag, key, String(e.detail.value ?? ''))}
@@ -182,6 +183,11 @@ export default function ProfilePage() {
               <p>{t('gas.profileHelp')}</p>
             </IonLabel>
           </IonItem>
+        </IonList>
+
+        <IonList inset>
+          <IonListHeader>{t('gas.location')}</IonListHeader>
+          <LocationFields />
         </IonList>
 
         <IonList inset>

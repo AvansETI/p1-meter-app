@@ -24,7 +24,8 @@
     "profile": "Energieprofiel huishouden",
     "gas": "Gas",
     "electricity": "Elektriciteit",
-    "battery": "Thuisbatterij"
+    "battery": "Thuisbatterij",
+    "solar": "Zonnepanelen"
   },
   "admin": {
     "menu": "Admin",
@@ -1177,7 +1178,8 @@
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
     "degreeDaysSoFar": "Graaddagen tot nu",
-    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking."
+    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking.",
+    "locationMoved": "Postcode en weerstation stel je in bij het energieprofiel huishouden."
   },
   "selector": {
     "label": "Actieve EMON: {{name}}"
@@ -1262,6 +1264,103 @@
     "costsNoTariff": "Vul uw tarieven in om de kosten te zien.",
     "fillTariffs": "Tarieven invullen",
     "costsHours": "Kosten per uur op {{day}}"
+  },
+  "solar": {
+    "title": "Zonnepanelen",
+    "intro": "Wat zouden zonnepanelen op jouw eigen gegevens uit het verleden opleveren? Naast je echte meterdata wordt per kwartier de opbrengst van de geplande installatie gesimuleerd.",
+    "unavailable": "De resultaten voor zonnepanelen zijn nu niet beschikbaar.",
+    "calculating": "De analyse wordt gemaakt… dit kan even duren.",
+    "settings": {
+      "title": "Zonnepanelen",
+      "save": "Opslaan",
+      "saved": "Opgeslagen.",
+      "invalid": "Controleer de waarden: ze moeten binnen de grenzen uit de uitleg vallen.",
+      "conflict": "De instellingen zijn elders gewijzigd. Ze zijn opnieuw geladen; controleer ze en sla opnieuw op.",
+      "rateLimited": "Te veel wijzigingen. Probeer het later opnieuw.",
+      "failed": "Opslaan is mislukt. Probeer het opnieuw.",
+      "panels": "Aantal panelen",
+      "wattPeakPerPanel": "Vermogen per paneel (Wp)",
+      "azimuthDegrees": "Richting (graden)",
+      "tiltDegrees": "Hellingshoek (graden)",
+      "shadingPercent": "Schaduw (%)",
+      "priceEur": "Prijs installatie (€)",
+      "totalKwp": "Totaal: {{kwp}} kWp",
+      "yieldTitle": "Opbrengst berekenen met",
+      "yield": {
+        "station": "Gemeten zonnestraling van het weerstation",
+        "standard": "Standaard opbrengstprofiel"
+      },
+      "locationHint": "Vul de eerste twee cijfers van je postcode in, of kies een weerstation bij het energieprofiel, voor de gemeten straling. Zonder die gegevens wordt het standaardprofiel gebruikt.",
+      "stationInUse": "Weerstation in gebruik: {{station}}.",
+      "addBattery": "Een batterij toevoegen",
+      "batteryTitle": "Batterij",
+      "summary": "{{panels}} panelen · {{kwp}} kWp · {{direction}}° · {{tilt}}° · {{price}}",
+      "expand": "Instellingen tonen",
+      "collapse": "Instellingen verbergen"
+    },
+    "info": {
+      "label": "Uitleg: {{setting}}",
+      "panels": "Het aantal panelen dat je overweegt, tussen 1 en 200.",
+      "wattPeakPerPanel": "Het piekvermogen van één paneel in Wp, tussen 50 en 1000. Standaard 400 Wp. Het totaal is het aantal panelen maal dit vermogen.",
+      "azimuthDegrees": "De richting waarop de panelen kijken: 180 is zuid, 90 oost, 270 west en 0 noord. Tussen 0 en 360. Zuid levert het meest op.",
+      "tiltDegrees": "De hoek van de panelen met het horizontale vlak: 0 is plat, 90 is verticaal. Standaard 35 graden, een gebruikelijk schuin dak.",
+      "shadingPercent": "Het deel van de opbrengst dat verloren gaat door schaduw van bomen, gebouwen of schoorstenen, tussen 0 en 100 %. Standaard 0.",
+      "priceEur": "Wat de installatie kost, geïnstalleerd. Tussen 0 en 200.000 euro. Wordt gebruikt voor de terugverdientijd; met een batterij komt de batterijprijs erbij.",
+      "yield": "Met meetgegevens rekent de analyse met de werkelijke zonnestraling van het dichtstbijzijnde KNMI-station, omgerekend naar de richting en hoek van je panelen. Het standaardprofiel gebruikt een gemiddeld jaar voor Nederland."
+    },
+    "option": {
+      "panels": "Alleen panelen",
+      "withBattery": "Panelen + batterij: {{strategy}}"
+    },
+    "summary": {
+      "title": "Resultaat",
+      "yield": "Opbrengst, laatste 12 maanden",
+      "payback": "Terugverdientijd",
+      "production": "Opwek",
+      "selfConsumption": "Zelfverbruik",
+      "feedIn": "Teruglevering",
+      "baseline": "Stroomkosten zonder panelen over de laatste 12 maanden: {{eur}}.",
+      "notEnoughHint": "Er zijn minstens 300 dagen met verbruik en prijzen nodig in de laatste 12 maanden.",
+      "withBatteryOnly": "Inclusief batterij"
+    },
+    "source": {
+      "station": "Berekend met de gemeten zonnestraling van weerstation {{station}}.",
+      "stationGaps": "{{percent}} % van de zonne-uren had geen meting en gebruikt het standaardprofiel.",
+      "chosen": "Berekend met een standaard opbrengstprofiel voor Nederland: circa 900 kWh per kWp per jaar voor zuid onder 35 graden.",
+      "no-station": "Berekend met een standaard opbrengstprofiel voor Nederland. Vul de postcode in voor de gemeten zonnestraling.",
+      "no-radiation": "Dit weerstation heeft nog geen zonnestraling beschikbaar, dus is een standaard opbrengstprofiel gebruikt.",
+      "orientation": "Richting en hoek geven {{percent}} % van de opbrengst van zuid onder 35 graden."
+    },
+    "monthsTitle": "Per maand",
+    "monthsChart": "Opwek per maand: zelfverbruik en teruglevering",
+    "selfConsumption": "Zelfverbruik",
+    "feedIn": "Teruglevering",
+    "yearsTitle": "Per jaar",
+    "year": "Jaar",
+    "production": "Opwek",
+    "yieldShort": "Opbrengst",
+    "partial": "deel van het jaar",
+    "notesTitle": "Let op",
+    "note": {
+      "model": "Een simulatie op je eigen meterdata uit het verleden, alsof de panelen er toen al lagen. Opbrengst en terugverdientijd hangen af van weer, gedrag, prijzen en de regels voor salderen.",
+      "has-solar": "Je profiel zegt dat je al zonnepanelen hebt. De meterdata bevat dan al hun effect. Vul bij de instellingen alleen de extra panelen in: het resultaat is dan een indicatie van de meeropbrengst.",
+      "battery": "Met een batterij zijn de resultaten per strategie hetzelfde gemodelleerd als op de pagina Thuisbatterij; strategieën die handelen vragen een dynamisch contract."
+    },
+    "calc": {
+      "label": "Uitleg van het resultaat: {{option}}",
+      "needsDynamic": "Vraagt een dynamisch contract. Bij een vaste prijs verandert de marktprijs niets aan je rekening, dus is er met deze strategie niets te verdienen.",
+      "cost": "Stroomkosten over de laatste 12 maanden zonder panelen: {{baseline}}; met deze installatie: {{after}}.",
+      "yield": "Opbrengst = {{baseline}} − {{after}} = {{yield}}.",
+      "scaled": "Gebaseerd op {{days}} dagen met verbruik en prijzen van de laatste 365; het resultaat is opgeschaald naar een vol jaar.",
+      "payback": "Terugverdientijd = {{price}} ÷ opbrengst {{yield}} = {{years}} jaar.",
+      "paybackBattery": "Terugverdientijd = panelen {{panels}} + batterij {{battery}} = {{price}}, gedeeld door de opbrengst {{yield}} = {{years}} jaar.",
+      "flows": "Opwek {{production}} kWh, waarvan {{self}} kWh zelfverbruik ({{selfPercent}} %) en {{feedIn}} kWh teruglevering ({{feedPercent}} %), per jaar.",
+      "paybackNever": "Er is geen terugverdientijd: de opbrengst is nul of negatief.",
+      "paybackNone": "Er is geen terugverdientijd: minder dan 300 dagen met verbruik en prijzen in de laatste 12 maanden.",
+      "installation": "Installatie: {{panels}} panelen van {{wp}} Wp ({{kwp}} kWp), richting {{direction}}°, hellingshoek {{tilt}}°, schaduw {{shading}} %.",
+      "scenario": "Scenario: {{scenario}}.",
+      "profile": "Tarieven: {{profile}}."
+    }
   },
   "battery": {
     "title": "Thuisbatterij",
@@ -1348,10 +1447,10 @@
     "yieldShort": "Opbrengst",
     "cycles": "Cycli",
     "partial": "deel van het jaar",
-    "sensitivityTitle": "Gevoeligheid",
+    "sensitivityTitle": "Terugverdientijd per opslagcapaciteit",
     "sensitivityHint": "Terugverdientijd in jaren voor andere capaciteiten en rendementen. De aanschafprijs schaalt lineair met de capaciteit.",
-    "sensitivityShow": "Gevoeligheid tonen",
-    "sensitivityUnavailable": "De gevoeligheidstabel is nu niet beschikbaar.",
+    "sensitivityShow": "Terugverdientijd per capaciteit tonen",
+    "sensitivityUnavailable": "De tabel met terugverdientijd per capaciteit is nu niet beschikbaar.",
     "capacity": "Capaciteit",
     "efficiency": "Rendement",
     "yearsShort": "{{years}} j",

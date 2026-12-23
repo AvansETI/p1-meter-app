@@ -12,3 +12,4 @@ export * from './name';
 export * from './counters';
 export * from './electricity';
 export * from './battery';
+export * from './solar';

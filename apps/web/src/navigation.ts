@@ -8,6 +8,7 @@ import {
   flashOutline,
   informationCircleOutline,
   settingsOutline,
+  sunnyOutline,
 } from 'ionicons/icons';
 
 /** Top-level destinations, shared by the mobile tab bar and the desktop side menu. */
@@ -57,6 +58,12 @@ export const ANALYSIS_ENTRIES = [
     path: '/analysis/battery',
     labelKey: 'analysis.battery',
     icon: batteryHalfOutline,
+  },
+  {
+    id: 'solar',
+    path: '/analysis/solar',
+    labelKey: 'analysis.solar',
+    icon: sunnyOutline,
   },
   {
     id: 'gas',

@@ -327,7 +327,7 @@ export default function GasPage() {
           )}
 
           {data && (
-            <div className="history-charts gas-sections">
+            <div className="history-charts gas-sections history-columns">
               <section>
                 <div className="gas-section-head">
                   <h2 className="live__heading">{t('gas.perDdTitle')}</h2>

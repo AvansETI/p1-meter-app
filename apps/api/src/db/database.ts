@@ -124,6 +124,13 @@ const MIGRATIONS: string[] = [
      version    INTEGER NOT NULL,
      updated_at TEXT NOT NULL
    );`,
+  // Solar panel settings per household (#130).
+  `CREATE TABLE solar_settings (
+     signature  TEXT PRIMARY KEY,
+     json       TEXT NOT NULL,
+     version    INTEGER NOT NULL,
+     updated_at TEXT NOT NULL
+   );`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */

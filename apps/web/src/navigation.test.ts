@@ -19,8 +19,14 @@ describe('navigation', () => {
       'profile',
       'electricity',
       'battery',
+      'solar',
       'gas',
     ]);
-    expect(analysisEntries(false).map((e) => e.id)).toEqual(['profile', 'electricity', 'battery']);
+    expect(analysisEntries(false).map((e) => e.id)).toEqual([
+      'profile',
+      'electricity',
+      'battery',
+      'solar',
+    ]);
   });
 });

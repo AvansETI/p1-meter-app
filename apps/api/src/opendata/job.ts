@@ -39,6 +39,8 @@ const FULL_YEAR_HOURS = 8000;
 const STALE_AFTER_MS = 48 * HOUR_MS;
 /** … but at most this often per station (KNMI publishes about a day behind). */
 const RECENT_EVERY_MS = 3 * HOUR_MS;
+/** A year without (enough) radiation is tried again after this long: not every station measures it. */
+const RADIATION_RETRY_MS = 12 * HOUR_MS;
 /** Hours the current year may lack (publication delay plus a little); more means gaps. */
 const MISSING_HOURS_ALLOWED = 72;
 const CBS_CHECK_EVERY_MS = 30 * DAY_MS;
@@ -102,6 +104,7 @@ export class OpenDataJob {
   private weatherStatus: OpenDataStatus = 'pending';
   private cbsStatus: OpenDataStatus = 'pending';
   private readonly lastRecent = new Map<number, number>();
+  private readonly lastRadiation = new Map<string, number>();
   private readonly failedUntil = new Map<string, number>();
   private cbsCache: CbsRow[] | undefined;
   private cbsElectricityCache: CbsElectricityRow[] | undefined;
@@ -283,6 +286,28 @@ export class OpenDataJob {
           if ((counts.get(year) ?? 0) >= FULL_YEAR_HOURS) continue;
           const fetched = await this.attempt(`knmi:${station}:${year}`, async () => {
             const hours = await this.fetchers.knmi(station, yearStart(year), yearStart(year + 1));
+            await this.store.writeWeather(station, hours);
+          });
+          if (fetched) fetchedAny = true;
+          else stationOk = false;
+        }
+        // Radiation arrived later than temperature: hours stored before it was fetched have
+        // none, so years without it are fetched again (the hours are rewritten with all fields).
+        // Not while KNMI is failing for this station: the temperature fetches above come first.
+        const radiation = stationOk ? await this.store.radiationHoursPerYear(station) : new Map();
+        for (let year = currentYear; stationOk && year >= HOURLY_FROM_YEAR; year--) {
+          const expected =
+            year === currentYear
+              ? (floorHour(now).getTime() - yearStart(currentYear).getTime()) / HOUR_MS -
+                MISSING_HOURS_ALLOWED
+              : FULL_YEAR_HOURS;
+          if ((radiation.get(year) ?? 0) >= expected) continue;
+          const key = `knmi:${station}:radiation:${year}`;
+          if (now.getTime() - (this.lastRadiation.get(key) ?? 0) < RADIATION_RETRY_MS) continue;
+          this.lastRadiation.set(key, now.getTime());
+          const fetched = await this.attempt(key, async () => {
+            const end = year === currentYear ? floorHour(now) : yearStart(year + 1);
+            const hours = await this.fetchers.knmi(station, yearStart(year), end);
             await this.store.writeWeather(station, hours);
           });
           if (fetched) fetchedAny = true;

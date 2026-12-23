@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.14',
+    date: '2026-12-23',
+    en: 'New solar panel analysis under Analyse: simulate planned panels, optionally with a battery, on your past data using measured solar radiation, and see yield, self-consumption, feed-in and payback. Also: the postcode and weather station moved to the energy profile, analysis cards fill the page without gaps, and the battery payback section has a clearer name.',
+    nl: 'Nieuwe zonnepanelen-analyse onder Analyse: simuleer geplande panelen, eventueel met een batterij, op je eerdere data met gemeten zonnestraling en zie opbrengst, zelfverbruik, teruglevering en terugverdientijd. Ook: postcode en weerstation staan nu in het energieprofiel, analysekaarten sluiten zonder gaten aan en het onderdeel terugverdientijd van de batterij heeft een duidelijkere naam.',
+  },
+  {
     version: '2026.12.13',
     date: '2026-12-23',
     en: 'New home battery analysis under Analyse: simulate a virtual battery on your past data, compare four strategies including price-aware self-consumption, and see the payback time with an explanation per result.',

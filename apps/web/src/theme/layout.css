@@ -1261,3 +1261,35 @@ ion-menu.app-side-menu ion-item.selected {
 .battery-card__info p {
   margin: 4px 0;
 }
+
+/* Right-align the value and the placeholder of the optional profile details (EV, battery). */
+ion-input.profile-detail-input input.native-input {
+  text-align: end;
+}
+
+/*
+ * Side by side, the result spans the rows of the settings and the monthly chart, so the chart
+ * follows the settings directly, also when these are collapsed.
+ */
+@media (min-width: 992px) {
+  .battery-sections > .battery-results {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/*
+ * Cards of different heights side by side: two columns that fill from top to bottom, so there
+ * are no gaps under the shorter card of a row.
+ */
+@media (min-width: 992px) {
+  .history-charts.history-columns {
+    display: block;
+    column-count: 2;
+    column-gap: 16px;
+  }
+  .history-columns > section {
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+}
