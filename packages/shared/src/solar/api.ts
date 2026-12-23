@@ -1,9 +1,17 @@
 /** Request and response shapes of the solar panel simulation (design 2026-12-23-solar-panels §5, §6). */
 import { z } from 'zod';
 import { BatteryPaybackSchema, BatterySimulationQuerySchema } from '../battery';
+import { STATION_CODES } from '../gas/stations';
 
 /** Local dates, inclusive; default: first data up to yesterday (same as the battery). */
-export const SolarSimulationQuerySchema = BatterySimulationQuerySchema;
+export const SolarSimulationQuerySchema = BatterySimulationQuerySchema.extend({
+  /** Weather station picked by hand on this device; default: the postcode region of the household. */
+  station: z.coerce
+    .number()
+    .int()
+    .refine((code) => STATION_CODES.includes(code))
+    .optional(),
+});
 export type SolarSimulationQuery = z.infer<typeof SolarSimulationQuerySchema>;
 
 /** Totals over a month or a year; amounts in euros, electricity part only. */

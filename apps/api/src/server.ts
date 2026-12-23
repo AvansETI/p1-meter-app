@@ -315,8 +315,8 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         capabilities,
         solar,
         simulation: new SolarService(batteryService, tariffs, solar, {
-          stationOf: (signature) => {
-            const station = gas.stationOf(signature);
+          stationOf: (signature, picked) => {
+            const station = picked ?? gas.stationOf(signature);
             if (station !== undefined) openData.useStation(station);
             return station;
           },

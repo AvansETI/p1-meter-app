@@ -32,8 +32,8 @@ const key = (date: PlainDate) => formatPlainDate(date);
 
 /** What the service needs from the weather data: the household's station and its radiation. */
 export interface RadiationSource {
-  /** Station of the household's postcode region, if any; starts fetching its data. */
-  stationOf(signature: string): number | undefined;
+  /** The station picked by hand, else that of the household's postcode region; starts fetching its data. */
+  stationOf(signature: string, picked?: number): number | undefined;
   /** Hour start (ms) → global radiation in J/cm² for the hours starting in [from, to). */
   hours(station: number, from: Date, to: Date): Promise<Map<number, number>>;
 }
@@ -101,6 +101,7 @@ export class SolarService {
       key(zonedDate(new Date(now))),
       query.from ?? null,
       query.to ?? null,
+      query.station ?? null,
     ]);
     return this.helper.cached(cacheKey, now, () =>
       this.compute(
@@ -134,7 +135,9 @@ export class SolarService {
     const factor = orientationFactor(settings.azimuthDegrees, settings.tiltDegrees);
 
     const station =
-      settings.yieldSource === 'station' ? this.radiation.stationOf(signature) : undefined;
+      settings.yieldSource === 'station'
+        ? this.radiation.stationOf(signature, query.station)
+        : undefined;
     const emptyBasis = (from: string, to: string, yieldBasis: SolarYieldBasis) => ({
       from,
       to,

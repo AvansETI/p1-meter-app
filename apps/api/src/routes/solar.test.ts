@@ -162,7 +162,13 @@ describe('GET /solar/simulation', () => {
   it('validates the query', async () => {
     const call = await setup();
     await call('PUT', settings, 0);
-    for (const query of ['?from=2026-02-30', '?to=nope', '?extra=1', '?to=2999-01-01']) {
+    for (const query of [
+      '?from=2026-02-30',
+      '?to=nope',
+      '?extra=1',
+      '?to=2999-01-01',
+      '?station=1',
+    ]) {
       expect((await call.simulation(query)).statusCode, query).toBe(400);
     }
   });

@@ -55,7 +55,7 @@ function setup(options: { radiation?: Map<number, number>; station?: number } = 
   );
   const hours = vi.fn(() => Promise.resolve(options.radiation ?? new Map<number, number>()));
   const service = new SolarService(battery, tariffs, solar, {
-    stationOf: () => options.station,
+    stationOf: (_signature, picked) => picked ?? options.station,
     hours,
   });
   const save = (extra: Record<string, unknown> = {}) =>
@@ -137,6 +137,16 @@ describe('SolarService', () => {
       expect(basis.standardShare).toBeLessThan(0.8);
     }
     expect(year.productionKwh).toBeGreaterThan(0);
+  });
+
+  it('prefers the station picked by hand over the postcode region', async () => {
+    const radiation = new Map<number, number>();
+    for (let t = Date.UTC(2025, 11, 31); t < Date.UTC(2027, 0, 1); t += HOUR) radiation.set(t, 150);
+    const { service, save, hours } = setup({ station: 260, radiation });
+    save();
+    const result = await service.simulation(SIG, CAPS, { station: 380 }, NOW);
+    expect(result.basis.yield).toMatchObject({ kind: 'station', station: 380 });
+    expect(hours).toHaveBeenCalledWith(380, expect.any(Date), expect.any(Date));
   });
 
   it('scales with panels and shading', async () => {
