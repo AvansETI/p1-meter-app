@@ -1293,3 +1293,18 @@ ion-input.profile-detail-input input.native-input {
     margin-bottom: 16px;
   }
 }
+
+/* Native dropdowns follow the app colours, so they stay readable in the dark theme. */
+.battery-field__head select,
+.gas-section-head select {
+  padding: 6px 8px;
+  color: var(--ion-text-color);
+  background: var(--app-surface);
+  border: 1px solid var(--app-text-muted);
+  border-radius: 6px;
+}
+.battery-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
