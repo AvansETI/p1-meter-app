@@ -321,12 +321,15 @@ export class ApiClient {
   }
 
   /** Own yearly import and the CBS figures for the profile, all fields (design §6). */
-  getElectricityComparison(profile: HouseholdProfile): Promise<ApiResult<ElectricityComparison>> {
-    const query = new URLSearchParams(
-      Object.entries(HouseholdProfileSchema.parse(profile)).flatMap(([key, value]) =>
-        value === undefined ? [] : [[key, String(value)]],
-      ),
-    ).toString();
+  getElectricityComparison(
+    profile: HouseholdProfile,
+    homeChargingKwh?: number,
+  ): Promise<ApiResult<ElectricityComparison>> {
+    const entries = Object.entries(HouseholdProfileSchema.parse(profile)).flatMap(([key, value]) =>
+      value === undefined ? [] : [[key, String(value)]],
+    );
+    if (homeChargingKwh !== undefined) entries.push(['homeChargingKwh', String(homeChargingKwh)]);
+    const query = new URLSearchParams(entries).toString();
     return this.authorized(`/electricity/comparison?${query}`, {}, ElectricityComparisonSchema);
   }
 

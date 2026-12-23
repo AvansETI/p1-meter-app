@@ -1211,7 +1211,27 @@
     "evKw": "Charge power",
     "evKm": "Distance per year",
     "batteryKwh": "Capacity",
-    "optional": "optional"
+    "optional": "optional",
+    "block": {
+      "solar": "Solar panels",
+      "ev": "Electric car",
+      "battery": "Home battery"
+    },
+    "household": "Household",
+    "solarTitle": "Solar panels",
+    "heatingTitle": "Heating",
+    "evTitle": "Electric car",
+    "batteryTitle": "Home battery",
+    "solarPanels": "Number of panels",
+    "solarWp": "Power per panel",
+    "solarKwp": "Total power",
+    "evType": "Type",
+    "evHybrid": "Hybrid",
+    "evElectric": "Full electric",
+    "evHomeKwh": "Home charging per year",
+    "batteryKw": "Power",
+    "homeEstimated": "Estimated at {{kwh}} kWh per year (19 kWh per 100 km). Enter a value to replace the estimate.",
+    "homeEntered": "Entered: {{kwh}} kWh per year. Clear the field for the estimate."
   },
   "electricity": {
     "title": "Electricity",
@@ -1282,7 +1302,9 @@
     "costsTotalPartial": "in the chosen period (at least: the costs of some days are unknown)",
     "costsNoTariff": "Fill in your tariffs to see the costs.",
     "fillTariffs": "Fill in tariffs",
-    "costsHours": "Costs per hour on {{day}}"
+    "costsHours": "Costs per hour on {{day}}",
+    "homeChargingEstimated": "Corrected for {{kwh}} kWh of home charging (estimated from the distance).",
+    "homeChargingEntered": "Corrected for {{kwh}} kWh of home charging (entered by you)."
   },
   "solar": {
     "title": "Solar panels",

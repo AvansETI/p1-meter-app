@@ -105,6 +105,7 @@ export class ElectricityService {
     capabilities: Capabilities,
     profile: HouseholdProfile,
     now = Date.now(),
+    homeChargingKwh = 0,
   ): Promise<ElectricityComparison> {
     const [yearly, rows] = await Promise.all([
       this.yearly(signature, capabilities, now),
@@ -113,14 +114,18 @@ export class ElectricityService {
     const hash = this.store.hash(signature);
     if (yearly) this.save(hash, yearly, now);
     const residents = profile.residents && profile.residents !== '5plus' ? +profile.residents : 0;
-    const own = yearly
-      ? {
-          importKwh: Math.round(yearly.importKwh),
-          perResidentKwh: residents ? Math.round(yearly.importKwh / residents) : null,
-          netKwh: capabilities.hasExport ? Math.round(yearly.importKwh - yearly.exportKwh) : null,
-        }
-      : null;
-    const app = this.appComparison(hash, yearly?.importKwh ?? null, now);
+    // Home charging is subtracted from the own value only, never from the stored reference.
+    const importKwh = yearly ? Math.max(0, yearly.importKwh - homeChargingKwh) : null;
+    const own =
+      yearly && importKwh !== null
+        ? {
+            importKwh: Math.round(importKwh),
+            perResidentKwh: residents ? Math.round(importKwh / residents) : null,
+            netKwh: capabilities.hasExport ? Math.round(importKwh - yearly.exportKwh) : null,
+            homeChargingKwh: Math.round(homeChargingKwh),
+          }
+        : null;
+    const app = this.appComparison(hash, importKwh, now);
     return { own, ...app, cbs: this.cbs(rows, profile) };
   }
 

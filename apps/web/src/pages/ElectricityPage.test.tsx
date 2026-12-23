@@ -146,7 +146,7 @@ describe('ElectricityPage', () => {
       analysis(),
       {},
       {
-        own: { importKwh: 2800, perResidentKwh: 1400, netKwh: null },
+        own: { importKwh: 2800, perResidentKwh: 1400, netKwh: null, homeChargingKwh: 0 },
         shared: true,
         all: { n: 12, percentile: 35, p10: 1200, p25: 1800, p50: 2500, p75: 3200, p90: 4200 },
         group: {

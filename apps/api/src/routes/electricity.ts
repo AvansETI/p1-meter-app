@@ -57,8 +57,15 @@ export const electricityRoutes: FastifyPluginCallback<ElectricityRouteOptions> =
       reply,
     );
     if (!found) return reply;
+    const { homeChargingKwh, ...profile } = query.data;
     const result = await upstream(app.log, reply, () =>
-      options.electricity.comparison(found.signature, found.capabilities, query.data),
+      options.electricity.comparison(
+        found.signature,
+        found.capabilities,
+        profile,
+        Date.now(),
+        homeChargingKwh,
+      ),
     );
     return result === undefined ? reply : (result satisfies ElectricityComparison);
   });

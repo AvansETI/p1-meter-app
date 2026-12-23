@@ -1211,7 +1211,27 @@
     "evKw": "Laadvermogen",
     "evKm": "Afstand per jaar",
     "batteryKwh": "Capaciteit",
-    "optional": "optioneel"
+    "optional": "optioneel",
+    "block": {
+      "solar": "Zonnepanelen",
+      "ev": "Elektrische auto",
+      "battery": "Thuisbatterij"
+    },
+    "household": "Huishouden",
+    "solarTitle": "Zonnepanelen",
+    "heatingTitle": "Verwarming",
+    "evTitle": "Elektrische auto",
+    "batteryTitle": "Thuisbatterij",
+    "solarPanels": "Aantal panelen",
+    "solarWp": "Vermogen per paneel",
+    "solarKwp": "Totaal vermogen",
+    "evType": "Type",
+    "evHybrid": "Hybride",
+    "evElectric": "Volledig elektrisch",
+    "evHomeKwh": "Thuisladen per jaar",
+    "batteryKw": "Vermogen",
+    "homeEstimated": "Geschat op {{kwh}} kWh per jaar (19 kWh per 100 km). Vul zelf een waarde in om de schatting te vervangen.",
+    "homeEntered": "Opgegeven: {{kwh}} kWh per jaar. Maak het veld leeg voor de schatting."
   },
   "electricity": {
     "title": "Elektriciteit",
@@ -1282,7 +1302,9 @@
     "costsTotalPartial": "in de gekozen periode (minimaal: van sommige dagen zijn de kosten onbekend)",
     "costsNoTariff": "Vul uw tarieven in om de kosten te zien.",
     "fillTariffs": "Tarieven invullen",
-    "costsHours": "Kosten per uur op {{day}}"
+    "costsHours": "Kosten per uur op {{day}}",
+    "homeChargingEstimated": "Gecorrigeerd voor {{kwh}} kWh thuisladen (geschat uit de afstand).",
+    "homeChargingEntered": "Gecorrigeerd voor {{kwh}} kWh thuisladen (door jou opgegeven)."
   },
   "solar": {
     "title": "Zonnepanelen",

@@ -134,6 +134,8 @@ export const ElectricityComparisonQuerySchema = z.object({
   ev: flag.optional(),
   hotWater: z.enum(HOT_WATERS).optional(),
   battery: flag.optional(),
+  /** Home charging kWh per year, subtracted from the own yearly import (design: profile blocks §4). */
+  homeChargingKwh: z.coerce.number().min(0).max(100_000).optional(),
 });
 
 export const ElectricityComparisonSchema = z.object({
@@ -145,6 +147,8 @@ export const ElectricityComparisonSchema = z.object({
       perResidentKwh: z.number().nullable(),
       /** Import minus export; only for households that export. */
       netKwh: z.number().nullable(),
+      /** Home charging kWh subtracted from the import and net values above; 0 when none. */
+      homeChargingKwh: z.number(),
     })
     .nullable(),
   /** Whether this household currently shares its profile. */
