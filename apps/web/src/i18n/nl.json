@@ -1360,7 +1360,7 @@
     "note": {
       "model": "Een simulatie op je eigen meterdata uit het verleden, alsof de batterij er niet was. De werkelijkheid hangt af van weer, gedrag en prijzen.",
       "export-override": "Zonder salderen gelden de vergoeding en kosten uit de batterij-instellingen in plaats van die uit je tarieven.",
-      "no-dynamic-profile": "Handelen gebruikt day-ahead-prijzen; geen van je tariefprofielen is dynamisch, dus dit is slechts een indicatie.",
+      "no-dynamic-profile": "Geen van je tariefprofielen is dynamisch. Bij een vaste prijs verandert de marktprijs niets aan je rekening, dus handelen levert niets op en goedkoop inkopen werkt als zelfverbruik. Vul een dynamisch contract in als vergelijkingstarief om te zien wat ze zouden opleveren.",
       "has-battery": "Je profiel zegt dat je al een batterij hebt. De meterdata bevat dan al het effect ervan. Vul bij de instellingen alleen de extra batterij in: het resultaat is dan de meeropbrengst van die batterij, hooguit een indicatie. De simulatie weet niet wat je eerste batterij doet (bijvoorbeeld laden van het net) en modelleert geen twee batterijen die elkaar bijsturen, dus zie het als bovengrens."
     },
     "skipped": "{{count}} dagen weggelaten",

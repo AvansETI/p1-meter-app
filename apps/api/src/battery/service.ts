@@ -2,6 +2,7 @@ import {
   addDays,
   activeCompare,
   formatPlainDate,
+  periodOn,
   parsePlainDate,
   type BatterySettings,
   type BatterySensitivity,
@@ -50,6 +51,10 @@ const priceFor = (settings: BatterySettings, capacityKwh: number) =>
 
 const plain = (value: string): PlainDate => parsePlainDate(value)!;
 const key = (date: PlainDate) => formatPlainDate(date);
+
+/** Days on which the import price follows the market; only then do prices drive a plan. */
+const dynamicOn = (periods: TariffPeriod[]) => (day: { date: PlainDate }) =>
+  periodOn(periods, key(day.date))?.electricity.type === 'dynamic';
 
 /** Applies the scenario export overrides to a copy of the periods (design §3, §4.5). */
 export function withOverrides(
@@ -252,8 +257,13 @@ export class BatteryService {
           roundTripEfficiencyPercent: efficiencyPercent,
         };
         const physics = physicsOf(variant);
-        const simulated = simulateDays(usage, physics, STRATEGIES[query.strategy], skipped, (d) =>
-          key(d.date),
+        const simulated = simulateDays(
+          usage,
+          physics,
+          STRATEGIES[query.strategy],
+          skipped,
+          (d) => key(d.date),
+          dynamicOn(periods),
         );
         const rows = dayRows(usage, simulated, effective, netMetering, skipped);
         const window = last12(rows, range.to);
@@ -311,12 +321,14 @@ export class BatteryService {
 
     const physics = physicsOf(settings);
     const ids = Object.keys(STRATEGIES) as BatteryStrategyId[];
-    const simulated = new Map(
-      ids.map((id) => [
-        id,
-        simulateDays(usage, physics, STRATEGIES[id], skipped, (d) => key(d.date)),
-      ]),
+    // Strategies with a price plan depend on the tariff (dynamic or not); the others do not.
+    const run = (id: BatteryStrategyId, periods: TariffPeriod[]) =>
+      simulateDays(usage, physics, STRATEGIES[id], skipped, (d) => key(d.date), dynamicOn(periods));
+    const shared = new Map(
+      ids.filter((id) => !STRATEGIES[id].plan).map((id) => [id, run(id, [])] as const),
     );
+    const simulatedFor = (periods: TariffPeriod[]) =>
+      new Map(ids.map((id) => [id, shared.get(id) ?? run(id, periods)] as const));
 
     const result: BatterySimulation = {
       basis: {
@@ -328,6 +340,7 @@ export class BatteryService {
       },
       profiles: sets.map(([profile, periods]) => {
         if (periods.length === 0) return { profile, unknown: 'no-tariff' as const, scenarios: [] };
+        const simulated = simulatedFor(periods);
         return {
           profile,
           scenarios: [true, false].map((netMetering) => {
