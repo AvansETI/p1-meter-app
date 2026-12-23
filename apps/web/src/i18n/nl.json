@@ -280,7 +280,8 @@
     "aboutLectorate": "Lectoraat Smart Energy",
     "aboutPartners": "Avans Hogeschool en HZ University of Applied Sciences",
     "aboutAuthor": "Arno Broeders",
-    "aboutProject": "Meer over de meterkit",
+    "aboutProjectV2": "Meer over de meterkit, versie 2",
+    "aboutProjectV3": "Meer over de meterkit, versie 3",
     "version": "Versie {{version}}",
     "statsUsers_one": "{{count}} actieve gebruiker",
     "statsUsers_other": "{{count}} actieve gebruikers",
@@ -1074,6 +1075,10 @@
     "baseTemperature": "Stookgrens",
     "useTitle": "Gasgebruik",
     "cooking": "Koken en/of warm water op gas",
+    "cookingHint": {
+      "gas": "Je energieprofiel zegt dat je warme water op gas gaat: laat dit aan staan.",
+      "other": "Je energieprofiel zegt dat je warme water niet op gas gaat: alleen koken blijft over, dus een kleiner basisverbruik. Zet dit uit als je niet op gas kookt."
+    },
     "cookingHelp": "Dan wordt een basisverbruik afgetrokken voordat het verbruik per graaddag wordt berekend.",
     "baselineLabel": "Basisverbruik (m³/maand)",
     "baselineAuto": "automatisch: {{value}}",
@@ -1087,7 +1092,8 @@
       "period": "Bouwjaar",
       "residents": "Bewoners",
       "solar": "Zonnepanelen",
-      "heating": "Verwarming"
+      "heating": "Verwarming",
+      "hotWater": "Warm water"
     },
     "unknown": "Onbekend",
     "type": {
@@ -1124,9 +1130,18 @@
     "solarYes": "met zonnepanelen",
     "solarNo": "zonder zonnepanelen",
     "heating": {
-      "boiler": "Cv-ketel of blokverwarming",
-      "hybrid": "Hybride warmtepomp"
+      "district": "Stadsverwarming of blokverwarming",
+      "boiler": "Cv-ketel",
+      "hybrid": "Hybride warmtepomp",
+      "heatpump": "Volledig elektrische warmtepomp"
     },
+    "hotWater": {
+      "electricBoiler": "Elektrische boiler",
+      "heatPumpBoiler": "Warmtepompboiler",
+      "gas": "Gasboiler of cv-combiketel",
+      "district": "Stadsverwarming of blokverwarming"
+    },
+    "hotWaterNote": "Je warme water komt niet van gas, dus je gasverbruik is lager dan bij een woning met een gasboiler of combiketel; de vergelijking is indicatief.",
     "shareTitle": "Vergelijken met vergelijkbare woningen",
     "share": "Woningprofiel anoniem delen",
     "shareHelp": "Je woningprofiel wordt op de server bewaard onder een versleutelde code, niet onder je EMON-ID. Je ziet dan hoe je verbruik zich verhoudt tot woningen zoals de jouwe; anderen zien nooit jouw cijfers. Uitzetten verwijdert het profiel van de server.",
@@ -1178,14 +1193,17 @@
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
     "degreeDaysSoFar": "Graaddagen tot nu",
-    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking.",
+    "noComparison": {
+      "heatpump": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking.",
+      "district": "Met stadsverwarming of blokverwarming heb je meestal geen eigen gasverbruik voor verwarming, daarom is er geen gasvergelijking."
+    },
     "locationMoved": "Postcode en weerstation stel je in bij het energieprofiel huishouden."
   },
   "selector": {
     "label": "Actieve EMON: {{name}}"
   },
   "profile": {
-    "heatPump": "Elektrische warmtepomp",
+    "heatPump": "Volledig elektrische warmtepomp",
     "ev": "Elektrische auto",
     "battery": "Thuisbatterij",
     "yes": "Ja",
@@ -1248,6 +1266,7 @@
     "compareCbsNet": "Netto (afname min teruglevering): jij {{own}} kWh, mediaan {{median}} kWh.",
     "compareCbsNetMedian": "Netto (afname min teruglevering): mediaan {{median}} kWh.",
     "compareCbsNote": "CBS-cijfers bevatten ook huishoudens met een elektrische auto of warmtepomp. Met een eigen auto of warmtepomp is de vergelijking minder zuiver.",
+    "hotWaterNote": "Een deel van je verbruik is warm water (elektrische boiler of warmtepompboiler); een gemiddeld huishouden heeft dat niet op elektriciteit, dus de vergelijking is indicatief.",
     "compareCbsNoteFlags": "Jij hebt een elektrische auto of warmtepomp: jouw afname is hoger dan bij een gemiddeld huishouden, dus de vergelijking is indicatief.",
     "compareAttribution": "Vergelijking: CBS StatLine 85140NED (CC BY 4.0)",
     "compareAll": "Alle huishoudens met een meterkit",
@@ -1394,7 +1413,7 @@
       "label": "Uitleg: {{setting}}",
       "capacityKwh": "De nominale capaciteit van de batterij, zoals op het gegevensblad. Tussen 0,5 en 100 kWh. Er wordt maar een deel van gebruikt, zie ontladingsdiepte.",
       "depthOfDischargePercent": "Het deel van de nominale capaciteit dat echt wordt gebruikt, tussen 10 en 100 %. Standaard 90 %: de bruikbare capaciteit is de nominale capaciteit maal dit percentage, want een batterij hoort niet helemaal leeg of vol te gaan.",
-      "purchaseEur": "Wat de batterij je kost, geïnstalleerd. Tussen 0 en 100.000 euro. Wordt gebruikt voor de terugverdientijd; in de gevoeligheidstabel kost een grotere batterij evenredig meer.",
+      "purchaseEur": "Wat de batterij je kost, geïnstalleerd. Tussen 0 en 100.000 euro. Wordt gebruikt voor de terugverdientijd; in de tabel met terugverdientijd per opslagcapaciteit kost een grotere batterij evenredig meer.",
       "roundTripEfficiencyPercent": "Het deel van de energie dat erin gaat en er weer uitkomt, tussen 50 en 100 %. Standaard 85 %. De rest gaat als warmte verloren in de batterij en de omvormer.",
       "maxChargeW": "Het meeste vermogen waarmee de batterij laadt, tussen 100 en 20.000 W. Standaard 2000 W. Bepaalt hoe snel hij laadt van de zon of het net.",
       "maxDischargeW": "Het meeste vermogen dat de batterij afgeeft, tussen 100 en 20.000 W. Standaard 800 W, de gebruikelijke grens van een stekkeromvormer. Bepaalt hoeveel van je verbruik hij in één keer kan dekken.",
@@ -1471,7 +1490,7 @@
       "no-usage": "geen verbruik"
     },
     "calculating": "De analyse wordt gemaakt… dit kan even duren.",
-    "calculatingSensitivity": "De gevoeligheidstabel wordt berekend… dit kan even duren.",
+    "calculatingSensitivity": "De terugverdientijd per opslagcapaciteit wordt berekend… dit kan even duren.",
     "calc": {
       "label": "Uitleg van het resultaat: {{strategy}}",
       "needsDynamic": "Vraagt een dynamisch contract. Bij een vaste prijs verandert de marktprijs niets aan je rekening, dus is er met deze strategie niets te verdienen. Vul een dynamisch contract in als vergelijkingstarief om te zien wat het zou opleveren.",

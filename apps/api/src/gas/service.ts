@@ -527,7 +527,7 @@ export class GasService {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO profiles
-           (hash, type, area, period, residents, solar, heating, ev, heat_pump, battery, updated)
+           (hash, type, area, period, residents, solar, heating, ev, hot_water, battery, updated)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
@@ -539,7 +539,7 @@ export class GasService {
         flag(profile.solar),
         profile.heating ?? null,
         flag(profile.ev),
-        flag(profile.heatPump),
+        profile.hotWater ?? null,
         flag(profile.battery),
         this.now().toISOString(),
       );

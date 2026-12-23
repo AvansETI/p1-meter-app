@@ -280,7 +280,8 @@
     "aboutLectorate": "Lectoraat Smart Energy",
     "aboutPartners": "Avans Hogeschool and HZ University of Applied Sciences",
     "aboutAuthor": "Arno Broeders",
-    "aboutProject": "More about the meter kit",
+    "aboutProjectV2": "More about the meter kit, version 2",
+    "aboutProjectV3": "More about the meter kit, version 3",
     "version": "Version {{version}}",
     "statsUsers_one": "{{count}} active user",
     "statsUsers_other": "{{count}} active users",
@@ -1074,6 +1075,10 @@
     "baseTemperature": "Base temperature",
     "useTitle": "Gas use",
     "cooking": "Cooking and/or hot water on gas",
+    "cookingHint": {
+      "gas": "Your energy profile says your hot water runs on gas: keep this on.",
+      "other": "Your energy profile says your hot water does not run on gas: only cooking is left, so a smaller baseline. Turn this off if you do not cook on gas."
+    },
     "cookingHelp": "A base load is then subtracted before the use per degree day is computed.",
     "baselineLabel": "Base load (m³/month)",
     "baselineAuto": "automatic: {{value}}",
@@ -1087,7 +1092,8 @@
       "period": "Construction year",
       "residents": "Residents",
       "solar": "Solar panels",
-      "heating": "Heating"
+      "heating": "Heating",
+      "hotWater": "Hot water"
     },
     "unknown": "Unknown",
     "type": {
@@ -1124,9 +1130,18 @@
     "solarYes": "with solar panels",
     "solarNo": "without solar panels",
     "heating": {
-      "boiler": "Boiler or block heating",
-      "hybrid": "Hybrid heat pump"
+      "district": "District or block heating",
+      "boiler": "Boiler",
+      "hybrid": "Hybrid heat pump",
+      "heatpump": "Full electric heat pump"
     },
+    "hotWater": {
+      "electricBoiler": "Electric boiler",
+      "heatPumpBoiler": "Heat pump boiler",
+      "gas": "Gas boiler or combi boiler",
+      "district": "District or block heating"
+    },
+    "hotWaterNote": "Your hot water does not come from gas, so your gas use is lower than in a home with a gas or combi boiler; the comparison is indicative.",
     "shareTitle": "Compare with similar homes",
     "share": "Share home profile anonymously",
     "shareHelp": "Your home profile is stored on the server under an encrypted code, not under your EMON ID. You then see how your use compares with homes like yours; others never see your figures. Switching off removes the profile from the server.",
@@ -1178,14 +1193,17 @@
     "fillExpected": "Fill in your expected annual use for a settlement forecast",
     "usedSoFar": "Used so far",
     "degreeDaysSoFar": "Degree days so far",
-    "heatPumpNoComparison": "A full heat pump has no meaningful gas heating, so there is no gas comparison.",
+    "noComparison": {
+      "heatpump": "A full heat pump has no meaningful gas heating, so there is no gas comparison.",
+      "district": "With district or block heating you normally have no own gas use for heating, so there is no gas comparison."
+    },
     "locationMoved": "Set your postcode and weather station in the household energy profile."
   },
   "selector": {
     "label": "Active EMON: {{name}}"
   },
   "profile": {
-    "heatPump": "Heat pump (electric)",
+    "heatPump": "Full electric heat pump",
     "ev": "Electric vehicle",
     "battery": "Home battery",
     "yes": "Yes",
@@ -1248,6 +1266,7 @@
     "compareCbsNet": "Net (import minus feed-in): you {{own}} kWh, median {{median}} kWh.",
     "compareCbsNetMedian": "Net (import minus feed-in): median {{median}} kWh.",
     "compareCbsNote": "CBS figures include households with an electric car or heat pump. With your own car or heat pump the comparison is less accurate.",
+    "hotWaterNote": "Part of your usage is hot water (electric or heat pump boiler), which a typical household does not have on electricity, so the comparison is indicative.",
     "compareCbsNoteFlags": "You have an electric car or heat pump: your import is higher than a typical household's, so the comparison is indicative.",
     "compareAttribution": "Comparison: CBS StatLine 85140NED (CC BY 4.0)",
     "compareAll": "All households with a meter kit",
@@ -1394,7 +1413,7 @@
       "label": "Explanation: {{setting}}",
       "capacityKwh": "The rated (nominal) capacity of the battery, as on its data sheet. Between 0.5 and 100 kWh. Only part of it is used, see depth of discharge.",
       "depthOfDischargePercent": "The share of the nominal capacity that is actually used, between 10 and 100 %. Default 90 %: the usable capacity is the nominal capacity times this percentage, because a battery should not be emptied and filled completely.",
-      "purchaseEur": "What the battery costs you, installed. Between 0 and 100,000 euro. Used for the payback time; a larger battery in the sensitivity table is assumed to cost proportionally more.",
+      "purchaseEur": "What the battery costs you, installed. Between 0 and 100,000 euro. Used for the payback time; a larger battery in the payback per storage capacity table is assumed to cost proportionally more.",
       "roundTripEfficiencyPercent": "The share of the energy put in that comes out again, between 50 and 100 %. Default 85 %. The rest is lost as heat in the battery and the inverter.",
       "maxChargeW": "The most power the battery takes in, between 100 and 20,000 W. Default 2000 W. Limits how fast it charges from the sun or the grid.",
       "maxDischargeW": "The most power the battery gives out, between 100 and 20,000 W. Default 800 W, the usual limit for a plug-in inverter. Limits how much of your use it can cover at once.",
@@ -1471,7 +1490,7 @@
       "no-usage": "no usage"
     },
     "calculating": "Calculating the analysis… this can take a few seconds.",
-    "calculatingSensitivity": "Calculating the sensitivity table… this can take a few seconds.",
+    "calculatingSensitivity": "Calculating the payback per storage capacity… this can take a few seconds.",
     "calc": {
       "label": "Explanation of the result: {{strategy}}",
       "needsDynamic": "Needs a dynamic contract. On a fixed price the market price changes nothing on your bill, so this strategy has nothing to earn. Fill in a dynamic contract as comparison tariff to see what it would earn.",

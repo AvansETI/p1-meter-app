@@ -258,7 +258,7 @@ export default function SolarPage() {
           {stored.isError && <p className="live__error">{t('solar.unavailable')}</p>}
           {stored.isPending && chartFallback}
           {stored.data && (
-            <div className="history-charts gas-sections battery-sections">
+            <div className="history-charts gas-sections history-columns">
               <SettingsCard emonId={settings.emonId} stored={stored.data} />
               {saved && simulation.isPending && <Busy message={t('solar.calculating')} />}
               {saved && simulation.isError && (

@@ -9,7 +9,8 @@ import BrandLogo from './BrandLogo';
 import LicensesModal from './LicensesModal';
 import UsageStats from './UsageStats';
 
-const PROJECT_URL = 'https://github.com/AvansETI/SmartMeter_DIY';
+const PROJECT_V2_URL = 'https://github.com/AvansETI/SmartMeter_DIY';
+const PROJECT_V3_URL = 'https://github.com/AvansETI/p1-meter-v3';
 const LICENSE_URL = 'https://github.com/AvansETI/p1-meter-app/blob/main/LICENSE';
 
 /** About the app: under Settings on mobile, its own page in the desktop side menu. */
@@ -36,8 +37,11 @@ export default function AboutSection({ className }: { className?: string }) {
           {t('settings.releaseNotes')}
         </button>
         <UsageStats />
-        <a href={PROJECT_URL} target="_blank" rel="noreferrer">
-          {t('settings.aboutProject')}
+        <a href={PROJECT_V2_URL} target="_blank" rel="noreferrer">
+          {t('settings.aboutProjectV2')}
+        </a>
+        <a href={PROJECT_V3_URL} target="_blank" rel="noreferrer">
+          {t('settings.aboutProjectV3')}
         </a>
         <a href={LICENSE_URL} target="_blank" rel="noreferrer">
           {t('settings.aboutLicense')}
