@@ -16,17 +16,17 @@ equipment and nothing forecasts the future.
 
 ## 2. Decisions
 
-| Topic          | Decision                                                                                                                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What-if        | Planned panels, added virtually to the measured quarter-hour flows, like the battery (#125). Existing panels: enter only the extra panels                               |
-| Yield          | A **standard yield profile** (§4), no location, no weather service. The app states this on the page and in every explanation                                            |
-| Time step      | One local quarter hour, the same quarters as the cost engine                                                                                                            |
-| Cost and yield | Cost without panels minus cost with panels, both from the existing cost engine (`dayCost`). No second price model                                                       |
-| Battery        | Optional, with **the same inputs as the battery analysis** (§3) and the same four strategies and explanations. Own settings per EMON, independent of the battery page   |
-| Scenarios      | With and without net metering, own and comparison tariff profile, exactly as the battery analysis                                                                       |
-| Payback        | Price of the installation (plus the battery price if added) divided by the yield of the last 365 days; same states as the battery (`years`, `never`, `not-enough-data`) |
-| Where          | Calculation in `apps/api/src/solar/`; schemas in `packages/shared/src/solar/`; settings in a new table `solar_settings` per EMON                                        |
-| Determinism    | No randomness, no clock inside the calculation                                                                                                                          |
+| Topic          | Decision                                                                                                                                                                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What-if        | Planned panels, added virtually to the measured quarter-hour flows, like the battery (#125). Existing panels: enter only the extra panels                                                                                                                                  |
+| Yield          | With a postcode region in the energy profile: the **measured global radiation** of the nearest KNMI station, hour by hour, for the days of the household's own data (§4.1). Without it: a **standard yield profile** (§4.2). The page always says which of the two is used |
+| Time step      | One local quarter hour, the same quarters as the cost engine                                                                                                                                                                                                               |
+| Cost and yield | Cost without panels minus cost with panels, both from the existing cost engine (`dayCost`). No second price model                                                                                                                                                          |
+| Battery        | Optional, with **the same inputs as the battery analysis** (§3) and the same four strategies and explanations. Own settings per EMON, independent of the battery page                                                                                                      |
+| Scenarios      | With and without net metering, own and comparison tariff profile, exactly as the battery analysis                                                                                                                                                                          |
+| Payback        | Price of the installation (plus the battery price if added) divided by the yield of the last 365 days; same states as the battery (`years`, `never`, `not-enough-data`)                                                                                                    |
+| Where          | Calculation in `apps/api/src/solar/`; schemas in `packages/shared/src/solar/`; settings in a new table `solar_settings` per EMON                                                                                                                                           |
+| Determinism    | No randomness, no clock inside the calculation                                                                                                                                                                                                                             |
 
 ## 3. Settings (per EMON, on the server)
 
@@ -45,7 +45,22 @@ next to every field, like the battery. Saved with a version number and the same 
 battery settings. Orientation is entered as a direction choice (N, NE, E, SE, S, SW, W, NW) with
 the degrees visible; tilt as a number.
 
-## 4. Yield model (standard profile)
+## 4. Yield model
+
+### 4.1 Measured radiation (postcode region known)
+
+The 2-digit postcode region of the energy profile already selects the nearest KNMI station for the
+gas analysis (`stationForPostcode`, stored per household on the server). The same station now also
+provides the hourly **global radiation** (KNMI hourly data, variable `Q`, J/cm² per hour).
+
+- The open-data job fetches and stores `Q` next to the hourly temperature, from `HOURLY_FROM_YEAR`, with the same retry, refresh and storage rules; only for stations in use.
+- Per hour: `G` (kWh/m²) = `Q / 360`. The part on the tilted panel plane follows from a standard transposition model (split of `G` in direct and diffuse with Erbs, then isotropic sky for the diffuse part), using the sun position at the station for that hour, the azimuth and the tilt of the settings.
+- `production = kWp × planeIrradiation × performanceRatio × (1 − shading/100)`, with one performance ratio (about 0.85 for temperature, inverter and cable losses, one constant).
+- An hour is spread over its four quarters with the sun's elevation at each quarter, so the quarters add up to the hour.
+- Hours without radiation data on a day: the day uses §4.2 for the missing hours; days with no data at all are skipped like days without usage, and the page counts them.
+- The results are the yield of the **real weather** of the last 12 months, so self-consumption follows the real sunny and dull days.
+
+### 4.2 Standard profile (no postcode region)
 
 Per local quarter hour: `production = kWp × specificYield × monthShare × dayShape × orientation × (1 − shading/100)`.
 
@@ -53,14 +68,15 @@ Per local quarter hour: `production = kWp × specificYield × monthShare × dayS
 - **Month share:** twelve fixed fractions of that yearly yield (about 2 % in December, 14 % in June); the share of a month is divided over its days.
 - **Day shape:** a bell between sunrise and sunset of a mid-month day at 52°N, normalised so a day adds up to 1.
 - **Orientation:** a factor from azimuth and tilt (1.00 at south 35°, about 0.85 east or west at 35°, about 0.88 flat) by interpolation in a small table; east and west also shift the day shape towards morning or afternoon.
-- All constants are calibrated once against PVGIS and then stored in code; no service is called at runtime and no location is needed.
+- Constants are calibrated once against PVGIS and stored in code; no service is called at runtime.
 
-Every day of a month gets the same shape (a typical day, no weather). The results are therefore
-an indication of a typical year; the page says so (§7).
+Every day of a month gets the same shape (a typical day, no weather); the results are an
+indication of a typical year. The page says so, and asks to fill in the postcode region in the
+energy profile for a calculation with measured radiation.
 
 ## 5. Simulation
 
-Input per quarter: measured `importKwh`, `exportKwh` (assumed without the new panels), the price.
+Input per quarter: the production of §4, the measured `importKwh`, `exportKwh` (assumed without the new panels), the price.
 
 1. Net after panels: `net = import − export − production`; the new flows are `import' = max(0, net)` and `export' = max(0, −net)`.
 2. With battery: the strategies of #125 (`self`, `trade`, `self-cheap`, `self-price`) run unchanged on `import'` and `export'` (same executor, plans and rules). The battery does not know the panels; it sees a household with that net flow.
@@ -79,7 +95,7 @@ days of the last 365, `never` when yield ≤ 0). Days that are skipped for the b
 
 New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar`:
 
-- Settings card (collapsible once saved, like the battery) with the fields of §3. "Add a battery" opens the same battery form as the battery page (the same component, labels, defaults, (i) explanations and validation); the battery price is entered there. A note: "Based on a standard yield profile for the Netherlands, not your location or the weather."
+- Settings card (collapsible once saved, like the battery) with the fields of §3. "Add a battery" opens the same battery form as the battery page (the same component, labels, defaults, (i) explanations and validation); the battery price is entered there. A note names the yield source: "Calculated with the measured solar radiation of weather station <name>" or, without a postcode region, "Calculated with a standard yield profile for the Netherlands; fill in the postcode in the energy profile for measured radiation".
 - Result cards, like the battery page: "Panels only" and, with a battery, one card per strategy ("Panels + battery: …"); the selected card drives the chart and table. Each card: yield per year, self-consumption and feed-in in kWh and % of yield, saved euro, payback time; an (i) explains the calculation (method, standard profile, the battery's share, numbers, standard profile, scenario, tariff profile).
 - Chart per month: stacked self-consumption and feed-in; table per year.
 - Household with panels already (`profile.solar`): note to enter only the extra panels. Without data or settings: neutral messages as on the battery page.
@@ -87,11 +103,12 @@ New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar
 
 ## 8. Tests
 
+- Radiation: hand-computed hour (known sun position, south 35° versus flat), quarters add up to the hour, missing hours fall back to the standard profile, a year of radiation gives a plausible yield per kWp.
 - Yield model: monthly shares add up to 1, a day shape adds up to 1, orientation factors (south 35° = 1, symmetric east and west), shading scales linearly.
 - Battery: the same `BatterySettingsSchema` cases as #125; the four strategies keep the energy balance on the flows after the panels.
 - Simulation: `self + feedIn = production` for random days; no negative flows; zero panels equals the baseline; with battery self-consumption is not lower than without.
 - Cost: yield equals baseline minus cost with panels for one hand-computed day, per scenario.
-- Routes and page: settings validation, rate limits, neutral errors; cards, explanation, standard profile note.
+- Routes and page: settings validation, rate limits, neutral errors; cards, explanation, yield source note (station or standard profile).
 
 ## 9. Build order
 
@@ -99,7 +116,8 @@ New entry **Solar panels** under Analyse (after Battery), route `/analysis/solar
 
 ## 10. Open points for approval
 
-- Specific yield and the orientation table are calibrated against PVGIS during the build; the first numbers above are estimates.
+- Specific yield, orientation table and performance ratio are calibrated during the build (the standard profile against PVGIS, the measured variant against the standard profile over a year); the first numbers above are estimates.
+- The postcode region is read from the gas settings of the energy profile; no new input and the postcode stays a region of two digits.
 - The battery in the solar analysis is stored separately from the battery page; changing one does not change the other. The form is shared code.
 
 ## 11. Out of scope
