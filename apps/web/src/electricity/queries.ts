@@ -44,10 +44,11 @@ export function useElectricityComparison(
   emonId: string | undefined,
   profile: HouseholdProfile,
   enabled: boolean,
+  homeChargingKwh?: number,
 ) {
   return useQuery({
-    queryKey: ['electricity-comparison', emonId, profile],
-    queryFn: () => unwrap(api.getElectricityComparison(profile)),
+    queryKey: ['electricity-comparison', emonId, profile, homeChargingKwh],
+    queryFn: () => unwrap(api.getElectricityComparison(profile, homeChargingKwh)),
     enabled,
     staleTime: STALE_MS,
   });

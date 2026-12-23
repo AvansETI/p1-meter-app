@@ -27,7 +27,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import LocationFields from '../gas/LocationFields';
 import { useGasSaveFailed } from '../gas/sync';
+import { homeCharging, kwpOf } from '../profile/details';
 import { useSettings } from '../settings/context';
+import type { ProfileDetails } from '../settings/storage';
+
+type EvType = NonNullable<ProfileDetails['evType']>;
 
 /** Select value for "unknown"; IonSelect cannot hold undefined. */
 const UNKNOWN = '';
@@ -49,46 +53,54 @@ export default function ProfilePage() {
   const details = settings.emons.find((emon) => emon.id === activeEmon)?.details ?? {};
   const profile = gas.profile;
 
-  /** Details follow their flag (§4.2): a detail means "yes"; "no" or "unknown" clears them. */
-  const setFlag = (flag: 'ev' | 'battery', value: boolean | undefined) => {
-    updateProfile({ [flag]: value });
-    if (value !== true && activeEmon) {
-      if (flag === 'ev') {
-        setProfileDetails(activeEmon, { ...details, evKw: undefined, evKm: undefined });
-      }
-      if (flag === 'battery') setProfileDetails(activeEmon, { ...details, batteryKwh: undefined });
+  type Flag = 'solar' | 'ev' | 'battery';
+  type NumberKey = {
+    [K in keyof ProfileDetails]-?: NonNullable<ProfileDetails[K]> extends number ? K : never;
+  }[keyof ProfileDetails];
+  /** Details that belong to a block; switching the block off clears all of them (design §1). */
+  const BLOCK_DETAILS: Record<Flag, (keyof ProfileDetails)[]> = {
+    solar: ['solarPanels', 'solarWp', 'solarKwp'],
+    ev: ['evType', 'evKw', 'evKm', 'evHomeKwh'],
+    battery: ['batteryKwh', 'batteryKw'],
+  };
+  const setBlock = (flag: Flag, on: boolean) => {
+    updateProfile({ [flag]: on });
+    if (!on && activeEmon) {
+      const cleared = { ...details };
+      for (const key of BLOCK_DETAILS[flag]) delete cleared[key];
+      setProfileDetails(activeEmon, cleared);
     }
   };
-  const setDetail = (flag: 'ev' | 'battery', key: 'evKw' | 'evKm' | 'batteryKwh', text: string) => {
-    if (!activeEmon) return;
-    const value = Number(text.replace(',', '.'));
-    const next = text.trim() === '' || !Number.isFinite(value) ? undefined : value;
-    setProfileDetails(activeEmon, { ...details, [key]: next });
-    if (next !== undefined && profile[flag] !== true) updateProfile({ [flag]: true });
+  const patchDetails = (patch: Partial<ProfileDetails>) => {
+    if (activeEmon) setProfileDetails(activeEmon, { ...details, ...patch });
   };
-  const flagSelect = (flag: 'ev' | 'battery') => (
+  const toNumber = (text: string) => {
+    const value = Number(text.replace(',', '.'));
+    return text.trim() === '' || !Number.isFinite(value) ? undefined : value;
+  };
+  const setDetail = (key: NumberKey, text: string) => {
+    const value = toNumber(text);
+    if (key === 'solarPanels' || key === 'solarWp') {
+      const panels = key === 'solarPanels' ? value : details.solarPanels;
+      const wp = key === 'solarWp' ? value : details.solarWp;
+      patchDetails({ [key]: value, solarKwp: kwpOf(panels, wp) ?? details.solarKwp });
+    } else if (key === 'solarKwp') {
+      patchDetails({ solarKwp: value, solarPanels: undefined, solarWp: undefined });
+    } else {
+      patchDetails({ [key]: value });
+    }
+  };
+  const blockSwitch = (flag: Flag) => (
     <IonItem>
-      <IonSelect
-        label={t(`profile.${flag}`)}
-        interface="popover"
-        value={profile[flag] === undefined ? UNKNOWN : String(profile[flag])}
-        onIonChange={(e) => {
-          const value = e.detail.value as string;
-          setFlag(flag, value === UNKNOWN ? undefined : value === 'true');
-        }}
+      <IonToggle
+        checked={profile[flag] === true}
+        onIonChange={(e) => setBlock(flag, e.detail.checked)}
       >
-        <IonSelectOption value={UNKNOWN}>{t('gas.unknown')}</IonSelectOption>
-        <IonSelectOption value="true">{t('profile.yes')}</IonSelectOption>
-        <IonSelectOption value="false">{t('profile.no')}</IonSelectOption>
-      </IonSelect>
+        <IonLabel className="ion-text-wrap">{t(`profile.block.${flag}`)}</IonLabel>
+      </IonToggle>
     </IonItem>
   );
-  const detailInput = (
-    flag: 'ev' | 'battery',
-    key: 'evKw' | 'evKm' | 'batteryKwh',
-    label: string,
-    unit: string,
-  ) => (
+  const numberInput = (key: NumberKey, label: string, unit: string, placeholder?: string) => (
     <IonItem>
       <IonInput
         label={label}
@@ -96,14 +108,15 @@ export default function ProfilePage() {
         inputmode="decimal"
         min={0}
         className="profile-detail-input"
-        placeholder={t('profile.optional')}
+        placeholder={placeholder ?? t('profile.optional')}
         value={details[key] ?? ''}
-        onIonChange={(e) => setDetail(flag, key, String(e.detail.value ?? ''))}
+        onIonChange={(e) => setDetail(key, String(e.detail.value ?? ''))}
       >
         <span slot="end">{unit}</span>
       </IonInput>
     </IonItem>
   );
+  const charging = homeCharging(profile, details);
 
   const select = <T extends string>(
     field: 'type' | 'area' | 'period' | 'residents' | 'heating' | 'hotWater',
@@ -147,43 +160,88 @@ export default function ProfilePage() {
           </p>
         )}
         <IonList inset>
-          <IonListHeader>{t('gas.profileTitle')}</IonListHeader>
+          <IonListHeader>{t('profile.household')}</IonListHeader>
           {select('type', DWELLING_TYPES, (v) => t(`gas.type.${v}`))}
           {select('area', FLOOR_AREAS, (v) => t(`gas.area.${v}`))}
           {select('period', BUILD_PERIODS, (v) => t(`gas.period.${v}`))}
           {select('residents', RESIDENTS, (v) => t(`gas.residents.${v}`))}
-          <IonItem>
-            <IonSelect
-              label={t('gas.profile.solar')}
-              interface="popover"
-              value={gas.profile.solar === undefined ? UNKNOWN : String(gas.profile.solar)}
-              onIonChange={(e) => {
-                const value = e.detail.value as string;
-                updateProfile({ solar: value === UNKNOWN ? undefined : value === 'true' });
-              }}
-            >
-              <IonSelectOption value={UNKNOWN}>{t('gas.unknown')}</IonSelectOption>
-              <IonSelectOption value="true">{t('gas.solarYes')}</IonSelectOption>
-              <IonSelectOption value="false">{t('gas.solarNo')}</IonSelectOption>
-            </IonSelect>
-          </IonItem>
-          {select('heating', HEATINGS, (v) => t(`gas.heating.${v}`))}
-          {select('hotWater', HOT_WATERS, (v) => t(`gas.hotWater.${v}`))}
-          {flagSelect('ev')}
-          {profile.ev === true && (
-            <>
-              {detailInput('ev', 'evKw', t('profile.evKw'), 'kW')}
-              {detailInput('ev', 'evKm', t('profile.evKm'), 'km')}
-            </>
-          )}
-          {flagSelect('battery')}
-          {profile.battery === true &&
-            detailInput('battery', 'batteryKwh', t('profile.batteryKwh'), 'kWh')}
           <IonItem lines="none">
             <IonLabel className="ion-text-wrap">
               <p>{t('gas.profileHelp')}</p>
             </IonLabel>
           </IonItem>
+        </IonList>
+
+        <IonList inset>
+          <IonListHeader>{t('profile.solarTitle')}</IonListHeader>
+          {blockSwitch('solar')}
+          {profile.solar === true && (
+            <>
+              {numberInput('solarPanels', t('profile.solarPanels'), '')}
+              {numberInput('solarWp', t('profile.solarWp'), 'Wp')}
+              {numberInput('solarKwp', t('profile.solarKwp'), 'kWp')}
+            </>
+          )}
+        </IonList>
+
+        <IonList inset>
+          <IonListHeader>{t('profile.heatingTitle')}</IonListHeader>
+          {select('heating', HEATINGS, (v) => t(`gas.heating.${v}`))}
+          {select('hotWater', HOT_WATERS, (v) => t(`gas.hotWater.${v}`))}
+        </IonList>
+
+        <IonList inset>
+          <IonListHeader>{t('profile.evTitle')}</IonListHeader>
+          {blockSwitch('ev')}
+          {profile.ev === true && (
+            <>
+              <IonItem>
+                <IonSelect
+                  label={t('profile.evType')}
+                  interface="popover"
+                  value={details.evType ?? UNKNOWN}
+                  onIonChange={(e) => {
+                    const value = e.detail.value as string;
+                    patchDetails({ evType: value === UNKNOWN ? undefined : (value as EvType) });
+                  }}
+                >
+                  <IonSelectOption value={UNKNOWN}>{t('gas.unknown')}</IonSelectOption>
+                  <IonSelectOption value="hybrid">{t('profile.evHybrid')}</IonSelectOption>
+                  <IonSelectOption value="electric">{t('profile.evElectric')}</IonSelectOption>
+                </IonSelect>
+              </IonItem>
+              {numberInput('evKw', t('profile.evKw'), 'kW')}
+              {numberInput('evKm', t('profile.evKm'), 'km')}
+              {numberInput(
+                'evHomeKwh',
+                t('profile.evHomeKwh'),
+                'kWh',
+                charging?.estimated ? String(charging.kwh) : undefined,
+              )}
+              {charging && (
+                <IonItem lines="none">
+                  <IonLabel className="ion-text-wrap">
+                    <p>
+                      {t(charging.estimated ? 'profile.homeEstimated' : 'profile.homeEntered', {
+                        kwh: charging.kwh,
+                      })}
+                    </p>
+                  </IonLabel>
+                </IonItem>
+              )}
+            </>
+          )}
+        </IonList>
+
+        <IonList inset>
+          <IonListHeader>{t('profile.batteryTitle')}</IonListHeader>
+          {blockSwitch('battery')}
+          {profile.battery === true && (
+            <>
+              {numberInput('batteryKwh', t('profile.batteryKwh'), 'kWh')}
+              {numberInput('batteryKw', t('profile.batteryKw'), 'kW')}
+            </>
+          )}
         </IonList>
 
         <IonList inset>

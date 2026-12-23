@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.17',
+    date: '2026-12-23',
+    en: 'The energy profile is divided into blocks: household, solar panels, heating, electric car and home battery, each with a switch that clears its settings when turned off. The electric car has a type (hybrid or full electric) and home charging, estimated from the yearly distance at 19 kWh per 100 km or entered by you. The electricity comparison with the app households and CBS subtracts that home charging from your yearly usage.',
+    nl: 'Het energieprofiel is verdeeld in blokken: huishouden, zonnepanelen, verwarming, elektrische auto en thuisbatterij, elk met een schakelaar die de instellingen wist als je hem uitzet. De elektrische auto heeft een type (hybride of volledig elektrisch) en thuisladen, geschat uit de afstand per jaar met 19 kWh per 100 km of door jou opgegeven. De elektriciteitsvergelijking met de huishoudens in de app en het CBS trekt dat thuisladen af van je jaarverbruik.',
+  },
+  {
     version: '2026.12.16',
     date: '2026-12-23',
     en: 'The energy profile now has one heating choice (district or block heating, boiler, hybrid or full electric heat pump) and a hot water choice. District heating and a full heat pump skip the gas comparison; existing profiles are converted. The solar page fills the screen without gaps, the About page links both meter kit versions, and the battery page uses the new section name everywhere.',
