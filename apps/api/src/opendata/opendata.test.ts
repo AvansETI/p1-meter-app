@@ -36,7 +36,7 @@ describe('KNMI', () => {
     const body = knmiHourlyBody(260, new Date('2025-01-01T00:00Z'), new Date('2026-01-01T00:00Z'));
     expect(Object.fromEntries(body)).toMatchObject({
       stns: '260',
-      vars: 'T:FH',
+      vars: 'T:FH:Q',
       start: '2025010101',
       end: '2025123124',
     });
@@ -46,9 +46,40 @@ describe('KNMI', () => {
     const hours = parseKnmiHourly(fixture('knmi-hourly.json'));
     // KNMI answers whole days: the fixture asked for 11 January and got 11 and 12 January.
     expect(hours).toHaveLength(48);
-    expect(hours[0]).toEqual({ time: new Date('2026-01-11T01:00Z'), t: -6.5, fh: 1 });
+    expect(hours[0]).toEqual({ time: new Date('2026-01-11T01:00Z'), t: -6.5, fh: 1, q: null });
     expect(hours[23]!.time).toEqual(new Date('2026-01-12T00:00Z'));
     expect(hours[47]!.time).toEqual(new Date('2026-01-13T00:00Z'));
+  });
+
+  it('reads the global radiation in whole J/cm² and leaves it empty when absent', () => {
+    const hours = parseKnmiHourly([
+      { date: '2026-06-21T00:00:00.000Z', hour: 13, T: 215, FH: 30, Q: 252 },
+      { date: '2026-06-21T00:00:00.000Z', hour: 14, T: 220, FH: 30 },
+    ]);
+    expect(hours.map((h) => h.q)).toEqual([252, null]);
+  });
+});
+
+describe('radiation in the store', () => {
+  it('counts hours per year and returns hour starts', async () => {
+    const store = new MemoryOpenDataStore();
+    await store.writeWeather(260, [
+      { time: new Date('2026-06-21T13:00Z'), t: 20, fh: 3, q: 252 },
+      { time: new Date('2026-06-21T14:00Z'), t: 21, fh: 3, q: null },
+      { time: new Date('2025-06-21T13:00Z'), t: 20, fh: 3, q: 100 },
+    ]);
+    expect(await store.radiationHoursPerYear(260)).toEqual(
+      new Map([
+        [2026, 1],
+        [2025, 1],
+      ]),
+    );
+    const radiation = await store.hourlyRadiation(
+      260,
+      new Date('2026-06-21T00:00Z'),
+      new Date('2026-06-22T00:00Z'),
+    );
+    expect([...radiation]).toEqual([[Date.parse('2026-06-21T12:00Z'), 252]]);
   });
 });
 
@@ -112,6 +143,7 @@ describe('MemoryOpenDataStore', () => {
         time: new Date(start + (i + 1) * HOUR_MS),
         t: i < 24 ? 4 : 10,
         fh: 2,
+        q: 0,
       })),
     );
     expect(
@@ -135,7 +167,7 @@ function fakeFetchers() {
       calls.push(`knmi ${station} ${from.toISOString().slice(0, 10)}`);
       const hours: WeatherHour[] = [];
       for (let t = from.getTime() + HOUR_MS; t <= to.getTime(); t += HOUR_MS) {
-        hours.push({ time: new Date(t), t: 5, fh: 3 });
+        hours.push({ time: new Date(t), t: 5, fh: 3, q: 0 });
       }
       return Promise.resolve(hours);
     },
@@ -250,6 +282,34 @@ describe('OpenDataJob', () => {
       now: () => new Date(now.getTime() + 4 * HOUR_MS),
     }).tick();
     expect(calls.filter((c) => c.startsWith('knmi'))).toEqual(['knmi 260 2026-01-01']);
+  });
+
+  it('fetches the years again that were stored without radiation, once per 12 hours', async () => {
+    const store = new MemoryOpenDataStore();
+    const { calls, fetchers } = fakeFetchers();
+    await new OpenDataJob(store, fetchers, openDatabase(':memory:'), log, {
+      pauseMs: 0,
+      now: () => now,
+    }).tick();
+    // Hours from before radiation was fetched have temperature only.
+    for (const h of store.weather.get(260)!.values()) h.q = null;
+    calls.length = 0;
+    const later = () => new Date(now.getTime() + 4 * HOUR_MS);
+    const job = new OpenDataJob(store, fetchers, openDatabase(':memory:'), log, {
+      pauseMs: 0,
+      now: later,
+    });
+    await job.tick();
+    expect(calls.filter((c) => c.startsWith('knmi')).sort()).toEqual([
+      'knmi 260 2023-01-01',
+      'knmi 260 2024-01-01',
+      'knmi 260 2025-01-01',
+      'knmi 260 2026-01-01',
+    ]);
+    expect((await store.radiationHoursPerYear(260)).get(2024)).toBeGreaterThan(8000);
+    calls.length = 0;
+    await job.tick();
+    expect(calls.filter((c) => c.startsWith('knmi'))).toEqual([]);
   });
 
   it('counts a station with complete stored weather as ready before topping up', async () => {
