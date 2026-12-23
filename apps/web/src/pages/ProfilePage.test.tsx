@@ -30,7 +30,19 @@ describe('ProfilePage', () => {
       },
     );
     await screen.findByText('Woningprofiel');
-    // Charge power and distance for the EV; no battery capacity without a battery.
-    expect(document.querySelectorAll('ion-input')).toHaveLength(2);
+    // Charge power and distance for the EV and the postcode; no battery capacity without a battery.
+    expect(document.querySelectorAll('ion-input')).toHaveLength(3);
+  });
+
+  it('holds the postcode field under its own heading', async () => {
+    renderWithProviders(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+      { language: 'nl', emonId: SIGNATURE },
+    );
+    await screen.findByText('Locatie');
+    // Only the postcode: no EV or battery details without those flags.
+    expect(document.querySelectorAll('ion-input')).toHaveLength(1);
   });
 });

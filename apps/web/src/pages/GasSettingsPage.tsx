@@ -22,10 +22,8 @@ import {
   YearDivisionSchema,
   MAX_BASE_TEMPERATURE,
   MIN_BASE_TEMPERATURE,
-  postcodeRegion,
   STATIONS,
 } from '@p1/shared';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGasAnalysis } from '../gas/queries';
 import { useGasSaveFailed } from '../gas/sync';
@@ -35,6 +33,7 @@ import { DAYS_PER_MONTH } from '../gas/units';
 import { stationOf } from '../gas/station';
 import { useSession } from '../session/context';
 import { useSettings } from '../settings/context';
+import { useSyncedText } from '../settings/useSyncedText';
 
 const AUTO = 'auto';
 
@@ -63,20 +62,6 @@ function parseBaseline(text: string): number | undefined {
     : undefined;
 }
 
-/**
- * Text of an input for a setting. A value taken over from another device replaces the text,
- * but not while it is being typed here: the text then still means the same value.
- */
-function useSyncedText<T>(value: T, parse: (text: string) => T, format: (value: T) => string) {
-  const [text, setText] = useState(() => format(value));
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    if (parse(text) !== value) setText(format(value));
-  }
-  return [text, setText] as const;
-}
-
 export default function GasSettingsPage() {
   const { t } = useTranslation();
   const { settings, setGas } = useSettings();
@@ -86,11 +71,6 @@ export default function GasSettingsPage() {
   const ready = state.status === 'ready' && state.capabilities.hasGas;
   const analysis = useGasAnalysis(settings.emonId, gas, ready);
   const saveFailed = useGasSaveFailed();
-  const [postcode, setPostcode] = useSyncedText(
-    gas.postcode,
-    (text) => postcodeRegion(text) ?? undefined,
-    (value) => value ?? '',
-  );
   const [expected, setExpected] = useSyncedText(gas.expected, parseExpected, (value) =>
     value === undefined ? '' : String(value),
   );
@@ -120,30 +100,14 @@ export default function GasSettingsPage() {
         )}
         <IonList inset>
           <IonListHeader>{t('gas.location')}</IonListHeader>
-          <IonItem>
-            <IonInput
-              label={t('gas.postcode')}
-              labelPlacement="stacked"
-              inputmode="numeric"
-              maxlength={2}
-              placeholder="35"
-              value={postcode}
-              helperText={t('gas.postcodeHelp')}
-              errorText={t('gas.postcodeInvalid')}
-              className={
-                postcode.length === 2 && !postcodeRegion(postcode) ? 'ion-invalid ion-touched' : ''
-              }
-              onIonInput={(e) => {
-                // Only two digits: anything else is removed while typing.
-                const value = String(e.detail.value ?? '')
-                  .replace(/\D/g, '')
-                  .slice(0, 2);
-                e.target.value = value;
-                setPostcode(value);
-                const region = value.length === 2 ? postcodeRegion(value) : null;
-                if (region || value === '') setGas({ postcode: region ?? undefined });
-              }}
-            />
+          <IonItem lines="none" routerLink="/analysis/profile" detail>
+            <IonLabel className="ion-text-wrap">
+              <p>
+                {gas.postcode
+                  ? t('gas.postcodeMovedSet', { postcode: gas.postcode })
+                  : t('gas.postcodeMoved')}
+              </p>
+            </IonLabel>
           </IonItem>
           <IonItem>
             <IonSelect

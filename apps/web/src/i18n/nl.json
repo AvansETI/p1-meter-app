@@ -1177,7 +1177,9 @@
     "fillExpected": "Verwacht jaarverbruik invullen voor een prognose van je eindafrekening",
     "usedSoFar": "Verbruikt tot nu",
     "degreeDaysSoFar": "Graaddagen tot nu",
-    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking."
+    "heatPumpNoComparison": "Een volledige warmtepomp stookt geen gas, daarom is er geen gasvergelijking.",
+    "postcodeMoved": "De postcode stel je in bij het energieprofiel huishouden.",
+    "postcodeMovedSet": "Postcode {{postcode}}: te wijzigen bij het energieprofiel huishouden."
   },
   "selector": {
     "label": "Actieve EMON: {{name}}"
