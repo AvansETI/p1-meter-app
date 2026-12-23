@@ -117,6 +117,13 @@ const MIGRATIONS: string[] = [
      export_kwh  REAL NOT NULL,
      updated_day TEXT NOT NULL
    );`,
+  // Home battery settings per household (#125).
+  `CREATE TABLE battery_settings (
+     signature  TEXT PRIMARY KEY,
+     json       TEXT NOT NULL,
+     version    INTEGER NOT NULL,
+     updated_at TEXT NOT NULL
+   );`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */
