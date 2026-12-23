@@ -23,6 +23,10 @@ export interface OpenDataStore {
   weatherHoursPerYear(station: number): Promise<Map<number, number>>;
   /** End of the latest stored hour, or null. */
   lastWeatherHour(station: number): Promise<Date | null>;
+  /** Number of stored hours with radiation per UTC year. */
+  radiationHoursPerYear(station: number): Promise<Map<number, number>>;
+  /** Hour start (ms) → global radiation in J/cm² for the hours starting in [from, to). */
+  hourlyRadiation(station: number, from: Date, to: Date): Promise<Map<number, number>>;
   /** Daily means of the local days in [from, to) with at least 20 hours of temperature. */
   dailyWeather(station: number, from: Date, to: Date): Promise<DailyWeather[]>;
   /** Hour start (ms) → temperature for the hours starting in [from, to). */
@@ -89,10 +93,11 @@ export class InfluxOpenDataStore implements OpenDataStore {
 
   async writeWeather(station: number, hours: WeatherHour[]): Promise<void> {
     const points = hours.flatMap((h) => {
-      if (h.t === null && h.fh === null) return [];
+      if (h.t === null && h.fh === null && h.q === null) return [];
       const point = new Point(WEATHER).tag('station', String(station)).timestamp(h.time);
       if (h.t !== null) point.floatField('t', h.t);
       if (h.fh !== null) point.floatField('fh', h.fh);
+      if (h.q !== null) point.floatField('q', h.q);
       return [point];
     });
     // About a month per write, small enough to finish while InfluxDB is busy.
@@ -110,6 +115,36 @@ export class InfluxOpenDataStore implements OpenDataStore {
     for (const row of rows) {
       if (typeof row._time === 'string' && typeof row._value === 'number') {
         result.set(new Date(row._time).getUTCFullYear(), row._value);
+      }
+    }
+    return result;
+  }
+
+  async radiationHoursPerYear(station: number): Promise<Map<number, number>> {
+    const rows = await this.query(`${this.weather(station, '2000-01-01T00:00:00Z')}
+  |> filter(fn: (r) => r._field == "q")
+  |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: "_start")`);
+    const result = new Map<number, number>();
+    for (const row of rows) {
+      if (typeof row._time === 'string' && typeof row._value === 'number') {
+        result.set(new Date(row._time).getUTCFullYear(), row._value);
+      }
+    }
+    return result;
+  }
+
+  async hourlyRadiation(station: number, from: Date, to: Date): Promise<Map<number, number>> {
+    // Timestamps are hour ends; the hour starts an hour earlier.
+    const rows = await this.query(`${this.weather(
+      station,
+      new Date(from.getTime() + HOUR_MS).toISOString(),
+      new Date(to.getTime() + HOUR_MS).toISOString(),
+    )}
+  |> filter(fn: (r) => r._field == "q")`);
+    const result = new Map<number, number>();
+    for (const row of rows) {
+      if (typeof row._time === 'string' && typeof row._value === 'number') {
+        result.set(new Date(row._time).getTime() - HOUR_MS, row._value);
       }
     }
     return result;
@@ -315,7 +350,10 @@ data
 
 /** In-memory store for tests and setups without the `open-data` bucket. */
 export class MemoryOpenDataStore implements OpenDataStore {
-  readonly weather = new Map<number, Map<number, { t: number | null; fh: number | null }>>();
+  readonly weather = new Map<
+    number,
+    Map<number, { t: number | null; fh: number | null; q: number | null }>
+  >();
   cbs: CbsRow[] = [];
   cbsElectricity: CbsElectricityRow[] = [];
   readonly normal = new Map<number, Map<string, DailyWeather>>();
@@ -323,7 +361,7 @@ export class MemoryOpenDataStore implements OpenDataStore {
   private hours(station: number) {
     let hours = this.weather.get(station);
     if (!hours) {
-      hours = new Map<number, { t: number | null; fh: number | null }>();
+      hours = new Map<number, { t: number | null; fh: number | null; q: number | null }>();
       this.weather.set(station, hours);
     }
     return hours;
@@ -335,7 +373,8 @@ export class MemoryOpenDataStore implements OpenDataStore {
 
   writeWeather(station: number, hours: WeatherHour[]): Promise<void> {
     return this.run(() => {
-      for (const h of hours) this.hours(station).set(h.time.getTime(), { t: h.t, fh: h.fh });
+      for (const h of hours)
+        this.hours(station).set(h.time.getTime(), { t: h.t, fh: h.fh, q: h.q });
     });
   }
 
@@ -346,6 +385,29 @@ export class MemoryOpenDataStore implements OpenDataStore {
         if (h.t === null) continue;
         const year = new Date(time).getUTCFullYear();
         result.set(year, (result.get(year) ?? 0) + 1);
+      }
+      return result;
+    });
+  }
+
+  radiationHoursPerYear(station: number): Promise<Map<number, number>> {
+    return this.run(() => {
+      const result = new Map<number, number>();
+      for (const [time, h] of this.hours(station)) {
+        if (h.q === null) continue;
+        const year = new Date(time).getUTCFullYear();
+        result.set(year, (result.get(year) ?? 0) + 1);
+      }
+      return result;
+    });
+  }
+
+  hourlyRadiation(station: number, from: Date, to: Date): Promise<Map<number, number>> {
+    return this.run(() => {
+      const result = new Map<number, number>();
+      for (const [end, h] of this.hours(station)) {
+        const start = end - HOUR_MS;
+        if (h.q !== null && start >= from.getTime() && start < to.getTime()) result.set(start, h.q);
       }
       return result;
     });

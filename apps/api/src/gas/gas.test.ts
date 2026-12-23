@@ -57,7 +57,7 @@ async function weatherStore() {
   const hours = [];
   for (let t = Date.parse('2025-10-31T00:00Z'); t <= NOW.getTime(); t += HOUR_MS) {
     const i = Math.floor((t - midnight('2025-11-01')) / 86_400_000);
-    hours.push({ time: new Date(t), t: temperature(i), fh: 3 });
+    hours.push({ time: new Date(t), t: temperature(i), fh: 3, q: 0 });
   }
   await store.writeWeather(260, hours);
   const normal = [];

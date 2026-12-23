@@ -12,6 +12,8 @@ export interface WeatherHour {
   t: number | null;
   /** m/s. */
   fh: number | null;
+  /** Global radiation over the hour in J/cm² (KNMI variable Q), 0 at night. */
+  q: number | null;
 }
 
 const HOUR_MS = 3_600_000;
@@ -27,7 +29,7 @@ const knmiDate = (instant: Date) => instant.toISOString().slice(0, 10).replaceAl
 export function knmiHourlyBody(station: number, from: Date, to: Date): URLSearchParams {
   return new URLSearchParams({
     stns: String(station),
-    vars: 'T:FH',
+    vars: 'T:FH:Q',
     start: `${knmiDate(from)}01`,
     end: `${knmiDate(new Date(to.getTime() - HOUR_MS))}24`,
     fmt: 'json',
@@ -36,14 +38,19 @@ export function knmiHourlyBody(station: number, from: Date, to: Date): URLSearch
 
 const tenth = (value: unknown) => (typeof value === 'number' ? value / 10 : null);
 
-/** Parses the JSON answer: temperature and wind are given in tenths. */
+/** Parses the JSON answer: temperature and wind are given in tenths, radiation in whole J/cm². */
 export function parseKnmiHourly(json: unknown): WeatherHour[] {
   if (!Array.isArray(json)) throw new Error('unexpected KNMI response');
   const hours: WeatherHour[] = [];
   for (const row of json as Array<Record<string, unknown>>) {
     if (typeof row.date !== 'string' || typeof row.hour !== 'number') continue;
     const time = new Date(Date.parse(row.date) + row.hour * HOUR_MS);
-    hours.push({ time, t: tenth(row.T), fh: tenth(row.FH) });
+    hours.push({
+      time,
+      t: tenth(row.T),
+      fh: tenth(row.FH),
+      q: typeof row.Q === 'number' ? row.Q : null,
+    });
   }
   return hours;
 }
