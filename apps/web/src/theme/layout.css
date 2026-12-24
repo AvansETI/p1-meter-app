@@ -1156,6 +1156,7 @@ ion-menu.app-side-menu ion-item.selected {
 }
 .battery-field__head label {
   display: flex;
+  min-width: 0;
   flex: 1;
   align-items: center;
   justify-content: space-between;
@@ -1297,6 +1298,9 @@ ion-input.profile-detail-input input.native-input {
 /* Native dropdowns follow the app colours, so they stay readable in the dark theme. */
 .battery-field__head select,
 .gas-section-head select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
   padding: 6px 8px;
   color: var(--ion-text-color);
   background: var(--app-surface);
