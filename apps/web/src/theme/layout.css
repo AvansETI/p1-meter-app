@@ -535,6 +535,10 @@ ion-menu.app-side-menu ion-item.selected {
     grid-template-columns: 1fr 1fr;
   }
 }
+/* Grid items may shrink below their content, so a wide child cannot stretch the page. */
+.history-charts > * {
+  min-width: 0;
+}
 .history-chart {
   width: 100%;
   height: 220px;
@@ -864,6 +868,7 @@ ion-menu.app-side-menu ion-item.selected {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 /* Equal heading heights, so charts side by side start at the same line. */
@@ -882,7 +887,8 @@ ion-menu.app-side-menu ion-item.selected {
 }
 .gas-switch {
   display: inline-flex;
-  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 2px;
   border-radius: 999px;
   background: var(--app-surface);
