@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.19] - 2026-12-26
+
+The solar page now stays within the screen on a phone: the net metering switch wraps instead of stretching the page, so the settings fit.
+
 ## [2026.12.18] - 2026-12-24
 
 The solar page settings fit on a phone screen again: the yield source dropdown shrinks instead of widening the form.
@@ -200,6 +204,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.19]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.19
 [2026.12.18]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.18
 [2026.12.17]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.17
 [2026.12.16]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.16

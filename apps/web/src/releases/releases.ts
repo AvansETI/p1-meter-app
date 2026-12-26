@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.19',
+    date: '2026-12-26',
+    en: 'The solar page now stays within the screen on a phone: the net metering switch wraps instead of stretching the page, so the settings fit.',
+    nl: 'De zonnepagina blijft op een telefoon binnen het scherm: de schakelaar voor salderen breekt af in plaats van de pagina op te rekken, zodat de instellingen passen.',
+  },
+  {
     version: '2026.12.18',
     date: '2026-12-24',
     en: 'The solar page settings fit on a phone screen again: the yield source dropdown shrinks instead of widening the form.',
