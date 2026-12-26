@@ -122,17 +122,14 @@ describe('TariffsPage', () => {
     };
 
     /**
-     * Trash-can buttons in the versions dialog (Ionic moves aria-label into the button). A dialog
-     * of an earlier test can still be in the document in CI, so use the newest one that lists versions.
+     * Trash-can buttons in the versions dialog (Ionic moves aria-label into the button). Only look
+     * inside this test's own app: in CI an overlay of the previous test can still be attached
+     * to the body after that test ended, with the previous test's versions.
      */
-    const trashCans = () => {
-      const modal = [...document.querySelectorAll('ion-modal')]
-        .filter((m) => /Versie \d/.test(m.textContent ?? ''))
-        .at(-1);
-      return [...(modal?.querySelectorAll('ion-button') ?? [])].filter((b) =>
+    const trashCans = () =>
+      [...document.querySelectorAll('ion-app ion-modal ion-button')].filter((b) =>
         b.querySelector('ion-icon'),
       ) as HTMLElement[];
-    };
 
     it('offers a trash can for every version, also the current one', async () => {
       await openVersions([version(3), version(2), version(1)]);
