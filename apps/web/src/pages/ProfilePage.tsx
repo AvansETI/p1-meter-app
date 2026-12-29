@@ -26,10 +26,9 @@ import {
 } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import LocationFields from '../gas/LocationFields';
-import { useGasSaveFailed } from '../gas/sync';
+import { useHousehold } from '../household/context';
 import { homeCharging, kwpOf } from '../profile/details';
-import { useSettings } from '../settings/context';
-import type { ProfileDetails } from '../settings/storage';
+import type { ProfileDetails } from '@p1/shared';
 
 type EvType = NonNullable<ProfileDetails['evType']>;
 
@@ -39,19 +38,14 @@ const UNKNOWN = '';
 /** Analyse → Profile (docs/design/2026-12-11-electricity-analysis.md §4): the household facts. */
 export default function ProfilePage() {
   const { t } = useTranslation();
-  const { settings, activeEmon, setGas, setProfileDetails } = useSettings();
-  const { gas } = settings;
-  const saveFailed = useGasSaveFailed();
+  const { profile, details, share, setProfile, setDetails, setShare, saveFailed } = useHousehold();
 
   const updateProfile = (patch: Partial<HouseholdProfile>) => {
-    const profile = Object.fromEntries(
-      Object.entries({ ...gas.profile, ...patch }).filter(([, v]) => v !== undefined),
+    const next = Object.fromEntries(
+      Object.entries({ ...profile, ...patch }).filter(([, v]) => v !== undefined),
     ) as HouseholdProfile;
-    setGas({ profile });
+    setProfile(next);
   };
-
-  const details = settings.emons.find((emon) => emon.id === activeEmon)?.details ?? {};
-  const profile = gas.profile;
 
   type Flag = 'solar' | 'ev' | 'battery';
   type NumberKey = {
@@ -65,14 +59,14 @@ export default function ProfilePage() {
   };
   const setBlock = (flag: Flag, on: boolean) => {
     updateProfile({ [flag]: on });
-    if (!on && activeEmon) {
+    if (!on) {
       const cleared = { ...details };
       for (const key of BLOCK_DETAILS[flag]) delete cleared[key];
-      setProfileDetails(activeEmon, cleared);
+      setDetails(cleared);
     }
   };
   const patchDetails = (patch: Partial<ProfileDetails>) => {
-    if (activeEmon) setProfileDetails(activeEmon, { ...details, ...patch });
+    setDetails({ ...details, ...patch });
   };
   const toNumber = (text: string) => {
     const value = Number(text.replace(',', '.'));
@@ -127,7 +121,7 @@ export default function ProfilePage() {
       <IonSelect
         label={t(`gas.profile.${field}`)}
         interface="popover"
-        value={gas.profile[field] ?? UNKNOWN}
+        value={profile[field] ?? UNKNOWN}
         onIonChange={(e) => {
           const value = e.detail.value as string;
           updateProfile({ [field]: value === UNKNOWN ? undefined : value });
@@ -252,7 +246,7 @@ export default function ProfilePage() {
         <IonList inset>
           <IonListHeader>{t('gas.shareTitle')}</IonListHeader>
           <IonItem>
-            <IonToggle checked={gas.share} onIonChange={(e) => setGas({ share: e.detail.checked })}>
+            <IonToggle checked={share} onIonChange={(e) => setShare(e.detail.checked)}>
               <IonLabel className="ion-text-wrap">{t('gas.share')}</IonLabel>
             </IonToggle>
           </IonItem>

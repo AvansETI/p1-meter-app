@@ -31,6 +31,7 @@ import SettingsCard from '../battery/SettingsCard';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { formatEuro } from '../format';
 import { useSession } from '../session/context';
+import { useHousehold } from '../household/context';
 import { useSettings } from '../settings/context';
 
 // ECharts is large; load the chart only when it is shown.
@@ -292,6 +293,7 @@ function Results({
 export default function BatteryPage() {
   const { t } = useTranslation();
   const { settings } = useSettings();
+  const { profile } = useHousehold();
   const { state } = useSession();
   const ready = state.status === 'ready';
   const stored = useBatterySettings(settings.emonId, ready);
@@ -329,7 +331,7 @@ export default function BatteryPage() {
                   emonId={settings.emonId}
                   version={version}
                   data={simulation.data}
-                  hasBatteryProfile={settings.gas.profile.battery === true}
+                  hasBatteryProfile={profile.battery === true}
                   settings={batterySettings}
                 />
               )}

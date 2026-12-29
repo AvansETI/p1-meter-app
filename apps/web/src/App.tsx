@@ -16,7 +16,8 @@ import { AdminProvider } from './admin/AdminProvider';
 import AdminPage from './admin/AdminPage';
 import SideMenu from './components/SideMenu';
 import { useGasWarmup } from './gas/queries';
-import { useGasSettingsSync } from './gas/sync';
+import { HouseholdProvider } from './household/HouseholdProvider';
+import { useHousehold } from './household/context';
 import { navItems } from './navigation';
 import AboutPage from './pages/AboutPage';
 import BatteryPage from './pages/BatteryPage';
@@ -49,9 +50,8 @@ function MainLayout() {
   const ready = state.status === 'ready';
   const showAnalysis = settings.analysis.enabled;
   const showGas = hasGas && showAnalysis;
-  useGasWarmup(settings.emonId, settings.gas, showGas);
-  // The profile lives in these settings too, so households without gas sync them as well.
-  useGasSettingsSync(settings.emonId, showAnalysis);
+  const { gas, profile, loaded } = useHousehold();
+  useGasWarmup(settings.emonId, gas, profile, showGas && loaded);
   return (
     <IonSplitPane contentId="main" when="lg">
       <SideMenu showAnalysis={showAnalysis} hasGas={hasGas} hasLogs={hasLogs} />
@@ -168,9 +168,11 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <SessionProvider>
-          <AdminProvider>
-            <Shell />
-          </AdminProvider>
+          <HouseholdProvider>
+            <AdminProvider>
+              <Shell />
+            </AdminProvider>
+          </HouseholdProvider>
         </SessionProvider>
       </SettingsProvider>
     </QueryClientProvider>

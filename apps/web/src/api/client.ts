@@ -33,6 +33,14 @@ import {
   GasHourlySchema,
   GasSettingsResponseSchema,
   GasSettingsSavedSchema,
+  ElectricitySettingsResponseSchema,
+  ProfileResponseSchema,
+  ProfileSavedSchema,
+  type ElectricitySettings,
+  type ElectricitySettingsResponse,
+  type ProfileBody,
+  type ProfileResponse,
+  type ProfileSaved,
   SESSION_HEADER,
   VERSION_HEADER,
   SessionResponseSchema,
@@ -355,6 +363,39 @@ export class ApiClient {
         body: JSON.stringify({ settings }),
       },
       GasSettingsSavedSchema,
+    );
+  }
+
+  /** Household profile with details and the sharing switch (docs/design/2026-12-29-server-side-settings.md). */
+  getProfile(): Promise<ApiResult<ProfileResponse>> {
+    return this.authorized('/profile', {}, ProfileResponseSchema);
+  }
+
+  saveProfile(body: ProfileBody): Promise<ApiResult<ProfileSaved>> {
+    return this.authorized(
+      '/profile',
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      ProfileSavedSchema,
+    );
+  }
+
+  getElectricitySettings(): Promise<ApiResult<ElectricitySettingsResponse>> {
+    return this.authorized('/electricity/settings', {}, ElectricitySettingsResponseSchema);
+  }
+
+  saveElectricitySettings(settings: ElectricitySettings): Promise<ApiResult<ProfileSaved>> {
+    return this.authorized(
+      '/electricity/settings',
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ settings }),
+      },
+      ProfileSavedSchema,
     );
   }
 

@@ -30,6 +30,7 @@ import { useGasAnalysis, useGasComparison, useGasHourly } from '../gas/queries';
 import { stationOf } from '../gas/station';
 import { DAYS_PER_MONTH } from '../gas/units';
 import { useSession } from '../session/context';
+import { useHousehold } from '../household/context';
 import { useSettings } from '../settings/context';
 
 // ECharts is large; load the charts only when they are shown.
@@ -250,16 +251,17 @@ function Years({ analysis, comparison }: { analysis: GasAnalysis; comparison?: G
 export default function GasPage() {
   const { t } = useTranslation();
   const { settings } = useSettings();
+  const { gas, profile } = useHousehold();
   const { state } = useSession();
   const [kind, setKind] = useState<GasPeriodKind>('month');
   const ready = state.status === 'ready' && state.capabilities.hasGas;
-  const { gas, emonId } = settings;
+  const { emonId } = settings;
   const { station, located } = stationOf(gas);
   const analysis = useGasAnalysis(emonId, gas, ready);
   const hourly = useGasHourly(emonId, gas, ready);
   // A full heat pump or district heating has no own gas heating: no gas comparison (#138).
-  const noGas = noGasHeating(gas.profile);
-  const comparison = useGasComparison(emonId, gas.profile, ready && !noGas);
+  const noGas = noGasHeating(profile);
+  const comparison = useGasComparison(emonId, profile, ready && !noGas);
   // While the station's weather is still being fetched the analysis is meaningless.
   const data = analysis.data?.pending ? undefined : analysis.data;
   const periods = data
@@ -410,8 +412,8 @@ export default function GasPage() {
                   <p className="history-hint">{t(`gas.noComparison.${noGas}`)}</p>
                 ) : comparison.data ? (
                   <>
-                    <Comparison comparison={comparison.data} profile={gas.profile} />
-                    {gas.profile.hotWater && gas.profile.hotWater !== 'gas' && (
+                    <Comparison comparison={comparison.data} profile={profile} />
+                    {profile.hotWater && profile.hotWater !== 'gas' && (
                       <p className="history-hint">{t('gas.hotWaterNote')}</p>
                     )}
                   </>
@@ -420,7 +422,7 @@ export default function GasPage() {
                 ) : (
                   <IonSkeletonText animated className="today-grid--skeleton" />
                 )}
-                {Object.keys(gas.profile).length === 0 && (
+                {Object.keys(profile).length === 0 && (
                   <IonButton fill="outline" size="small" routerLink="/analysis/profile">
                     {t('gas.fillProfile')}
                   </IonButton>

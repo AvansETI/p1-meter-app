@@ -1,6 +1,6 @@
 # Everything per household on the server (#152)
 
-Status: proposal, 2026-12-29. Replaces the choice in
+Status: approved, 2026-12-29. Replaces the choice in
 `2026-12-11-electricity-analysis.md` §4.1 that the profile details stay on the device.
 
 ## 1. Goal
@@ -99,9 +99,14 @@ data. The sharing switch is described as: only the profile, without details, und
 Chapter `ch_app` of the installation manual (Dutch and English): the profile and details are saved
 per EMON on the server and shared by every device; changing them needs a connection.
 
-## 10. To check while building
+## 10. Answers found while building
 
-- Whether `profiles` rows exist today for households that did not opt in (then they are removed in
-  the migration).
-- The exact admin route structure and its authentication.
-- The pending state of fields that save as you type, so a long save does not hide the field.
+- The hash-keyed `profiles` rows now exist only for households that opted in (`share` on); they
+  never hold the details. Rows from before are adopted into `household_profiles` on first read.
+- The admin route is `GET /admin/households?ev=&solar=&battery=&heating=` behind the existing
+  admin guard.
+- The old `/profile` and `/gas/profile` PUT/DELETE aliases are gone; `/profile` is now GET/PUT of
+  profile, details and share.
+- The EMON list shows a name only for EMONs whose session was opened in this visit; names are not
+  kept locally.
+- The one-time upload also sends local details when the server adopted a profile that has none.

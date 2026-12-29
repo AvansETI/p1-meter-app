@@ -18,6 +18,7 @@ import FestiveDecoration from '../festive/FestiveDecoration';
 import { formatEuro } from '../format';
 import { stationOf } from '../gas/station';
 import { useSession } from '../session/context';
+import { useHousehold } from '../household/context';
 import { useSettings } from '../settings/context';
 import OptionCard, { optionName } from '../solar/OptionCard';
 import { useSolarSettings, useSolarSimulation } from '../solar/queries';
@@ -225,6 +226,7 @@ function Results({
 export default function SolarPage() {
   const { t } = useTranslation();
   const { settings } = useSettings();
+  const { gas, profile } = useHousehold();
   const { state } = useSession();
   const ready = state.status === 'ready';
   const stored = useSolarSettings(settings.emonId, ready);
@@ -232,7 +234,7 @@ export default function SolarPage() {
   const solarSettings = stored.data?.settings ?? null;
   const saved = solarSettings !== null;
   // The station picked on this device (or from the postcode region) is sent along.
-  const { station, located } = stationOf(settings.gas);
+  const { station, located } = stationOf(gas);
   const simulation = useSolarSimulation(
     settings.emonId,
     version,
@@ -267,7 +269,7 @@ export default function SolarPage() {
               {solarSettings && simulation.data && (
                 <Results
                   data={simulation.data}
-                  hasSolarProfile={settings.gas.profile.solar === true}
+                  hasSolarProfile={profile.solar === true}
                   settings={solarSettings}
                 />
               )}

@@ -16,8 +16,6 @@ import Comparison from '../electricity/Comparison';
 import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import {
-  loadThreshold,
-  saveThreshold,
   THRESHOLDS,
   useElectricityAnalysis,
   useElectricityComparison,
@@ -27,6 +25,7 @@ import { formatEuro, formatKwh } from '../format';
 import { dateFormat } from '../i18n/dates';
 import { homeCharging } from '../profile/details';
 import { useSession } from '../session/context';
+import { useHousehold } from '../household/context';
 import { useSettings } from '../settings/context';
 
 // ECharts is large; load the charts only when they are shown.
@@ -156,23 +155,21 @@ export default function ElectricityPage() {
   const { settings } = useSettings();
   const { state } = useSession();
   const [season, setSeason] = useState<Season>('all');
-  const [threshold, setThreshold] = useState(loadThreshold);
+  const { profile, details, thresholdKw: threshold, setThreshold, loaded } = useHousehold();
   const ready = state.status === 'ready';
-  const analysis = useElectricityAnalysis(settings.emonId, threshold, ready);
+  const analysis = useElectricityAnalysis(settings.emonId, threshold, ready && loaded);
   const data = analysis.data;
-  const details = settings.emons.find((emon) => emon.id === settings.emonId)?.details ?? {};
-  const charging = homeCharging(settings.gas.profile, details);
+  const charging = homeCharging(profile, details);
   const comparison = useElectricityComparison(
     settings.emonId,
-    settings.gas.profile,
-    ready,
+    profile,
+    ready && loaded,
     charging?.kwh,
   );
-  const battery = settings.gas.profile.battery === true;
+  const battery = profile.battery === true;
   // Feed-in is shown for solar households, or when the household has exported on 30+ days (§5.4).
   const showSolar =
-    data?.solar !== undefined &&
-    (settings.gas.profile.solar === true || data.solar.exportDays >= 30);
+    data?.solar !== undefined && (profile.solar === true || data.solar.exportDays >= 30);
 
   return (
     <IonPage>
@@ -272,7 +269,6 @@ export default function ElectricityPage() {
                       onChange={(e) => {
                         const value = Number(e.target.value);
                         setThreshold(value);
-                        saveThreshold(value);
                       }}
                     >
                       {THRESHOLDS.map((v) => (
@@ -328,7 +324,7 @@ export default function ElectricityPage() {
                   <h2 className="live__heading">{t('electricity.compareTitle')}</h2>
                   <Comparison
                     comparison={comparison.data}
-                    profile={settings.gas.profile}
+                    profile={profile}
                     homeEstimated={charging?.estimated}
                   />
                 </section>
