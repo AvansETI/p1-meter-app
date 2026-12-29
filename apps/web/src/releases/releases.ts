@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.21',
+    date: '2026-12-29',
+    en: 'Your profile, details and gas settings are now saved per EMON on the server, the gas analysis reaches back to your first measurement again, and the solar and battery analysis only leaves out a day for a real reason, listing the days it skipped with a link to your tariffs.',
+    nl: 'Je profiel, details en gasinstellingen worden nu per EMON op de server bewaard, de gasanalyse loopt weer terug tot je eerste meting, en de zonnepanelen- en batterijanalyse laat een dag alleen weg om een echte reden en toont de overgeslagen dagen met een link naar je tarieven.',
+  },
+  {
     version: '2026.12.20',
     date: '2026-12-29',
     en: 'A new 2026 kit that is connected but sends no meter data yet no longer counts as a failed attempt: the app says so and suggests checking the cable, instead of locking you out for an hour.',
