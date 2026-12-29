@@ -63,6 +63,15 @@ Do not use the home-assistant MCP server in this project.
 3. Write a design in `docs/design/YYYY-MM-DD-<topic>.md` (English).
 4. Build only after the user approves the design.
 
+## User manual
+
+The app is described in the installation manual of the meter kit, not in this repository:
+chapter `ch_app` in `~/smartmeter-v3-firmware/hardware/docs/src/build_manual.py` (repo
+`AvansETI/p1-meter-v3`, Dutch and English). Every change a user can see updates that chapter in
+the same feature: edit both languages, run `python3 hardware/docs/src/build_manual.py`, and commit
+only the two installation manual PDFs with the source (restore the build manual PDFs when their
+content did not change). That repo is public and has its own rules; push and merge need an OK.
+
 ## Git
 
 - Commits are authored by the user only (local `user.name`/`user.email` in this repo).
