@@ -99,6 +99,9 @@ const yearStart = (year: number) => new Date(Date.UTC(year, 0, 1));
  */
 export class OpenDataJob {
   private timer: NodeJS.Timeout | undefined;
+  private first: NodeJS.Timeout | undefined;
+  /** Set by `stop`: the database may be closed, so no new pass starts. */
+  private stopped = false;
   private running: Promise<void> | undefined;
   private again = false;
   private weatherStatus: OpenDataStatus = 'pending';
@@ -126,12 +129,16 @@ export class OpenDataJob {
   }
 
   start(intervalMs = 10 * 60_000): void {
-    setTimeout(() => void this.tick(), 1_000).unref();
+    this.stopped = false;
+    this.first = setTimeout(() => void this.tick(), 1_000);
+    this.first.unref();
     this.timer = setInterval(() => void this.tick(), intervalMs);
     this.timer.unref();
   }
 
   stop(): void {
+    this.stopped = true;
+    clearTimeout(this.first);
     clearInterval(this.timer);
   }
 
@@ -176,6 +183,7 @@ export class OpenDataJob {
 
   /** One pass; a call during a pass schedules one more pass afterwards. */
   tick(): Promise<void> {
+    if (this.stopped) return Promise.resolve();
     if (this.running) {
       this.again = true;
       return this.running;

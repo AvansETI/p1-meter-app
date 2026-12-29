@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_GAS_SETTINGS,
   DEFAULT_SETTINGS,
+  LEGACY_KEY,
   SETTINGS_KEY,
+  clearLegacy,
   loadSettings,
+  readLegacy,
   saveSettings,
 } from './storage';
 
@@ -26,12 +28,11 @@ describe('settings storage', () => {
     const storage = memoryStorage();
     const settings = {
       version: 2 as const,
-      emons: [{ id: 'X', name: 'Home' }],
+      emons: [{ id: 'X' }],
       activeEmon: 'X',
       theme: 'dark' as const,
       language: 'en' as const,
       festive: false,
-      gas: { ...DEFAULT_GAS_SETTINGS, postcode: '35', profile: { type: 'terraced' as const } },
       analysis: { enabled: false },
     };
     saveSettings(settings, storage);
@@ -51,7 +52,6 @@ describe('settings storage', () => {
       theme: 'system',
       language: 'system',
       festive: true,
-      gas: DEFAULT_GAS_SETTINGS,
       analysis: { enabled: true },
     });
   });
@@ -66,34 +66,39 @@ describe('settings storage', () => {
     const storage = memoryStorage({ [SETTINGS_KEY]: raw });
     const loaded = loadSettings(storage);
     expect(loaded.analysis).toEqual({ enabled });
-    expect(loaded.gas.base).toBe(17);
-    // The old key is gone after the next write.
+    // The gas settings moved aside to be uploaded; they are not in the settings any more.
+    expect(readLegacy(storage)?.gas?.settings?.base).toBe(17);
     saveSettings(loaded, storage);
-    const written = JSON.parse(storage.getItem(SETTINGS_KEY) ?? '{}') as { gas: object };
-    expect(written.gas).not.toHaveProperty('enabled');
+    expect(JSON.parse(storage.getItem(SETTINGS_KEY) ?? '{}')).not.toHaveProperty('gas');
   });
 
-  it('keeps profile details per EMON and repairs invalid ones', () => {
+  it('moves profile details per EMON aside and drops invalid ones', () => {
     const raw = JSON.stringify({
       version: 2,
-      emons: [{ id: 'X', details: { evKw: 11, evKm: -5, batteryKwh: 'big' } }, { id: 'Y' }],
+      emons: [
+        { id: 'X', name: 'Home', details: { evKw: 11, evKm: -5, batteryKwh: 'big' } },
+        { id: 'Y' },
+      ],
       activeEmon: 'X',
       gas: { profile: { ev: true, hotWater: 'nothing', battery: 'maybe' } },
     });
-    const loaded = loadSettings(memoryStorage({ [SETTINGS_KEY]: raw }));
-    expect(loaded.emons[0]?.details).toEqual({ evKw: 11 });
-    expect(loaded.emons[1]?.details).toBeUndefined();
-    // An invalid profile falls back as a whole, like the other gas settings.
-    expect(loaded.gas.profile).toEqual({});
+    const storage = memoryStorage({ [SETTINGS_KEY]: raw });
+    const loaded = loadSettings(storage);
+    expect(loaded.emons).toEqual([{ id: 'X' }, { id: 'Y' }]);
+    const legacy = readLegacy(storage);
+    expect(legacy?.details).toEqual({ X: { evKw: 11 } });
+    // An invalid profile falls back as a whole.
+    expect(legacy?.gas?.profile).toEqual({});
   });
 
-  it('turns the old heat pump flag into the heating choice', () => {
-    const load = (profile: object) =>
-      loadSettings(
-        memoryStorage({
-          [SETTINGS_KEY]: JSON.stringify({ version: 2, emons: [], gas: { profile } }),
-        }),
-      ).gas.profile;
+  it('turns the old heat pump flag into the heating choice in the waiting values', () => {
+    const load = (profile: object) => {
+      const storage = memoryStorage({
+        [SETTINGS_KEY]: JSON.stringify({ version: 2, emons: [], gas: { profile } }),
+      });
+      loadSettings(storage);
+      return readLegacy(storage)?.gas?.profile;
+    };
     expect(load({ heatPump: true })).toEqual({ heating: 'heatpump' });
     expect(load({ heatPump: true, heating: 'boiler' })).toEqual({ heating: 'heatpump' });
     expect(load({ heatPump: true, heating: 'hybrid' })).toEqual({ heating: 'hybrid' });
@@ -112,22 +117,31 @@ describe('settings storage', () => {
     expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw })).analysis.enabled).toBe(true);
   });
 
-  it('repairs invalid gas settings field by field', () => {
-    const raw = JSON.stringify({
-      version: 1,
-      theme: 'dark',
-      gas: {
-        postcode: '0x',
-        base: 30,
-        method: 'weighted',
-        profile: { type: 'castle' },
-        share: true,
-      },
+  it('keeps the old values until they are handled, then removes them', () => {
+    const storage = memoryStorage({
+      [SETTINGS_KEY]: JSON.stringify({
+        version: 2,
+        emons: [{ id: 'X', details: { evKw: 11 } }],
+        activeEmon: 'X',
+        theme: 'dark',
+        gas: { base: 17, method: 'weighted', cooking: true, years: 'calendar', share: true },
+        gasSyncedFor: 'X',
+        gasDirty: true,
+      }),
+      'electricity.threshold': '5',
     });
-    expect(loadSettings(memoryStorage({ [SETTINGS_KEY]: raw })).gas).toEqual({
-      ...DEFAULT_GAS_SETTINGS,
-      share: true,
+    expect(loadSettings(storage).theme).toBe('dark');
+    expect(storage.getItem('electricity.threshold')).toBeNull();
+    // A second load changes nothing.
+    loadSettings(storage);
+    const legacy = readLegacy(storage);
+    expect(legacy).toMatchObject({
+      gas: { settings: { base: 17 }, share: true, emonId: 'X' },
+      details: { X: { evKw: 11 } },
+      thresholdKw: 5,
     });
+    clearLegacy('X', { gas: true, threshold: true }, storage);
+    expect(storage.getItem(LEGACY_KEY)).toBeNull();
   });
 
   it('loads settings from before the language setting as "system"', () => {
@@ -162,8 +176,6 @@ describe('settings storage', () => {
       activeEmon: 'X',
       theme: 'dark',
       tariffHintOff: true,
-      gasSyncedFor: 'X',
-      gasDirty: true,
     });
   });
 

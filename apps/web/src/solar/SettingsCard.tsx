@@ -9,7 +9,7 @@ import { InfoLabel } from '../battery/InfoButton';
 import { formatEuro } from '../format';
 import { PostcodeField } from '../gas/LocationFields';
 import { stationOf } from '../gas/station';
-import { useSettings } from '../settings/context';
+import { useHousehold } from '../household/context';
 import { draftKwp, SOLAR_FIELDS, solarDraftOf, solarSettingsOf, type SolarField } from './draft';
 import { useSaveSolarSettings } from './queries';
 
@@ -24,8 +24,8 @@ export default function SettingsCard({
   stored: SolarSettingsResponse;
 }) {
   const { t } = useTranslation();
-  const { settings } = useSettings();
-  const { station, located } = stationOf(settings.gas);
+  const { gas } = useHousehold();
+  const { station, located } = stationOf(gas);
   const save = useSaveSolarSettings(emonId);
   // A new version from the server (after a save or a conflict) restarts the form.
   const [version, setVersion] = useState(stored.version);

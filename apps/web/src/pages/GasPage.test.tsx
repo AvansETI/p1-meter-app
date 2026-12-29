@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
-import { DEFAULT_GAS_SETTINGS, sharedGas } from '../settings/storage';
+import { DEFAULT_GAS_SETTINGS } from '../settings/storage';
 import { SIGNATURE, sessionResponse } from '../test/fixtures';
 import { mockApi, renderWithProviders } from '../test/render';
 import GasPage from './GasPage';
@@ -115,7 +115,8 @@ function setup(
   });
   renderWithProviders(
     <MemoryRouter>{page === 'gas' ? <GasPage /> : <GasSettingsPage />}</MemoryRouter>,
-    { emonId: SIGNATURE, language: 'nl', gas },
+    { emonId: SIGNATURE, language: 'nl' },
+    { gas },
   );
   return fetch;
 }
@@ -231,7 +232,7 @@ describe('shared settings', () => {
       ok: true,
       data: { settings: null, updatedAt: null },
     });
-    await api.saveGasSettings(sharedGas(DEFAULT_GAS_SETTINGS));
+    await api.saveGasSettings(DEFAULT_GAS_SETTINGS);
     const put = fetch.mock.calls[1];
     expect(put?.[1]).toMatchObject({ method: 'PUT' });
     expect(JSON.parse(put?.[1]?.body as string)).toEqual({
@@ -240,8 +241,6 @@ describe('shared settings', () => {
         method: 'weighted',
         cooking: true,
         years: 'calendar',
-        profile: {},
-        share: false,
       },
     });
   });

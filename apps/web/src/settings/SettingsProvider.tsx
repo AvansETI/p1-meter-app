@@ -2,11 +2,9 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useLanguage } from '../i18n/useLanguage';
 import { SettingsContext, type SettingsValue } from './context';
 import {
-  DEFAULT_GAS_SETTINGS,
   activeEmonId,
   loadSettings,
   saveSettings,
-  sharedGas,
   toStored,
   withEmonAdded,
   withEmonRemoved,
@@ -23,6 +21,10 @@ export function SettingsProvider({
 }) {
   const [settings, setSettings] = useState<StoredSettings>(() =>
     initial ? toStored(initial) : loadSettings(),
+  );
+  // Names come from the server and are held in memory only (docs/design/2026-12-29-server-side-settings.md §5).
+  const [names, setNames] = useState<Record<string, string | undefined>>(() =>
+    Object.fromEntries((initial?.emons ?? []).map((emon) => [emon.id, emon.name])),
   );
 
   const update = useCallback(
@@ -68,38 +70,11 @@ export function SettingsProvider({
           current.emons.some((emon) => emon.id === id) ? { ...current, activeEmon: id } : current,
         ),
       removeEmon: (id) => update((current) => withEmonRemoved(current, id)),
-      setEmonName: (id, name) =>
-        update((current) => ({
-          ...current,
-          emons: current.emons.map((emon) => (emon.id === id ? { ...emon, name } : emon)),
-        })),
-      setProfileDetails: (id, details) =>
-        update((current) => ({
-          ...current,
-          emons: current.emons.map((emon) => (emon.id === id ? { ...emon, details } : emon)),
-        })),
+      setEmonName: (id, name) => setNames((current) => ({ ...current, [id]: name })),
       setTheme: (theme) => update({ theme }),
       setLanguage: (language) => update({ language }),
       setFestive: (festive) => update({ festive }),
-      setGas: (patch) =>
-        update((current) => ({
-          gas: { ...current.gas, ...patch },
-          gasDirty: true,
-        })),
       setAnalysisEnabled: (enabled) => update({ analysis: { enabled } }),
-      adoptGas: (shared, emonId) =>
-        update(() => ({
-          gas: shared ?? sharedGas(DEFAULT_GAS_SETTINGS),
-          gasDirty: false,
-          gasSyncedFor: emonId,
-        })),
-      markGasSynced: (sent, emonId) =>
-        update((current) => ({
-          gasDirty:
-            current.gasDirty === true &&
-            JSON.stringify(sharedGas(current.gas)) !== JSON.stringify(sent),
-          gasSyncedFor: emonId,
-        })),
       dismissInstallHint: () => update({ installHintDismissedAt: new Date().toISOString() }),
       turnOffTariffHint: () => update({ tariffHintOff: true }),
     }),
@@ -109,11 +84,11 @@ export function SettingsProvider({
     const emonId = activeEmonId(settings);
     return {
       settings: { ...settings, emonId },
-      emons: settings.emons,
+      emons: settings.emons.map((emon) => ({ ...emon, name: names[emon.id] })),
       activeEmon: emonId,
       ...actions,
     };
-  }, [settings, actions]);
+  }, [settings, names, actions]);
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }

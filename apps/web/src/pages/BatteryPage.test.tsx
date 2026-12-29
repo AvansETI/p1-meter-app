@@ -1,4 +1,4 @@
-import type { BatterySimulation, BatterySettingsResponse } from '@p1/shared';
+import type { BatterySimulation, BatterySettingsResponse, HouseholdProfile } from '@p1/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -70,7 +70,7 @@ const simulation = (extra: Partial<BatterySimulation> = {}): BatterySimulation =
 function setup(
   response: BatterySettingsResponse,
   sim: BatterySimulation | null = simulation(),
-  profile = {},
+  profile: { profile?: HouseholdProfile } = {},
 ) {
   const fetch = mockApi({
     '/api/v1/session': { status: 200, body: sessionResponse() },
@@ -106,11 +106,8 @@ function setup(
     <MemoryRouter>
       <BatteryPage />
     </MemoryRouter>,
-    {
-      emonId: SIGNATURE,
-      language: 'en',
-      ...(Object.keys(profile).length ? { gas: profile } : {}),
-    } as never,
+    { emonId: SIGNATURE, language: 'en' },
+    profile,
   );
   return fetch;
 }
@@ -305,7 +302,7 @@ describe('BatteryPage', () => {
     expect(screen.getByText(/None of your tariff profiles is dynamic/)).toBeTruthy();
     expect(screen.getByText(/Enter only the extra battery/)).toBeTruthy();
     expect(screen.getByText('1 days left out')).toBeTruthy();
-    expect(screen.getByText(/2026-03-01: no prices/)).toBeTruthy();
+    expect(screen.getByText(/2026-03-01: no market price \(dynamic tariff\)/)).toBeTruthy();
   });
 
   it('loads the sensitivity table on request and marks the own cell', async () => {

@@ -17,9 +17,13 @@ import { historyRoutes } from './routes/history';
 import { AdminSessions } from './admin/sessions';
 import { backupDaily, openDatabase } from './db/database';
 import { PresetRepository } from './db/presets';
+import { ElectricitySettingsStore } from './db/electricity-settings';
+import { GasSettingsStore } from './db/gas-settings';
+import { HouseholdStore } from './db/household';
 import { NameStore } from './db/names';
 import { NAME_WRITES_PER_HOUR, nameRoutes } from './routes/name';
 import { adminRoutes, presetRoutes } from './routes/presets';
+import { SETTINGS_WRITES_PER_HOUR, settingsRoutes } from './routes/settings';
 import { BatteryService } from './battery/service';
 import { BatteryRepository } from './db/battery';
 import { SolarRepository } from './db/solar';
@@ -149,6 +153,9 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
   // Every opened or used session counts its household as an active user (#63).
   const usage = new UsageTracker(db);
   const names = new NameStore(db, (sig) => usage.hash(sig));
+  const households = new HouseholdStore(db, (sig) => usage.hash(sig));
+  const gasSettings = new GasSettingsStore(db, (sig) => usage.hash(sig), households);
+  const electricitySettings = new ElectricitySettingsStore(db);
   const sessions = new SessionStore(config.SESSION_TTL_HOURS * HOUR_MS, undefined, (signature) => {
     try {
       usage.record(signature);
@@ -351,13 +358,22 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
       await api.register(adminRoutes, {
         prefix: '/admin',
         presets,
+        households,
         sessions: new AdminSessions(),
         passwordHash: config.ADMIN_PASSWORD_HASH,
         loginAttempts: new AttemptCounter(15 * 60 * 1000),
         writes: new AttemptCounter(HOUR_MS),
       });
       await api.register(statsRoutes, { source, usage });
-      await api.register(gasRoutes, { sessions, capabilities, gas });
+      await api.register(gasRoutes, { sessions, capabilities, gas, settings: gasSettings });
+      await api.register(settingsRoutes, {
+        sessions,
+        capabilities,
+        households,
+        electricity: electricitySettings,
+        writes: new AttemptCounter(HOUR_MS),
+        writesPerHour: SETTINGS_WRITES_PER_HOUR,
+      });
       await api.register(electricityRoutes, { sessions, capabilities, electricity });
       await api.register(nameRoutes, {
         sessions,

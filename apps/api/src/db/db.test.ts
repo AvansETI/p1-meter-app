@@ -45,15 +45,26 @@ describe('migrations', () => {
       { version: 13 },
       { version: 14 },
       { version: 15 },
+      { version: 16 },
     ]);
   });
 });
+
+/** Undoes the last migration (everything per household under the signature, #152). */
+function undoSignatureMigration(db: DatabaseSync): void {
+  db.exec(`DROP TABLE gas_settings; DROP TABLE emon_names; DROP TABLE household_profiles;
+    DROP TABLE electricity_settings;
+    ALTER TABLE gas_settings_legacy RENAME TO gas_settings;
+    ALTER TABLE emon_names_legacy RENAME TO emon_names;
+    DELETE FROM schema_version WHERE version = 16;`);
+}
 
 describe('profiles migration', () => {
   it('copies gas_profiles into profiles with the new flags unknown', () => {
     const db = new DatabaseSync(':memory:');
     // Run all migrations, then rebuild the state before the profiles migration (fifth to last).
     migrate(db);
+    undoSignatureMigration(db);
     db.exec(`DELETE FROM profiles; CREATE TABLE gas_profiles (
       hash TEXT PRIMARY KEY, profile TEXT NOT NULL, updated_at TEXT NOT NULL);
       INSERT INTO gas_profiles VALUES
@@ -83,6 +94,7 @@ describe('profiles migration', () => {
   it('moves a full heat pump into the heating choice and keeps the rest', () => {
     const db = new DatabaseSync(':memory:');
     migrate(db);
+    undoSignatureMigration(db);
     db.exec(`ALTER TABLE profiles DROP COLUMN hot_water;
       DELETE FROM schema_version WHERE version = (SELECT MAX(version) FROM schema_version);
       INSERT INTO profiles (hash, heating, heat_pump, updated) VALUES

@@ -1,12 +1,11 @@
 import {
   DEFAULT_BASE_TEMPERATURE,
-  DegreeDayMethodSchema,
+  GasSharedSettingsSchema,
   HouseholdProfileSchema,
-  MonthDaySchema,
-  YearDivisionSchema,
-  MAX_BASE_TEMPERATURE,
-  MIN_BASE_TEMPERATURE,
+  ProfileDetailsSchema,
   type GasSharedSettings,
+  type HouseholdProfile,
+  type ProfileDetails,
 } from '@p1/shared';
 import { z } from 'zod';
 
@@ -20,45 +19,8 @@ export type Theme = z.infer<typeof ThemeSchema>;
 export const LanguageSchema = z.enum(['system', 'nl', 'en']);
 export type Language = z.infer<typeof LanguageSchema>;
 
-/**
- * Gas analysis (docs/design/2026-11-15-gas-analysis.md §7.2): read leniently, field by field.
- * The server keeps the shared part strictly (`GasSharedSettingsSchema`).
- */
-const GasSettingsSchema = z.object({
-  /** 2-digit postcode region, to pick the nearest KNMI station. */
-  postcode: z
-    .string()
-    .regex(/^[1-9]\d$/)
-    .optional()
-    .catch(undefined),
-  /** Station picked by hand; wins over the postcode. */
-  station: z.number().int().optional().catch(undefined),
-  base: z
-    .number()
-    .min(MIN_BASE_TEMPERATURE)
-    .max(MAX_BASE_TEMPERATURE)
-    .catch(DEFAULT_BASE_TEMPERATURE),
-  method: DegreeDayMethodSchema.catch('weighted'),
-  /** Cooking and/or hot water on gas: a baseline is subtracted from the heating gas. */
-  cooking: z.boolean().catch(true),
-  /** Manual baseline in m³/day; absent means automatic. */
-  baseline: z.number().min(0).max(20).optional().catch(undefined),
-  /** Year division: calendar years, contract years or heating seasons (§11.1). */
-  years: YearDivisionSchema.catch('calendar'),
-  /** Contract start "MM-DD"; absent means the date from the tariffs. */
-  contractStart: MonthDaySchema.optional().catch(undefined),
-  /** Expected annual use in m³ from the contract, for the settlement forecast (§11.2). */
-  expected: z.number().min(1).max(20000).optional().catch(undefined),
-  profile: HouseholdProfileSchema.catch({}),
-  /** Share the profile to compare with similar households. */
-  share: z.boolean().catch(false),
-});
-export type GasSettings = z.infer<typeof GasSettingsSchema>;
-
-/** The gas settings are shared by every device of the household as they are. */
-export function sharedGas(gas: GasSettings): GasSharedSettings {
-  return gas;
-}
+/** Gas analysis settings live on the server, per household (docs/design/2026-12-29-server-side-settings.md). */
+export type GasSettings = GasSharedSettings;
 
 /**
  * Analyse area (docs/design/2026-12-11-electricity-analysis.md §3.3): a device preference,
@@ -76,44 +38,18 @@ export const DEFAULT_GAS_SETTINGS: GasSettings = {
   method: 'weighted',
   cooking: true,
   years: 'calendar',
-  profile: {},
-  share: false,
 };
 
 /** At most this many EMONs per device (docs/design/2026-12-08-multiple-emons.md §4). */
 export const MAX_EMONS = 10;
 
-/**
- * Optional details of the profile flags (docs/design/2026-12-11-electricity-analysis.md §4.1):
- * for own estimates only, so they stay on this device and never go to the server.
- */
-const ProfileDetailsSchema = z.object({
-  /** EV charge power in kW. */
-  evKw: z.number().min(0.5).max(50).optional().catch(undefined),
-  /** EV yearly distance in km. */
-  evKm: z.number().min(0).max(200000).optional().catch(undefined),
-  /** Electric car: plug-in hybrid or full electric. */
-  evType: z.enum(['hybrid', 'electric']).optional().catch(undefined),
-  /** Home charging in kWh per year, only when entered (else estimated from `evKm`). */
-  evHomeKwh: z.number().min(0).max(100000).optional().catch(undefined),
-  /** Solar panels: number, Wp per panel and total kWp (the total follows panels and Wp). */
-  solarPanels: z.number().int().min(1).max(500).optional().catch(undefined),
-  solarWp: z.number().min(50).max(1000).optional().catch(undefined),
-  solarKwp: z.number().min(0.05).max(500).optional().catch(undefined),
-  /** Battery capacity in kWh. */
-  batteryKwh: z.number().min(0.1).max(500).optional().catch(undefined),
-  /** Battery power in kW. */
-  batteryKw: z.number().min(0.1).max(100).optional().catch(undefined),
-});
-export type ProfileDetails = z.infer<typeof ProfileDetailsSchema>;
+export type { ProfileDetails };
 
-const EmonEntrySchema = z.object({
-  id: z.string().min(1),
-  details: ProfileDetailsSchema.optional().catch(undefined),
-  /** Local cache of the server's name; absent means no name set. */
-  name: z.string().optional().catch(undefined),
-});
-export type EmonEntry = z.infer<typeof EmonEntrySchema>;
+/** Only the id is stored; the name comes from the server and is held in memory (`EmonEntry`). */
+const EmonEntrySchema = z.object({ id: z.string().min(1) });
+export type StoredEmon = z.infer<typeof EmonEntrySchema>;
+/** An EMON in the list; `name` is the server's, learned this visit, never stored. */
+export type EmonEntry = StoredEmon & { name?: string };
 
 const BaseSettingsShape = {
   theme: ThemeSchema.catch('system'),
@@ -124,12 +60,7 @@ const BaseSettingsShape = {
   tariffHintOff: z.boolean().optional(),
   /** Holiday decoration in the title bar (docs/design/2026-11-14-festive-decoration.md). */
   festive: z.boolean().catch(true),
-  gas: GasSettingsSchema.catch(DEFAULT_GAS_SETTINGS),
   analysis: AnalysisSettingsSchema.catch(DEFAULT_ANALYSIS_SETTINGS),
-  /** Emon id the gas settings were last synced with (docs/design/2026-11-15-shared-gas-settings.md §6). */
-  gasSyncedFor: z.string().optional().catch(undefined),
-  /** A gas settings change has not reached the server yet. */
-  gasDirty: z.boolean().optional().catch(undefined),
 };
 
 const SettingsV2Schema = z.object({
@@ -176,7 +107,10 @@ const SettingsSchema = z.union([
 export type StoredSettings = StoredV2;
 
 /** Stored settings plus the derived id of the active EMON; never persisted. */
-export type Settings = StoredSettings & { emonId?: string };
+export type Settings = Omit<StoredSettings, 'emons'> & {
+  emons: EmonEntry[];
+  emonId?: string;
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 2,
@@ -184,7 +118,6 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   language: 'system',
   festive: true,
-  gas: DEFAULT_GAS_SETTINGS,
   analysis: DEFAULT_ANALYSIS_SETTINGS,
 };
 
@@ -244,10 +177,166 @@ function migrateHeating(raw: unknown): unknown {
   return { ...raw, gas: { ...gas, profile: next } };
 }
 
+/** localStorage key of the old per-household values waiting to be uploaded once (#152). */
+export const LEGACY_KEY = 'p1meter.legacy';
+const THRESHOLD_KEY = 'electricity.threshold';
+
+/** What an earlier version kept on this device; uploaded once when the server has no values. */
+export interface LegacyHousehold {
+  /** Gas settings with the profile and the sharing switch; for the EMON they were synced with. */
+  gas?: {
+    settings?: GasSharedSettings;
+    profile: HouseholdProfile;
+    share: boolean;
+    emonId?: string;
+  };
+  /** Profile details per EMON id. */
+  details: Record<string, ProfileDetails>;
+  /** Electricity threshold (kW), a device-wide value. */
+  thresholdKw?: number;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/** Valid fields only: an old value that no longer validates is dropped, not uploaded. */
+function leniently<T extends Record<string, unknown>>(
+  schema: { shape: Record<string, { safeParse: (v: unknown) => { success: boolean } }> },
+  raw: unknown,
+): T {
+  const out: Record<string, unknown> = {};
+  if (isObject(raw)) {
+    for (const [key, field] of Object.entries(schema.shape)) {
+      if (key in raw && field.safeParse(raw[key]).success) out[key] = raw[key];
+    }
+  }
+  return out as T;
+}
+
+/**
+ * Moves the values that now live on the server (gas settings, profile, details, names, the
+ * electricity threshold) out of the settings into `LEGACY_KEY`, so they are not lost before
+ * they are uploaded. Safe to call again; without such values it changes nothing.
+ */
+/** Old gas settings, repaired field by field on top of the defaults. */
+function repairGas(gas: Record<string, unknown>): GasSettings {
+  let result: GasSettings = { ...DEFAULT_GAS_SETTINGS };
+  for (const [key, value] of Object.entries(gas)) {
+    if (['profile', 'share', 'enabled'].includes(key)) continue;
+    const next = GasSharedSettingsSchema.safeParse({ ...result, [key]: value });
+    if (next.success) result = next.data;
+  }
+  return result;
+}
+
+export function takeLegacy(storage: Storage | undefined = globalThis.localStorage): void {
+  try {
+    const raw = storage?.getItem(SETTINGS_KEY);
+    const threshold = Number(storage?.getItem(THRESHOLD_KEY));
+    const parsed: unknown = raw ? JSON.parse(raw) : undefined;
+    const stale =
+      isObject(parsed) &&
+      ('gas' in parsed ||
+        'gasSyncedFor' in parsed ||
+        'gasDirty' in parsed ||
+        (Array.isArray(parsed.emons) &&
+          parsed.emons.some((e) => isObject(e) && ('details' in e || 'name' in e))));
+    const hasThreshold = storage?.getItem(THRESHOLD_KEY) !== null && Number.isFinite(threshold);
+    if (!stale && !hasThreshold) return;
+
+    const legacy: LegacyHousehold = { details: {} };
+    if (hasThreshold) legacy.thresholdKw = threshold;
+    if (isObject(parsed)) {
+      const migrated = migrateHeating(migrateAnalysis(parsed)) as Record<string, unknown>;
+      if (isObject(migrated.gas)) {
+        const gas = migrated.gas;
+        const settings = repairGas(gas);
+        const profile = HouseholdProfileSchema.strict().safeParse(gas.profile ?? {});
+        legacy.gas = {
+          settings,
+          profile: profile.success ? profile.data : {},
+          share: gas.share === true,
+          emonId: typeof migrated.gasSyncedFor === 'string' ? migrated.gasSyncedFor : undefined,
+        };
+      }
+      const emons = Array.isArray(migrated.emons) ? migrated.emons : [];
+      for (const emon of emons) {
+        if (!isObject(emon) || typeof emon.id !== 'string' || !isObject(emon.details)) continue;
+        const details = leniently<ProfileDetails>(ProfileDetailsSchema, emon.details);
+        if (Object.keys(details).length > 0) legacy.details[emon.id] = details;
+      }
+      // The old version-1 shape has one id and no list: it keeps the gas copy for that id.
+      if (legacy.gas && !legacy.gas.emonId && typeof migrated.emonId === 'string') {
+        legacy.gas.emonId = migrated.emonId;
+      }
+    }
+    const previous = storage?.getItem(LEGACY_KEY);
+    if (!previous) storage?.setItem(LEGACY_KEY, JSON.stringify(legacy));
+    if (isObject(parsed)) {
+      const { gas, gasSyncedFor, gasDirty, ...rest } = migrateAnalysis(parsed) as Record<
+        string,
+        unknown
+      >;
+      void gas;
+      void gasSyncedFor;
+      void gasDirty;
+      const emons = Array.isArray(rest.emons)
+        ? (rest.emons as unknown[]).map((e): unknown => (isObject(e) ? { id: String(e.id) } : e))
+        : rest.emons;
+      storage?.setItem(SETTINGS_KEY, JSON.stringify({ ...rest, emons }));
+    }
+    storage?.removeItem(THRESHOLD_KEY);
+  } catch {
+    // Unavailable storage: nothing to move.
+  }
+}
+
+/** The waiting old values, if any. */
+export function readLegacy(
+  storage: Storage | undefined = globalThis.localStorage,
+): LegacyHousehold | undefined {
+  try {
+    const raw = storage?.getItem(LEGACY_KEY);
+    return raw ? (JSON.parse(raw) as LegacyHousehold) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Removes what has been handled for an EMON: its details, the gas copy when it was for this EMON
+ * (or for none) and, once a threshold is dealt with, that value. The key goes when it is empty.
+ */
+export function clearLegacy(
+  emonId: string,
+  parts: { gas?: boolean; threshold?: boolean },
+  storage: Storage | undefined = globalThis.localStorage,
+): void {
+  try {
+    const legacy = readLegacy(storage);
+    if (!legacy || !storage) return;
+    delete legacy.details[emonId];
+    if (parts.gas) delete legacy.gas;
+    if (parts.threshold) delete legacy.thresholdKw;
+    if (
+      !legacy.gas &&
+      legacy.thresholdKw === undefined &&
+      Object.keys(legacy.details).length === 0
+    ) {
+      storage.removeItem(LEGACY_KEY);
+    } else {
+      storage.setItem(LEGACY_KEY, JSON.stringify(legacy));
+    }
+  } catch {
+    // ignore
+  }
+}
+
 /** Reads settings; falls back to defaults when storage is unavailable or the data is invalid. */
 export function loadSettings(
   storage: Storage | undefined = globalThis.localStorage,
 ): StoredSettings {
+  takeLegacy(storage);
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw) return toStored(DEFAULT_SETTINGS);

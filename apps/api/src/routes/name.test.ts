@@ -98,14 +98,20 @@ describe('name routes', () => {
 });
 
 describe('name store', () => {
-  it('keys the row by the hash, not the signature', () => {
+  it('keys the row by the signature and moves a hash-keyed row when asked', () => {
     const db = openDatabase(':memory:');
     const store = new NameStore(db, (sig) => `hash-of-${sig.length}`);
+    db.prepare("INSERT INTO emon_names_legacy VALUES (?, 'Oud', '2026-12-01')").run(
+      `hash-of-${SIG.length}`,
+    );
+    expect(store.get(SIG)).toBe('Oud');
+    expect(db.prepare('SELECT COUNT(*) AS n FROM emon_names_legacy').get()).toEqual({ n: 0 });
     store.set(SIG, 'Zomerhuis');
-    const rows = db.prepare('SELECT hash, name FROM emon_names').all();
-    expect(rows).toEqual([{ hash: `hash-of-${SIG.length}`, name: 'Zomerhuis' }]);
-    expect(JSON.stringify(rows)).not.toContain(SIG);
+    expect(db.prepare('SELECT signature, name FROM emon_names').all()).toEqual([
+      { signature: SIG, name: 'Zomerhuis' },
+    ]);
     store.set(SIG, '');
     expect(db.prepare('SELECT COUNT(*) AS n FROM emon_names').get()).toEqual({ n: 0 });
+    expect(store.get(SIG)).toBeNull();
   });
 });

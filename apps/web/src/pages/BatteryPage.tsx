@@ -17,6 +17,7 @@ import {
 } from '@p1/shared';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SkippedDays } from '../battery/SkippedDays';
 import EmonSelector from '../components/EmonSelector';
 import ToolbarLogo from '../components/ToolbarLogo';
 import Busy from '../battery/Busy';
@@ -31,6 +32,7 @@ import SettingsCard from '../battery/SettingsCard';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { formatEuro } from '../format';
 import { useSession } from '../session/context';
+import { useHousehold } from '../household/context';
 import { useSettings } from '../settings/context';
 
 // ECharts is large; load the chart only when it is shown.
@@ -270,19 +272,7 @@ function Results({
             </li>
           ))}
         </ul>
-        {data.basis.skippedDays.length > 0 && (
-          <details>
-            <summary>{t('battery.skipped', { count: data.basis.skippedDays.length })}</summary>
-            <p className="history-hint">{t('battery.skippedHint')}</p>
-            <ul>
-              {data.basis.skippedDays.map((d) => (
-                <li key={d.day}>
-                  {d.day}: {t(`battery.reason.${d.reason}`)}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+        <SkippedDays days={data.basis.skippedDays} />
       </section>
     </>
   );
@@ -292,6 +282,7 @@ function Results({
 export default function BatteryPage() {
   const { t } = useTranslation();
   const { settings } = useSettings();
+  const { profile } = useHousehold();
   const { state } = useSession();
   const ready = state.status === 'ready';
   const stored = useBatterySettings(settings.emonId, ready);
@@ -329,7 +320,7 @@ export default function BatteryPage() {
                   emonId={settings.emonId}
                   version={version}
                   data={simulation.data}
-                  hasBatteryProfile={settings.gas.profile.battery === true}
+                  hasBatteryProfile={profile.battery === true}
                   settings={batterySettings}
                 />
               )}

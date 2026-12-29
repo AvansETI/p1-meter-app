@@ -40,9 +40,6 @@ import {
   type GasHourSample,
   type GasProfile,
   type HouseholdProfile,
-  GasSharedSettingsSchema,
-  type GasSettingsResponse,
-  type GasSharedSettings,
 } from '@p1/shared';
 import { LRUCache } from 'lru-cache';
 import type { z } from 'zod';
@@ -86,11 +83,17 @@ export function distribution(values: number[], own: number | null): Distribution
   };
 }
 
+/** A stored history that starts later than the first data by more than this is completed. */
+const BACKFILL_GAP_DAYS = 3;
+
 export class GasService {
   /** Daily readings per household; the full history once, then only the newest days. */
   private readonly endsCache = new LRUCache<string, { ends: GasDayEnd[]; at: number }>({
     max: 500,
   });
+
+  /** Households whose stored history was compared with the first data point. */
+  private readonly historyChecked = new Set<string>();
 
   constructor(
     private readonly source: HouseholdDataSource,
@@ -126,6 +129,24 @@ export class GasService {
       // Re-read the last two days: the latest one was still running.
       from = stored.at(-1)!.dayEnd - 2 * DAY_MS;
       fresh = await readDayEnds(this.source, signature, new Date(from), this.now());
+      // History that arrived after the first read (data moved to this signature later) is
+      // missing from the stored days: fetch it once per run of the server.
+      if (!this.historyChecked.has(hash)) {
+        this.historyChecked.add(hash);
+        const first = await this.source.firstPoint(signature);
+        const storedFrom = stored[0]!.dayEnd;
+        if (first && storedFrom - first.getTime() > BACKFILL_GAP_DAYS * DAY_MS) {
+          const earlier = await readDayEnds(
+            this.source,
+            signature,
+            new Date(first.getTime() - DAY_MS),
+            new Date(storedFrom),
+          );
+          this.storeEnds(hash, earlier);
+          stored.unshift(...earlier.filter((e) => e.dayEnd <= storedFrom - DAY_MS));
+          stored.sort((a, b) => a.dayEnd - b.dayEnd);
+        }
+      }
     } else {
       const first = await this.source.firstPoint(signature);
       from = first ? first.getTime() - DAY_MS : now;
@@ -474,79 +495,6 @@ export class GasService {
       };
     }
     return null;
-  }
-
-  /** The household's shared settings, or null when no device has saved them yet. */
-  settings(signature: string): GasSettingsResponse {
-    const row = this.db
-      .prepare('SELECT settings, updated_at FROM gas_settings WHERE hash = ?')
-      .get(this.hash(signature)) as { settings: string; updated_at: string } | undefined;
-    const parsed = row && GasSharedSettingsSchema.safeParse(JSON.parse(row.settings));
-    return row && parsed?.success
-      ? { settings: parsed.data, updatedAt: row.updated_at }
-      : { settings: null, updatedAt: null };
-  }
-
-  /**
-   * Stores the settings (last write wins) with the postcode and the shared profile in one
-   * transaction, so the three never drift apart (shared settings design §3).
-   */
-  saveSettings(signature: string, settings: GasSharedSettings): string {
-    const hash = this.hash(signature);
-    const at = this.now().toISOString();
-    this.transaction(() => {
-      this.db
-        .prepare(
-          'INSERT OR REPLACE INTO gas_settings (hash, settings, updated_at) VALUES (?, ?, ?)',
-        )
-        .run(hash, JSON.stringify(settings), at);
-      this.setPostcode(signature, settings.postcode);
-      if (settings.share) this.shareProfile(signature, settings.profile);
-      else this.unshareProfile(signature);
-    });
-    return at;
-  }
-
-  /** The profile endpoints: keep the stored settings in step with the shared profile. */
-  setSharedProfile(signature: string, profile: HouseholdProfile | null): void {
-    this.transaction(() => {
-      if (profile) this.shareProfile(signature, profile);
-      else this.unshareProfile(signature);
-      const current = this.settings(signature).settings;
-      if (current) {
-        const next = profile ? { ...current, profile, share: true } : { ...current, share: false };
-        this.db
-          .prepare('UPDATE gas_settings SET settings = ?, updated_at = ? WHERE hash = ?')
-          .run(JSON.stringify(next), this.now().toISOString(), this.hash(signature));
-      }
-    });
-  }
-
-  shareProfile(signature: string, profile: HouseholdProfile): void {
-    const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
-    this.db
-      .prepare(
-        `INSERT OR REPLACE INTO profiles
-           (hash, type, area, period, residents, solar, heating, ev, hot_water, battery, updated)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        this.hash(signature),
-        profile.type ?? null,
-        profile.area ?? null,
-        profile.period ?? null,
-        profile.residents ?? null,
-        flag(profile.solar),
-        profile.heating ?? null,
-        flag(profile.ev),
-        profile.hotWater ?? null,
-        flag(profile.battery),
-        this.now().toISOString(),
-      );
-  }
-
-  unshareProfile(signature: string): void {
-    this.db.prepare('DELETE FROM profiles WHERE hash = ?').run(this.hash(signature));
   }
 
   private transaction(work: () => void): void {

@@ -65,12 +65,12 @@ Do not use the home-assistant MCP server in this project.
 
 ## User manual
 
-The app is described in the installation manual of the meter kit, not in this repository:
-chapter `ch_app` in `~/smartmeter-v3-firmware/hardware/docs/src/build_manual.py` (repo
-`AvansETI/p1-meter-v3`, Dutch and English). Every change a user can see updates that chapter in
-the same feature: edit both languages, run `python3 hardware/docs/src/build_manual.py`, and commit
-only the two installation manual PDFs with the source (restore the build manual PDFs when their
-content did not change). That repo is public and has its own rules; push and merge need an OK.
+The app has its own manual in `docs/manual/` (Dutch and English PDF, built by `docs/manual/build_manual.py`
+with headless Chromium; the style is a copy of the one of the meter kit manuals). Every change a user can
+see updates the chapter in `build_manual.py` in the same feature (both languages), rebuilds the PDFs and
+commits them with it. The repository is private, so users get the PDFs from the maintainer; the app does
+not serve or link them. The installation manual (`~/smartmeter-v3-firmware/hardware/docs/src/build_manual.py`,
+repo `AvansETI/p1-meter-v3`) covers only the kit and holds one paragraph that points to the app manual.
 
 ## Git
 
