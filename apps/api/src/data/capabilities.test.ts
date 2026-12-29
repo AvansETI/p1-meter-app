@@ -39,4 +39,22 @@ describe('CapabilityService', () => {
     source.available = true;
     await expect(service.get(SIG)).resolves.toEqual(CAPS);
   });
+
+  it('reports a 2026 kit with logs only, cached like not found', async () => {
+    const V02 = '2026-MNEXT-EMON-V02-A1B2C3-000000';
+    const source = new FakeDataSource();
+    source.logOnly.add(V02);
+    const service = new CapabilityService(source);
+    expect(await service.sendsLogsOnly(V02)).toBe(true);
+    expect(await service.sendsLogsOnly(V02)).toBe(true);
+    expect(source.calls).toBe(1);
+  });
+
+  it('does not look for logs of a profile that sends none', async () => {
+    const source = new FakeDataSource();
+    source.logOnly.add(SIG);
+    const service = new CapabilityService(source);
+    expect(await service.sendsLogsOnly(SIG)).toBe(false);
+    expect(source.calls).toBe(0);
+  });
 });

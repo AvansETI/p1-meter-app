@@ -56,6 +56,15 @@ export class FakeDataSource implements HouseholdDataSource {
     return this.run(() => this.households[signature]?.capabilities ?? null);
   }
 
+  /** Signatures of kits that sent logs only, without meter data. */
+  readonly logOnly = new Set<string>();
+
+  hasKitLogs(signature: string): Promise<boolean> {
+    return this.run(
+      () => this.logOnly.has(signature) || (this.households[signature]?.logs?.length ?? 0) > 0,
+    );
+  }
+
   latest(signatures: string[]): Promise<Map<string, PowerPoint>> {
     this.latestCalls.push(signatures);
     return this.run(() => {

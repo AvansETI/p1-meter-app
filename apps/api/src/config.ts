@@ -69,6 +69,8 @@ const schema = z
     SESSION_LIMIT_PER_MINUTE: positiveInt(10),
     SESSION_LIMIT_PER_DAY: positiveInt(50),
     FAILED_LOOKUPS_PER_HOUR: positiveInt(5),
+    // Own limit for "kit found, no meter data yet" answers, which do not count as failed (#150).
+    NO_METER_LOOKUPS_PER_HOUR: positiveInt(10),
   })
   .superRefine((config, ctx) => {
     // Tests inject a fake data source; everywhere else InfluxDB is required.
