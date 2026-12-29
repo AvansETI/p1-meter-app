@@ -83,11 +83,17 @@ export function distribution(values: number[], own: number | null): Distribution
   };
 }
 
+/** A stored history that starts later than the first data by more than this is completed. */
+const BACKFILL_GAP_DAYS = 3;
+
 export class GasService {
   /** Daily readings per household; the full history once, then only the newest days. */
   private readonly endsCache = new LRUCache<string, { ends: GasDayEnd[]; at: number }>({
     max: 500,
   });
+
+  /** Households whose stored history was compared with the first data point. */
+  private readonly historyChecked = new Set<string>();
 
   constructor(
     private readonly source: HouseholdDataSource,
@@ -123,6 +129,24 @@ export class GasService {
       // Re-read the last two days: the latest one was still running.
       from = stored.at(-1)!.dayEnd - 2 * DAY_MS;
       fresh = await readDayEnds(this.source, signature, new Date(from), this.now());
+      // History that arrived after the first read (data moved to this signature later) is
+      // missing from the stored days: fetch it once per run of the server.
+      if (!this.historyChecked.has(hash)) {
+        this.historyChecked.add(hash);
+        const first = await this.source.firstPoint(signature);
+        const storedFrom = stored[0]!.dayEnd;
+        if (first && storedFrom - first.getTime() > BACKFILL_GAP_DAYS * DAY_MS) {
+          const earlier = await readDayEnds(
+            this.source,
+            signature,
+            new Date(first.getTime() - DAY_MS),
+            new Date(storedFrom),
+          );
+          this.storeEnds(hash, earlier);
+          stored.unshift(...earlier.filter((e) => e.dayEnd <= storedFrom - DAY_MS));
+          stored.sort((a, b) => a.dayEnd - b.dayEnd);
+        }
+      }
     } else {
       const first = await this.source.firstPoint(signature);
       from = first ? first.getTime() - DAY_MS : now;

@@ -243,6 +243,27 @@ describe('GasService storage', () => {
     expect(calls[0]!.getTime()).toBeGreaterThan(NOW.getTime() - 20 * 86_400_000);
   });
 
+  it('completes a stored history that starts later than the first data', async () => {
+    const db = openDatabase(':memory:');
+    const all = dayEnds(380);
+    const recent = all.slice(-30);
+    const early = new FakeDataSource({
+      [SIG]: {
+        capabilities: CAPS,
+        gasDays: recent,
+        firstPoint: recent[0]!.time ? new Date(recent[0]!.time) : NOW,
+      },
+    });
+    const partial = await service(db, early).gasDays(SIG);
+    expect(partial.size).toBeLessThan(40);
+    // The older history shows up under the same signature later.
+    const full = new FakeDataSource({
+      [SIG]: { capabilities: CAPS, gasDays: all, firstPoint: new Date(all[0]!.time) },
+    });
+    const days = await service(db, full).gasDays(SIG);
+    expect(days.size).toBeGreaterThan(300);
+  });
+
   it('stores the postcode region and derives the station from it', () => {
     const db = openDatabase(':memory:');
     const gas = service(db, new FakeDataSource());
