@@ -74,7 +74,7 @@ function setup(options: { radiation?: Map<number, number>; station?: number } = 
       solar.get(SIG).version,
     );
   tariffs.save(SIG, { own: { periods: [single] } }, tariffs.get(SIG).version);
-  return { service, save, hours };
+  return { service, save, hours, tariffs };
 }
 
 const yearRow = async (service: SolarService) => {
@@ -87,6 +87,20 @@ describe('SolarService', () => {
   it('needs saved settings', async () => {
     const { service } = setup();
     await expect(service.simulation(SIG, CAPS, {}, NOW)).rejects.toBeInstanceOf(NoSettings);
+  });
+
+  it('reports days before the first tariff period instead of dropping them (#154)', async () => {
+    const { service, save, tariffs } = setup();
+    save();
+    tariffs.save(
+      SIG,
+      { own: { periods: [{ ...single, validFrom: '2026-03-01' }] } },
+      tariffs.get(SIG).version,
+    );
+    const result = await service.simulation(SIG, CAPS, {}, NOW);
+    const early = result.basis.skippedDays;
+    expect(early.length).toBe(59);
+    expect(early.every((d) => d.reason === 'no-tariff' && d.day < '2026-03-01')).toBe(true);
   });
 
   it('uses the standard profile without a station and says why', async () => {

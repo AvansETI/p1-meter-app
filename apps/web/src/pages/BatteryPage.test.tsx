@@ -305,7 +305,7 @@ describe('BatteryPage', () => {
     expect(screen.getByText(/None of your tariff profiles is dynamic/)).toBeTruthy();
     expect(screen.getByText(/Enter only the extra battery/)).toBeTruthy();
     expect(screen.getByText('1 days left out')).toBeTruthy();
-    expect(screen.getByText(/2026-03-01: no prices/)).toBeTruthy();
+    expect(screen.getByText(/2026-03-01: no market price \(dynamic tariff\)/)).toBeTruthy();
   });
 
   it('loads the sensitivity table on request and marks the own cell', async () => {

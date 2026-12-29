@@ -1,18 +1,25 @@
+import { formatPlainDate, periodOn, type TariffPeriod } from '@p1/shared';
 import type { DayUsage, QuarterUsage } from '../costs/engine';
 import { executeQuarter, type BatteryPhysics } from './executor';
 import { planDay, planSelf, type SelfAction } from './plan';
 import type { StrategyDefinition } from './strategies';
 
-export type SkipReason = 'no-price' | 'no-usage';
+export type SkipReason = 'no-price' | 'no-usage' | 'no-tariff';
 
 /**
- * A day is skipped for every strategy and the baseline when no quarter has usage, or a quarter
- * with usage has no price (design 2026-12-23 §4.4).
+ * A day is skipped for every strategy and the baseline when a tariff profile has no period on
+ * it, no quarter has usage, or a quarter on a dynamic period has no price. A fixed period never
+ * needs the market price (design 2026-12-29-solar-battery-skipped-days). `periodSets` holds the
+ * periods of every profile that is calculated, so all profiles are compared over the same days;
+ * the first profile that fails gives the reason.
  */
-export function skipReason(day: DayUsage): SkipReason | undefined {
+export function skipReason(day: DayUsage, periodSets: TariffPeriod[][]): SkipReason | undefined {
+  const periods = periodSets.map((set) => periodOn(set, formatPlainDate(day.date)));
+  if (periods.some((p) => !p)) return 'no-tariff';
   const known = day.quarters.filter((q): q is QuarterUsage => q !== null);
   if (known.length === 0) return 'no-usage';
-  return known.some((q) => q.price === undefined) ? 'no-price' : undefined;
+  const dynamic = periods.some((p) => p!.electricity.type === 'dynamic');
+  return dynamic && known.some((q) => q.price === undefined) ? 'no-price' : undefined;
 }
 
 export interface SimulatedDay {

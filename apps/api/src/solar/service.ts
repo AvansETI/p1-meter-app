@@ -173,6 +173,7 @@ export class SolarService {
       signature,
       capabilities,
       range,
+      sets.map(([, periods]) => periods),
       now,
     );
 
