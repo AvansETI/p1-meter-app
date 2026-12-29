@@ -174,4 +174,50 @@ describe('session lifecycle', () => {
     expect(res.statusCode).toBe(401);
     await app.close();
   });
+
+  describe('a 2026 kit that sends logs but no meter data (#150)', () => {
+    it('answers no_meter_data and does not count it as a failed lookup', async () => {
+      const { app, source, post } = await setup({ FAILED_LOOKUPS_PER_HOUR: '2' });
+      source.logOnly.add(SIG_V02);
+      for (let i = 0; i < 5; i++) {
+        const res = await post(SIG_V02);
+        expect(res.statusCode).toBe(404);
+        expect(res.json()).toEqual({ error: 'no_meter_data' });
+      }
+      // The failed-lookup limit (2) is untouched: a wrong ID still gets the neutral answer.
+      const unknown = await post('2026-MNEXT-EMON-V02-FFFFFF-FFFFFF');
+      expect(unknown.json()).toEqual({ error: 'not_found' });
+      await app.close();
+    });
+
+    it('has its own hourly limit', async () => {
+      const { app, source, post } = await setup({ NO_METER_LOOKUPS_PER_HOUR: '2' });
+      source.logOnly.add(SIG_V02);
+      expect((await post(SIG_V02)).json()).toEqual({ error: 'no_meter_data' });
+      expect((await post(SIG_V02)).json()).toEqual({ error: 'no_meter_data' });
+      const limited = await post(SIG_V02);
+      expect(limited.statusCode).toBe(429);
+      expect(limited.json()).toEqual({ error: 'rate_limited' });
+      await app.close();
+    });
+
+    it('finds it from the 12-character form, unless another profile has meter data', async () => {
+      const { app, source, post } = await setup({}, { [SIG]: CAPS });
+      source.logOnly.add(SIG_V02);
+      expect((await post('A1B2C3-000000')).json()).toMatchObject({ signature: SIG });
+      const other = await setup({}, {});
+      other.source.logOnly.add(SIG_V02);
+      expect((await other.post('A1B2C3000000')).json()).toEqual({ error: 'no_meter_data' });
+      await app.close();
+      await other.app.close();
+    });
+
+    it('keeps not_found and the counting for a 2019 kit and for unknown IDs', async () => {
+      const { app, source, post } = await setup({ FAILED_LOOKUPS_PER_HOUR: '1' }, {});
+      source.logOnly.add(SIG); // 2019 kits send no logs: never answered as logs-only
+      expect((await post(SIG)).json()).toEqual({ error: 'not_found' });
+      expect((await post(SIG)).statusCode).toBe(429);
+      await app.close();
+    });
+  });
 });

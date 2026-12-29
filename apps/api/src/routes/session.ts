@@ -18,14 +18,17 @@ export interface SessionRouteOptions {
   names: NameStore;
   failedLookups: AttemptCounter;
   dailyAttempts: AttemptCounter;
-  limits: { perMinute: number; perDay: number; failedPerHour: number };
+  /** Answers "kit found, no meter data yet" per IP; these do not count as failed lookups. */
+  noMeterLookups: AttemptCounter;
+  limits: { perMinute: number; perDay: number; failedPerHour: number; noMeterPerHour: number };
 }
 
 const sessionId = (header: string | string[] | undefined) =>
   typeof header === 'string' ? header : undefined;
 
 export const sessionRoutes: FastifyPluginCallback<SessionRouteOptions> = (app, options, done) => {
-  const { sessions, capabilities, names, failedLookups, dailyAttempts, limits } = options;
+  const { sessions, capabilities, names, failedLookups, dailyAttempts, noMeterLookups, limits } =
+    options;
 
   /** Wraps detection so an unreachable InfluxDB becomes a 503 instead of a 500. */
   async function lookup(signature: string, reply: FastifyReply) {
@@ -34,6 +37,17 @@ export const sessionRoutes: FastifyPluginCallback<SessionRouteOptions> = (app, o
     } catch (error) {
       if (!(error instanceof UpstreamError)) throw error;
       app.log.warn({ err: error }, 'capability lookup failed');
+      return { reply: fail(reply, 503, 'upstream_unavailable') };
+    }
+  }
+
+  /** Wraps the log check like `lookup`, so an unreachable InfluxDB becomes a 503. */
+  async function logsOnly(signature: string, reply: FastifyReply) {
+    try {
+      return { logsOnly: await capabilities.sendsLogsOnly(signature) };
+    } catch (error) {
+      if (!(error instanceof UpstreamError)) throw error;
+      app.log.warn({ err: error }, 'kit log lookup failed');
       return { reply: fail(reply, 503, 'upstream_unavailable') };
     }
   }
@@ -70,6 +84,18 @@ export const sessionRoutes: FastifyPluginCallback<SessionRouteOptions> = (app, o
         }
       }
       if (!signature || !found) {
+        // A 2026 kit that sends logs but no meter data yet (cable not connected) is not a
+        // failed lookup; it has its own, separate limit (#150).
+        for (const candidate of normalized.candidates) {
+          const result = await logsOnly(candidate, reply);
+          if (result.reply) return result.reply;
+          if (!result.logsOnly) continue;
+          if (noMeterLookups.add(ip) > limits.noMeterPerHour) {
+            reply.header('retry-after', noMeterLookups.retryAfterSec(ip));
+            return fail(reply, 429, 'rate_limited');
+          }
+          return fail(reply, 404, 'no_meter_data');
+        }
         if (failedLookups.add(ip) >= limits.failedPerHour) failedLookups.restartWindow(ip);
         return fail(reply, 404, 'not_found');
       }

@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.20',
+    date: '2026-12-29',
+    en: 'A new 2026 kit that is connected but sends no meter data yet no longer counts as a failed attempt: the app says so and suggests checking the cable, instead of locking you out for an hour.',
+    nl: 'Een nieuwe 2026-kit die verbonden is maar nog geen meterdata stuurt, telt niet meer als mislukte poging: de app zegt dat en raadt aan de kabel te controleren, in plaats van je een uur te blokkeren.',
+  },
+  {
     version: '2026.12.19',
     date: '2026-12-26',
     en: 'The solar page now stays within the screen on a phone: the net metering switch wraps instead of stretching the page, so the settings fit.',

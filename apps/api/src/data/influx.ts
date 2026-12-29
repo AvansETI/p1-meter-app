@@ -130,6 +130,17 @@ export class InfluxDataSource implements HouseholdDataSource {
     };
   }
 
+  async hasKitLogs(signature: string): Promise<boolean> {
+    assertNormalized(signature);
+    const rows = await this.query(`
+from(bucket: ${literal(this.options.bucket)})
+  |> range(start: ${DETECTION_WINDOW})
+  |> filter(fn: (r) => r._measurement == ${literal(EMON_LOG_MEASUREMENT)} and r.signature == ${literal(signature)})
+  |> filter(fn: (r) => r._field == "message")
+  |> limit(n: 1)`);
+    return rows.length > 0;
+  }
+
   async latest(signatures: string[]): Promise<Map<string, PowerPoint>> {
     const result = new Map<string, PowerPoint>();
     for (let i = 0; i < signatures.length; i += LATEST_BATCH) {

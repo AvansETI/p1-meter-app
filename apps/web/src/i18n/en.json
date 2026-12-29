@@ -127,6 +127,7 @@
     "errors": {
       "invalid_format": "An EMON ID has 12 characters (digits 0–9 and letters A–F).",
       "not_found": "No data found for this EMON ID. Check the ID; if your meter has only just started sending data, try again later.",
+      "no_meter_data": "Your kit was found, but it sends no meter data yet. Check that the cable is in the P1 port of the meter, then try again in a few minutes.",
       "rate_limited": "Too many attempts. Try again in an hour.",
       "session_expired": "The data cannot be reached right now. Try again later.",
       "upstream_unavailable": "The data cannot be reached right now. Try again later.",

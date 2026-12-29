@@ -51,6 +51,8 @@ export interface LogQuery {
 export interface HouseholdDataSource {
   /** Capabilities of a household, or `null` when it has no data in the last 30 days. */
   detect(signature: string): Promise<Capabilities | null>;
+  /** Whether the kit sent any log message in the last 30 days (kits that send logs only). */
+  hasKitLogs(signature: string): Promise<boolean>;
   /** Latest point in the last 10 minutes for each of the given households (one query). */
   latest(signatures: string[]): Promise<Map<string, PowerPoint>>;
   /** Most recent point in the last 30 days, for "last seen" when not live. */

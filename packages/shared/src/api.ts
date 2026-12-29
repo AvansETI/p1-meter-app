@@ -96,6 +96,8 @@ export type StatsResponse = z.infer<typeof StatsResponseSchema>;
 export const API_ERRORS = [
   'invalid_format',
   'not_found',
+  /** A 2026 kit that sends log messages but no meter data yet; not a failed lookup (#150). */
+  'no_meter_data',
   'rate_limited',
   'session_expired',
   'upstream_unavailable',
