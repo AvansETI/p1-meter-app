@@ -79,7 +79,9 @@ export const BatterySimulationSchema = z.object({
   basis: z.object({
     from: z.string(),
     to: z.string(),
-    skippedDays: z.array(z.object({ day: z.string(), reason: z.enum(['no-price', 'no-usage']) })),
+    skippedDays: z.array(
+      z.object({ day: z.string(), reason: z.enum(['no-price', 'no-usage', 'no-tariff']) }),
+    ),
     settingsVersion: z.number().int(),
     tariffVersion: z.number().int(),
   }),

@@ -1507,10 +1507,12 @@
       "has-battery": "Je profiel zegt dat je al een batterij hebt. De meterdata bevat dan al het effect ervan. Vul bij de instellingen alleen de extra batterij in: het resultaat is dan de meeropbrengst van die batterij, hooguit een indicatie. De simulatie weet niet wat je eerste batterij doet (bijvoorbeeld laden van het net) en modelleert geen twee batterijen die elkaar bijsturen, dus zie het als bovengrens."
     },
     "skipped": "{{count}} dagen weggelaten",
-    "skippedHint": "Dagen zonder verbruik of zonder prijzen zijn uit alle cijfers weggelaten.",
+    "skippedHint": "Dagen zonder tarief, zonder verbruik of zonder marktprijs (alleen bij een dynamisch tarief) zijn uit alle cijfers weggelaten. Marktprijzen zijn er vanaf augustus 2023.",
+    "skippedTariffs": "Tarieven invullen",
     "reason": {
-      "no-price": "geen prijzen",
-      "no-usage": "geen verbruik"
+      "no-price": "geen marktprijs (dynamisch tarief)",
+      "no-usage": "geen verbruik",
+      "no-tariff": "geen tarief ingevuld"
     },
     "calculating": "De analyse wordt gemaakt… dit kan even duren.",
     "calculatingSensitivity": "De terugverdientijd per opslagcapaciteit wordt berekend… dit kan even duren.",

@@ -161,10 +161,29 @@ describe('BatteryService', () => {
       price: (day) => (day === '2026-06-01' ? null : 0.1),
     });
     saveSettings();
-    saveTariffs([single]);
+    saveTariffs([dynamic]);
     const result = await service.simulation(SIG, CAPS, {}, NOW);
     expect(result.basis.skippedDays).toEqual([{ day: '2026-06-01', reason: 'no-price' }]);
     expect(result.profiles[0]!.scenarios[1]!.strategies[0]!.last12!.validDays).toBe(355);
+  });
+
+  it('does not need market prices on a fixed tariff', async () => {
+    const { service, saveSettings, saveTariffs } = setup({ price: () => null });
+    saveSettings();
+    saveTariffs([single]);
+    const result = await service.simulation(SIG, CAPS, {}, NOW);
+    expect(result.basis.skippedDays).toEqual([]);
+  });
+
+  it('reports days before the first tariff period instead of dropping them', async () => {
+    const { service, saveSettings, saveTariffs } = setup();
+    saveSettings();
+    saveTariffs([{ ...single, validFrom: '2026-06-02' }]);
+    const result = await service.simulation(SIG, CAPS, {}, NOW);
+    const early = result.basis.skippedDays.filter((d) => d.reason === 'no-tariff');
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((d) => d.day < '2026-06-02')).toBe(true);
+    expect(result.basis.skippedDays.some((d) => d.day >= '2026-06-02')).toBe(false);
   });
 
   it('returns all four strategies, and trading earns money on a dynamic contract', async () => {
@@ -338,7 +357,7 @@ describe('BatteryService.sensitivity', () => {
 
     const gaps = setup({ price: (day) => (day < '2026-11-01' ? null : 0.1) });
     gaps.saveSettings();
-    gaps.saveTariffs([single]);
+    gaps.saveTariffs([dynamic]);
     const sparse = await gaps.service.sensitivity(SIG, CAPS, query, NOW);
     expect(sparse.cells.every((c) => c.payback.state === 'not-enough-data')).toBe(true);
   });

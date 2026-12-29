@@ -154,13 +154,52 @@ describe('simulateDays with self-consumption', () => {
 });
 
 describe('skipReason', () => {
-  it('flags days without usage and quarters with usage but no price', () => {
-    expect(skipReason(day('2027-06-01', [null, null]))).toBe('no-usage');
-    expect(skipReason(day('2027-06-01', []))).toBe('no-usage');
-    const noPrice = { ...q('2027-06-01', 8, 1), price: undefined } as unknown as QuarterUsage;
-    delete (noPrice as { price?: number }).price;
-    expect(skipReason(day('2027-06-01', [noPrice]))).toBe('no-price');
-    expect(skipReason(day('2027-06-01', [q('2027-06-01', 8, 1), null]))).toBeUndefined();
+  const base: TariffPeriod = {
+    validFrom: '2020-01-01',
+    electricity: { type: 'single', perKwh: 0.3 },
+    export: { compensationPerKwh: 0.05, feePerKwh: 0 },
+    fixed: { supplierPerMonth: 10, gridPerMonth: 40 },
+    taxReductionPerYear: 100,
+  };
+  const dynamic: TariffPeriod = {
+    ...base,
+    electricity: { type: 'dynamic', markupPerKwh: 0.02, energyTaxPerKwh: 0.1, vatPercent: 21 },
+  };
+  const noPrice = (date: string) => {
+    const quarter = { ...q(date, 8, 1) } as { price?: number };
+    delete quarter.price;
+    return quarter as QuarterUsage;
+  };
+
+  it('flags days without usage', () => {
+    expect(skipReason(day('2027-06-01', [null, null]), [[base]])).toBe('no-usage');
+    expect(skipReason(day('2027-06-01', []), [[base]])).toBe('no-usage');
+  });
+
+  it('needs a price on a dynamic period only', () => {
+    const missing = day('2027-06-01', [noPrice('2027-06-01')]);
+    expect(skipReason(missing, [[dynamic]])).toBe('no-price');
+    expect(skipReason(missing, [[base]])).toBeUndefined();
+    expect(
+      skipReason(day('2027-06-01', [q('2027-06-01', 8, 1), null]), [[dynamic]]),
+    ).toBeUndefined();
+  });
+
+  it('flags a day before the first tariff period, before anything else', () => {
+    const early = day('2019-06-01', [noPrice('2019-06-01')]);
+    expect(skipReason(early, [[base]])).toBe('no-tariff');
+    expect(skipReason(day('2019-06-01', []), [[base]])).toBe('no-tariff');
+  });
+
+  it('compares all profiles over the same days', () => {
+    const missing = day('2027-06-01', [noPrice('2027-06-01')]);
+    // The own profile is fixed, the comparison profile is dynamic: the day needs a price.
+    expect(skipReason(missing, [[base], [dynamic]])).toBe('no-price');
+    // A comparison profile that starts later removes the day for both.
+    const later = { ...base, validFrom: '2028-01-01' };
+    expect(skipReason(day('2027-06-01', [q('2027-06-01', 8, 1)]), [[base], [later]])).toBe(
+      'no-tariff',
+    );
   });
 });
 

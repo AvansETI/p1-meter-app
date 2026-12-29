@@ -370,11 +370,13 @@ def ch_app(o, n):
             "Simuleert een batterij op je eigen gegevens: vul capaciteit, prijs, vermogen en rendement in (de i-knop legt elk veld uit).",
             "Vier strategieën (zelfverbruik, handelen, goedkoop inkopen, prijsbewust), met en zonder salderen; opbrengst en terugverdientijd met uitleg, per maand, per jaar en per capaciteit.",
             "Voor een terugverdientijd zijn minstens 300 dagen met verbruik en prijzen nodig.",
+            "Dagen zonder ingevuld tarief, zonder verbruik of (alleen bij een dynamisch tarief) zonder marktprijs tellen niet mee. Onder <b>dagen weggelaten</b> staat per periode waarom. Marktprijzen zijn er vanaf augustus 2023; met een vast tarief en tarieven vanaf je eerste meetdag telt de hele geschiedenis mee.",
         ],
         [
             "Simulates a battery on your own data: enter capacity, price, power and efficiency (the i button explains each field).",
             "Four strategies (self-consumption, trading, cheap buying, price-aware), with and without net metering; yield and payback with an explanation, per month, per year and per capacity.",
             "A payback time needs at least 300 days with usage and prices.",
+            "Days without a tariff entered, without usage or (for a dynamic tariff only) without a market price do not count. <b>Days left out</b> lists the reason per period. Market prices exist from August 2023; with a fixed tariff and tariffs from your first day of data the whole history counts.",
         ],
     )
     o.append("<h4>" + t("Zonnepanelen", "Solar panels") + "</h4>")
@@ -382,10 +384,12 @@ def ch_app(o, n):
         [
             "Simuleert geplande panelen: aantal, vermogen, richting, hellingshoek, schaduw en prijs, eventueel met een batterij.",
             "Rekent met de gemeten zonnestraling van een KNMI-station of een standaardprofiel en toont opwek, eigen verbruik, teruglevering, opbrengst en terugverdientijd.",
+            "Dezelfde regels voor weggelaten dagen als bij de thuisbatterij: vul tarieven in vanaf je eerste meetdag om ook de eerdere jaren te zien.",
         ],
         [
             "Simulates planned panels: number, power, direction, tilt, shading and price, optionally with a battery.",
             "Uses the measured solar radiation of a KNMI station or a standard profile and shows production, self-consumption, feed-in, yield and payback.",
+            "The same rules for left-out days as for the home battery: enter tariffs from your first day of data to see the earlier years too.",
         ],
     )
     o.append("<h4>" + t("Gas (alleen met gas)", "Gas (only with gas)") + "</h4>")

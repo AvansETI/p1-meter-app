@@ -1507,10 +1507,12 @@
       "has-battery": "Your profile says you already have a battery. The meter data then already contains its effect. Enter only the extra battery in the settings: the result is then the extra yield of that battery, an indication at best. The simulation does not know what your first battery does (for example charging from the grid) and does not model two batteries steering each other, so treat it as an upper limit."
     },
     "skipped": "{{count}} days left out",
-    "skippedHint": "Days without usage or without prices are left out of all figures.",
+    "skippedHint": "Days without a tariff, without usage or without a market price (only for a dynamic tariff) are left out of all figures. Market prices exist from August 2023.",
+    "skippedTariffs": "Enter tariffs",
     "reason": {
-      "no-price": "no prices",
-      "no-usage": "no usage"
+      "no-price": "no market price (dynamic tariff)",
+      "no-usage": "no usage",
+      "no-tariff": "no tariff entered"
     },
     "calculating": "Calculating the analysis… this can take a few seconds.",
     "calculatingSensitivity": "Calculating the payback per storage capacity… this can take a few seconds.",

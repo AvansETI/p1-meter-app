@@ -166,6 +166,7 @@ export class BatteryService {
     signature: string,
     capabilities: Capabilities,
     range: { from: PlainDate; to: PlainDate },
+    periodSets: TariffPeriod[][],
     now: number,
   ) {
     const days: PlainDate[] = [];
@@ -173,7 +174,7 @@ export class BatteryService {
     const usage = await this.costs.usage(signature, capabilities, days, now);
     const skippedDays: Array<{ day: string; reason: SkipReason }> = [];
     for (const day of usage) {
-      const reason = skipReason(day);
+      const reason = skipReason(day, periodSets);
       if (reason) skippedDays.push({ day: key(day.date), reason });
     }
     return { usage, skippedDays, skipped: new Set(skippedDays.map((s) => s.day)) };
@@ -257,7 +258,12 @@ export class BatteryService {
       return result;
     }
 
-    const { usage, skipped } = await this.load(signature, capabilities, range, now);
+    const own = this.tariffs.get(signature).profiles;
+    const periodSets = [
+      own.own.periods,
+      ...(activeCompare(own) ? [activeCompare(own)!.periods] : []),
+    ];
+    const { usage, skipped } = await this.load(signature, capabilities, range, periodSets, now);
     for (const capacityKwh of capacities) {
       for (const efficiencyPercent of efficiencies) {
         // One cell is CPU work: let other requests in between.
@@ -330,7 +336,13 @@ export class BatteryService {
       return empty(day, day);
     }
 
-    const { usage, skippedDays, skipped } = await this.load(signature, capabilities, range, now);
+    const { usage, skippedDays, skipped } = await this.load(
+      signature,
+      capabilities,
+      range,
+      sets.map(([, periods]) => periods),
+      now,
+    );
 
     const physics = physicsOf(settings);
     const ids = Object.keys(STRATEGIES) as BatteryStrategyId[];
