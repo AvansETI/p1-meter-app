@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2026.12.21] - 2026-12-29
+
+Your profile, details and gas settings are now saved per EMON on the server, the gas analysis reaches back to your first measurement again, and the solar and battery analysis only leaves out a day for a real reason, listing the days it skipped with a link to your tariffs.
+
 ## [2026.12.20] - 2026-12-29
 
 A new 2026 kit that is connected but sends no meter data yet no longer counts as a failed attempt: the app says so and suggests checking the cable, instead of locking you out for an hour.
@@ -208,6 +212,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2026.12.21]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.21
 [2026.12.20]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.20
 [2026.12.19]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.19
 [2026.12.18]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.18
