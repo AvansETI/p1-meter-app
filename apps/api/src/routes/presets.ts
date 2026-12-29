@@ -1,4 +1,4 @@
-import { type ErrorResponse } from '@p1/shared';
+import { AdminHouseholdsQuerySchema, type AdminHousehold, type ErrorResponse } from '@p1/shared';
 import type { FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ADMIN_COOKIE, ADMIN_SESSION_MS, readCookie, sessionCookie } from '../admin/sessions';
@@ -11,6 +11,7 @@ import {
   type PresetKind,
   type PresetRepository,
 } from '../db/presets';
+import type { HouseholdStore } from '../db/household';
 import type { AttemptCounter } from '../sessions';
 import { fail } from './household';
 
@@ -32,6 +33,8 @@ export const presetRoutes: FastifyPluginCallback<{ presets: PresetRepository }> 
 
 export interface AdminRouteOptions {
   presets: PresetRepository;
+  /** Households selected by profile (docs/design/2026-12-29-server-side-settings.md §4). */
+  households: HouseholdStore;
   sessions: AdminSessions;
   /** Stored hash; admin is off (every login fails) without one. */
   passwordHash: string | undefined;
@@ -45,7 +48,7 @@ const deny = (reply: FastifyReply) => fail(reply, 401, 'unauthorized');
 const tokenOf = (request: FastifyRequest) => readCookie(request.headers.cookie, ADMIN_COOKIE);
 
 export const adminRoutes: FastifyPluginCallback<AdminRouteOptions> = (app, options, done) => {
-  const { presets, sessions, passwordHash, loginAttempts, writes } = options;
+  const { presets, households, sessions, passwordHash, loginAttempts, writes } = options;
   const writeLimit = options.writesPerHour ?? ADMIN_WRITES_PER_HOUR;
 
   // Only JSON bodies: together with SameSite=Strict this covers CSRF.
@@ -80,6 +83,12 @@ export const adminRoutes: FastifyPluginCallback<AdminRouteOptions> = (app, optio
     });
 
     guarded.get('/session', async (_request, reply) => reply.code(204).send());
+
+    guarded.get('/households', async (request, reply) => {
+      const query = AdminHouseholdsQuerySchema.safeParse(request.query);
+      if (!query.success) return fail(reply, 400, 'invalid_format');
+      return households.list(query.data) satisfies AdminHousehold[];
+    });
 
     guarded.post('/logout', async (request, reply) => {
       sessions.delete(tokenOf(request));
