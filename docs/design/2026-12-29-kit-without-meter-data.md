@@ -19,17 +19,15 @@ Unknown IDs, and IDs without any point, are unchanged: same `not_found`, same co
 
 ## 3. Detection
 
-`detect()` returns a result with three states instead of `Capabilities | null`:
+`detect()` is unchanged (`Capabilities | null`), so no other caller is affected. A new `hasKitLogs(signature)` on the data source asks whether the kit sent any `kit_log` message in the last 30 days, and `CapabilityService.sendsLogsOnly()` caches the answer for 5 minutes like "not found" (meter data may start any minute). It only runs for profiles with `supportsLogs`, and only after meter detection found nothing, so found households cost no extra query.
 
-| State       | Meaning                                 | Answer              |
-| ----------- | --------------------------------------- | ------------------- |
-| `found`     | meter points in the last 30 days        | session, as today   |
-| `logs-only` | no meter points, `kit_log` points exist | `404 no_meter_data` |
-| `unknown`   | neither                                 | `404 not_found`     |
+| Meter data | Logs (2026 kits only) | Answer              |
+| ---------- | --------------------- | ------------------- |
+| yes        | any                   | session, as today   |
+| no         | yes                   | `404 no_meter_data` |
+| no         | no                    | `404 not_found`     |
 
-The Flux query gets a second branch over `kit_log` and is still one query per lookup, so unknown IDs and known ones cost the same and the response time stays similar. `logs-only` is cached for 5 minutes like `unknown` (not 24 hours): meter data may start any minute. `found` keeps its 24 hours.
-
-Without a prefix the API tries every profile, newest first. A candidate with `found` wins; if none is found but one is `logs-only`, the answer is `no_meter_data`.
+Without a prefix the API tries every profile, newest first. A candidate with meter data wins; if none has, and one sends logs only, the answer is `no_meter_data`. Unknown 2026 IDs run the same two queries as a known logs-only kit, so their timing is similar.
 
 ## 4. Enumeration trade-off
 

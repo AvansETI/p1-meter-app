@@ -372,10 +372,12 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         names,
         failedLookups: new AttemptCounter(HOUR_MS),
         dailyAttempts: new AttemptCounter(24 * HOUR_MS),
+        noMeterLookups: new AttemptCounter(HOUR_MS),
         limits: {
           perMinute: config.SESSION_LIMIT_PER_MINUTE,
           perDay: config.SESSION_LIMIT_PER_DAY,
           failedPerHour: config.FAILED_LOOKUPS_PER_HOUR,
+          noMeterPerHour: config.NO_METER_LOOKUPS_PER_HOUR,
         },
       });
     },

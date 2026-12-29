@@ -127,6 +127,7 @@
     "errors": {
       "invalid_format": "Een EMON ID bestaat uit 12 tekens (cijfers 0–9 en letters A–F).",
       "not_found": "Voor dit EMON ID zijn geen gegevens gevonden. Controleer het ID; stuurt je meter net pas data, probeer het dan later opnieuw.",
+      "no_meter_data": "Je kit is gevonden, maar stuurt nog geen meterdata. Controleer of de kabel in de P1-poort van de meter zit en probeer het over een paar minuten opnieuw.",
       "rate_limited": "Te veel pogingen. Probeer het over een uur opnieuw.",
       "session_expired": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
       "upstream_unavailable": "De gegevens zijn nu niet bereikbaar. Probeer het later opnieuw.",
