@@ -2,7 +2,6 @@ import { screen } from '@testing-library/react';
 import { SIGNATURE } from '../test/fixtures';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GAS_SETTINGS } from '../settings/storage';
 import { renderWithProviders } from '../test/render';
 import ProfilePage from './ProfilePage';
 
@@ -31,11 +30,8 @@ describe('ProfilePage', () => {
       <MemoryRouter>
         <ProfilePage />
       </MemoryRouter>,
-      {
-        language: 'nl',
-        emonId: SIGNATURE,
-        gas: { ...DEFAULT_GAS_SETTINGS, profile: { ev: true } },
-      },
+      { language: 'nl', emonId: SIGNATURE },
+      { profile: { ev: true } },
     );
     await screen.findByText('Huishouden');
     // Charge power, distance and home charging for the EV and the postcode; nothing for solar or battery.
@@ -59,12 +55,8 @@ describe('ProfilePage', () => {
       <MemoryRouter>
         <ProfilePage />
       </MemoryRouter>,
-      {
-        language: 'nl',
-        emonId: SIGNATURE,
-        gas: { ...DEFAULT_GAS_SETTINGS, profile: { ev: true, solar: true, battery: true } },
-        emons: [{ id: SIGNATURE, details: { evKm: 10000 } }],
-      },
+      { language: 'nl', emonId: SIGNATURE },
+      { profile: { ev: true, solar: true, battery: true }, details: { evKm: 10000 } },
     );
     expect(await screen.findByText(/Geschat op 1900 kWh per jaar/)).toBeTruthy();
     // EV 3, solar 3, battery 2 and the postcode.

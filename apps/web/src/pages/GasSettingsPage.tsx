@@ -25,7 +25,7 @@ import {
 } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import { useGasAnalysis } from '../gas/queries';
-import { useGasSaveFailed } from '../gas/sync';
+import { useHousehold } from '../household/context';
 import { useTariffs } from '../tariffs/queries';
 import { dateFormat } from '../i18n/dates';
 import { DAYS_PER_MONTH } from '../gas/units';
@@ -61,13 +61,12 @@ function parseBaseline(text: string): number | undefined {
 
 export default function GasSettingsPage() {
   const { t } = useTranslation();
-  const { settings, setGas } = useSettings();
+  const { settings } = useSettings();
+  const { gas, profile, setGas, saveFailed } = useHousehold();
   const { state } = useSession();
-  const { gas } = settings;
   const { station, located } = stationOf(gas);
   const ready = state.status === 'ready' && state.capabilities.hasGas;
   const analysis = useGasAnalysis(settings.emonId, gas, ready);
-  const saveFailed = useGasSaveFailed();
   const [expected, setExpected] = useSyncedText(gas.expected, parseExpected, (value) =>
     value === undefined ? '' : String(value),
   );
@@ -230,13 +229,9 @@ export default function GasSettingsPage() {
           <IonItem>
             <IonLabel className="ion-text-wrap">
               <p>{t('gas.cookingHelp')}</p>
-              {gas.profile.hotWater && (
+              {profile.hotWater && (
                 <p>
-                  {t(
-                    gas.profile.hotWater === 'gas'
-                      ? 'gas.cookingHint.gas'
-                      : 'gas.cookingHint.other',
-                  )}
+                  {t(profile.hotWater === 'gas' ? 'gas.cookingHint.gas' : 'gas.cookingHint.other')}
                 </p>
               )}
             </IonLabel>

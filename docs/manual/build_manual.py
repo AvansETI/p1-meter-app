@@ -343,12 +343,14 @@ def ch_app(o, n):
         [
             "Woningtype, woonoppervlak, bouwjaar, bewoners, verwarming en warm water, en de eerste twee cijfers van je postcode (of zelf een weerstation).",
             "Blokken voor zonnepanelen, elektrische auto en thuisbatterij; zet alleen aan wat je hebt.",
-            "<b>Woningprofiel anoniem delen</b> is nodig om jezelf met vergelijkbare woningen te vergelijken. Uitzetten verwijdert het gedeelde profiel van de server.",
+            "Profiel en details worden per EMON op de server bewaard, niet gekoppeld aan een persoon. Elk apparaat dat dezelfde EMON gebruikt ziet dus dezelfde gegevens. Wijzigen kan alleen met verbinding; lukt het opslaan niet, dan meldt de app dat en blijft de oude waarde staan.",
+            "<b>Woningprofiel anoniem delen</b> is nodig om jezelf met vergelijkbare woningen te vergelijken. Alleen het profiel, zonder details, wordt dan onder een anonieme code gedeeld. Uitzetten verwijdert het gedeelde profiel.",
         ],
         [
             "Home type, floor area, construction year, residents, heating and hot water, and the first two digits of your postcode (or a weather station of your choice).",
             "Blocks for solar panels, electric car and home battery; switch on only what you have.",
-            "<b>Share home profile anonymously</b> is needed to compare yourself with similar homes. Switching it off removes the shared profile from the server.",
+            "Profile and details are stored per EMON on the server and are not tied to a person, so every device that uses the same EMON sees the same data. You can only change them with a connection; if saving fails, the app says so and keeps the old value.",
+            "<b>Share home profile anonymously</b> is needed to compare yourself with similar homes. Only the profile, without details, is then shared under an anonymous code. Switching it off removes the shared profile.",
         ],
     )
     o.append("<h4>" + t("Elektriciteit", "Electricity") + "</h4>")

@@ -1,11 +1,10 @@
 /**
  * Gas analysis settings shared by every device of a household
  * (docs/design/2026-11-15-shared-gas-settings.md §4). Strict: the server stores only valid
- * settings; the browser reads its local copy leniently.
+ * settings. The profile is stored separately (docs/design/2026-12-29-server-side-settings.md).
  */
 import { z } from 'zod';
 import { DegreeDayMethodSchema, MAX_BASE_TEMPERATURE, MIN_BASE_TEMPERATURE } from './degreeDays';
-import { HouseholdProfileSchema } from '../profile/household';
 import { MonthDaySchema, YearDivisionSchema } from './years';
 
 export const GasSharedSettingsSchema = z
@@ -29,9 +28,6 @@ export const GasSharedSettingsSchema = z
     contractStart: MonthDaySchema.optional(),
     /** Expected annual use in m³ from the contract, for the settlement forecast. */
     expected: z.number().min(1).max(20000).optional(),
-    profile: HouseholdProfileSchema.strict(),
-    /** Share the profile to compare with similar households. */
-    share: z.boolean(),
   })
   .strict();
 export type GasSharedSettings = z.infer<typeof GasSharedSettingsSchema>;

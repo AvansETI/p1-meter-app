@@ -136,6 +136,41 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE profiles ADD COLUMN hot_water TEXT;
    UPDATE profiles SET heating = 'heatpump'
      WHERE heat_pump = 1 AND (heating IS NULL OR heating = 'boiler');`,
+  // Everything per household on the server, under the signature (#152). The hash-keyed gas
+  // settings and names become `*_legacy` and move lazily when the household asks; `profiles`
+  // stays as the published, pseudonymous side of the comparison.
+  `ALTER TABLE gas_settings RENAME TO gas_settings_legacy;
+   ALTER TABLE emon_names RENAME TO emon_names_legacy;
+   CREATE TABLE gas_settings (
+     signature  TEXT PRIMARY KEY,
+     settings   TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE emon_names (
+     signature  TEXT PRIMARY KEY,
+     name       TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE household_profiles (
+     signature  TEXT PRIMARY KEY,
+     type       TEXT,
+     area       TEXT,
+     period     TEXT,
+     residents  TEXT,
+     solar      INTEGER,
+     heating    TEXT,
+     ev         INTEGER,
+     hot_water  TEXT,
+     battery    INTEGER,
+     details    TEXT NOT NULL,
+     share      INTEGER NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE electricity_settings (
+     signature  TEXT PRIMARY KEY,
+     json       TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */

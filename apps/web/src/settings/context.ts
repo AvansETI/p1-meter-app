@@ -1,6 +1,5 @@
-import type { GasSharedSettings } from '@p1/shared';
 import { createContext, useContext } from 'react';
-import type { EmonEntry, GasSettings, Language, ProfileDetails, Settings, Theme } from './storage';
+import type { EmonEntry, Language, Settings, Theme } from './storage';
 
 export interface SettingsValue {
   /** `settings.emonId` is derived: the id of the active EMON. */
@@ -13,20 +12,13 @@ export interface SettingsValue {
   addEmon: (id: string) => void;
   switchEmon: (id: string) => void;
   removeEmon: (id: string) => void;
+  /** Remembers the server's name of an EMON for this visit only; it is never stored. */
   setEmonName: (id: string, name: string | undefined) => void;
   setTheme: (theme: Theme) => void;
   setLanguage: (language: Language) => void;
   setFestive: (festive: boolean) => void;
-  /** Merges a change into the gas analysis settings. */
-  setGas: (patch: Partial<GasSettings>) => void;
-  /** Sets the profile details of an EMON (device only; undefined clears them). */
-  setProfileDetails: (id: string, details: ProfileDetails | undefined) => void;
   /** Shows or hides the whole Analyse area on this device. */
   setAnalysisEnabled: (enabled: boolean) => void;
-  /** Takes over the household's shared gas settings (null: the defaults);  */
-  adoptGas: (shared: GasSharedSettings | null, emonId: string) => void;
-  /** The server has `sent`; clears the dirty mark unless the settings changed meanwhile. */
-  markGasSynced: (sent: GasSharedSettings, emonId: string) => void;
   dismissInstallHint: () => void;
   turnOffTariffHint: () => void;
 }

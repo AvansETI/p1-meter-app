@@ -2,7 +2,7 @@ import { IonInput, IonItem, IonLabel, IonSelect, IonSelectOption } from '@ionic/
 import { postcodeRegion, STATIONS } from '@p1/shared';
 import { useTranslation } from 'react-i18next';
 import { stationOf } from './station';
-import { useSettings } from '../settings/context';
+import { useHousehold } from '../household/context';
 import { useSyncedText } from '../settings/useSyncedText';
 
 /**
@@ -12,9 +12,9 @@ import { useSyncedText } from '../settings/useSyncedText';
 /** Postcode only: for places that need just the region (the solar page). */
 export function PostcodeField() {
   const { t } = useTranslation();
-  const { settings, setGas } = useSettings();
+  const { gas, setGas } = useHousehold();
   const [postcode, setPostcode] = useSyncedText(
-    settings.gas.postcode,
+    gas.postcode,
     (text) => postcodeRegion(text) ?? undefined,
     (value) => value ?? '',
   );
@@ -57,8 +57,7 @@ const AUTO = 'auto';
  */
 export default function LocationFields() {
   const { t } = useTranslation();
-  const { settings, setGas } = useSettings();
-  const { gas } = settings;
+  const { gas, setGas } = useHousehold();
   const { station, located } = stationOf(gas);
   return (
     <>

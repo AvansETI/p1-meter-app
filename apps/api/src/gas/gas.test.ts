@@ -13,6 +13,7 @@ import pino from 'pino';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../config';
 import { openDatabase } from '../db/database';
+import { HouseholdStore } from '../db/household';
 import { FakeDataSource } from '../data/fake';
 import type { GasDayEnd } from '../data/source';
 import { OpenDataJob } from '../opendata/job';
@@ -177,16 +178,18 @@ describe('GasService comparison', () => {
       hash,
       () => NOW,
     );
+    const households = new HouseholdStore(db, hash, () => NOW);
     const insert = db.prepare(
       "INSERT INTO gas_reference (hash, annual_m3, updated_day) VALUES (?, ?, '2026-11-15')",
     );
     for (let i = 0; i < 8; i++) {
       insert.run(hash(`s${i}`), 800 + i * 100);
       // Five terraced houses, three apartments; only two terraced with solar.
-      service.shareProfile(
-        `s${i}`,
-        i < 5 ? { type: 'terraced', solar: i < 2 } : { type: 'apartment' },
-      );
+      households.save(`s${i}`, {
+        profile: i < 5 ? { type: 'terraced', solar: i < 2 } : { type: 'apartment' },
+        details: {},
+        share: true,
+      });
     }
     insert.run(hash('old'), 5000);
     db.prepare("UPDATE gas_reference SET updated_day = '2026-10-01' WHERE hash = 'h-old'").run();
@@ -198,7 +201,11 @@ describe('GasService comparison', () => {
     expect(result.group).toMatchObject({ n: 5, profile: { type: 'terraced' }, percentile: 10 });
     expect(result.cbs).toBeNull();
 
-    service.unshareProfile('s0');
+    households.save('s0', {
+      profile: { type: 'terraced', solar: true },
+      details: {},
+      share: false,
+    });
     expect((await service.comparison('s0', {})).group).toBeNull();
   });
 });
@@ -234,6 +241,27 @@ describe('GasService storage', () => {
     expect([...again]).toEqual([...first]);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.getTime()).toBeGreaterThan(NOW.getTime() - 20 * 86_400_000);
+  });
+
+  it('completes a stored history that starts later than the first data', async () => {
+    const db = openDatabase(':memory:');
+    const all = dayEnds(380);
+    const recent = all.slice(-30);
+    const early = new FakeDataSource({
+      [SIG]: {
+        capabilities: CAPS,
+        gasDays: recent,
+        firstPoint: recent[0]!.time ? new Date(recent[0]!.time) : NOW,
+      },
+    });
+    const partial = await service(db, early).gasDays(SIG);
+    expect(partial.size).toBeLessThan(40);
+    // The older history shows up under the same signature later.
+    const full = new FakeDataSource({
+      [SIG]: { capabilities: CAPS, gasDays: all, firstPoint: new Date(all[0]!.time) },
+    });
+    const days = await service(db, full).gasDays(SIG);
+    expect(days.size).toBeGreaterThan(300);
   });
 
   it('stores the postcode region and derives the station from it', () => {
@@ -412,42 +440,26 @@ describe('gas routes', () => {
     const put = (payload: Record<string, unknown>) =>
       app.inject({
         method: 'PUT',
-        url: '/api/v1/gas/profile',
+        url: '/api/v1/profile',
         headers: { 'x-session': session },
         payload,
       });
-    expect((await put({ type: 'castle' })).statusCode).toBe(400);
-    expect((await put({ type: 'terraced', solar: true })).statusCode).toBe(204);
+    expect((await put({ profile: { type: 'castle' }, details: {}, share: true })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await put({ profile: { type: 'terraced', solar: true }, details: {}, share: true }))
+        .statusCode,
+    ).toBe(200);
     const comparison = async () =>
       (await get(session, '/api/v1/gas/comparison?type=terraced')).json<GasComparison>();
     expect(await comparison()).toMatchObject({ shared: true, all: null, group: null });
     // The own reference value is computed on first use, not only by the nightly run.
     expect((await comparison()).own).toBeGreaterThan(0);
-    const del = await app.inject({
-      method: 'DELETE',
-      url: '/api/v1/gas/profile',
-      headers: { 'x-session': session },
-    });
-    expect(del.statusCode).toBe(204);
-    expect((await comparison()).shared).toBe(false);
-    await app.close();
-  });
-
-  it('accepts the shared profile with the new flags on /profile', async () => {
-    const { app, open, get } = await setup();
-    const session = await open(SIG);
-    const send = (method: 'PUT' | 'DELETE', payload?: Record<string, unknown>) =>
-      app.inject({ method, url: '/api/v1/profile', headers: { 'x-session': session }, payload });
-    expect((await send('PUT', { ev: 'maybe' })).statusCode).toBe(400);
-    expect((await send('PUT', { colour: 'red' })).statusCode).toBe(400);
     expect(
-      (await send('PUT', { type: 'terraced', ev: true, hotWater: 'gas', battery: true }))
+      (await put({ profile: { type: 'terraced', solar: true }, details: {}, share: false }))
         .statusCode,
-    ).toBe(204);
-    const comparison = async () =>
-      (await get(session, '/api/v1/gas/comparison?type=terraced')).json<GasComparison>();
-    expect((await comparison()).shared).toBe(true);
-    expect((await send('DELETE')).statusCode).toBe(204);
+    ).toBe(200);
     expect((await comparison()).shared).toBe(false);
     await app.close();
   });
@@ -468,8 +480,6 @@ describe('gas routes', () => {
       method: 'weighted',
       cooking: true,
       years: 'calendar',
-      profile: { type: 'terraced' },
-      share: true,
     };
     const read = async () =>
       (await get(session, '/api/v1/gas/settings')).json<GasSettingsResponse>();
@@ -477,33 +487,18 @@ describe('gas routes', () => {
 
     expect((await put({ settings: { ...settings, base: 30 } })).statusCode).toBe(400);
     expect((await put({ settings: { ...settings, extra: 1 } })).statusCode).toBe(400);
+    expect((await put({ settings: { ...settings, profile: {} } })).statusCode).toBe(400);
     const saved = await put({ settings });
     expect(saved.statusCode).toBe(200);
     expect(await read()).toEqual({
       settings,
       updatedAt: saved.json<{ updatedAt: string }>().updatedAt,
     });
-    const comparison = async () =>
-      (await get(session, '/api/v1/gas/comparison?type=terraced')).json<GasComparison>();
-    expect((await comparison()).shared).toBe(true);
+    // Last write wins.
+    expect((await put({ settings: { ...settings, method: 'plain' } })).statusCode).toBe(200);
+    expect((await read()).settings).toMatchObject({ method: 'plain' });
 
-    // Last write wins; turning sharing off withdraws the profile.
-    expect(
-      (await put({ settings: { ...settings, share: false, method: 'plain' } })).statusCode,
-    ).toBe(200);
-    expect((await read()).settings).toMatchObject({ share: false, method: 'plain' });
-    expect((await comparison()).shared).toBe(false);
-
-    // The legacy profile endpoint keeps the stored settings in step.
-    await app.inject({
-      method: 'PUT',
-      url: '/api/v1/gas/profile',
-      headers: { 'x-session': session },
-      payload: { type: 'detached' },
-    });
-    expect((await read()).settings).toMatchObject({ share: true, profile: { type: 'detached' } });
-
-    // Profile and settings also serve households without gas (electricity analysis).
+    // Settings also serve households without gas (electricity analysis).
     expect((await put({ settings }, await open(NO_GAS))).statusCode).toBe(200);
     await app.close();
   });
