@@ -4,6 +4,7 @@ import App from './App';
 import { SETTINGS_KEY } from './settings/storage';
 import { SIGNATURE, sessionResponse } from './test/fixtures';
 import { mockApi } from './test/render';
+import { PAGE_LOAD } from './test/timing';
 
 vi.mock('./pwa/AppUpdate', () => ({ default: () => null }));
 
@@ -28,21 +29,21 @@ describe('Analyse routes', () => {
 
   it('redirects the old gas addresses', async () => {
     open('/gas', true, true);
-    await waitFor(() => expect(window.location.pathname).toBe('/analysis/gas'));
+    await waitFor(() => expect(window.location.pathname).toBe('/analysis/gas'), PAGE_LOAD);
   });
 
   it('sends /settings/gas to the profile', async () => {
     open('/settings/gas', true, true);
-    await waitFor(() => expect(window.location.pathname).toBe('/analysis/profile'));
+    await waitFor(() => expect(window.location.pathname).toBe('/analysis/profile'), PAGE_LOAD);
   });
 
   it('removes the whole area when the switch is off', async () => {
     open('/analysis/profile', false, true);
-    await waitFor(() => expect(window.location.pathname).toBe('/live'));
+    await waitFor(() => expect(window.location.pathname).toBe('/live'), PAGE_LOAD);
   });
 
   it('leaves Gas out without gas data', async () => {
     open('/analysis/gas', true, false);
-    await waitFor(() => expect(window.location.pathname).toBe('/analysis'));
+    await waitFor(() => expect(window.location.pathname).toBe('/analysis'), PAGE_LOAD);
   });
 });

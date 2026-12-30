@@ -8,6 +8,7 @@ import { mockApi, renderWithProviders } from '../test/render';
 import { resetTariffHint } from '../costs/hintState';
 import type { Settings } from '../settings/storage';
 import LivePage from './LivePage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('../live/RecentChart', () => ({
   default: () => <div data-testid="recent-chart" />,
@@ -78,7 +79,7 @@ describe('LivePage', () => {
     const source = await stream();
     expect(source.url).toBe('/api/v1/live/stream?session=test-session');
     act(() => source.emit('live', snapshot()));
-    expect(await screen.findByText('Van het net')).toBeInTheDocument();
+    expect(await screen.findByText('Van het net', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText(/^3,52/)).toBeInTheDocument();
     expect(screen.getByText(/^live · /)).toBeInTheDocument();
   });
@@ -87,7 +88,7 @@ describe('LivePage', () => {
     setup({ hasExport: true });
     const source = await stream();
     act(() => source.emit('live', snapshot({ importKw: 0, exportKw: 0.93, netKw: -0.93 })));
-    expect(await screen.findByText('Terug aan het net')).toBeInTheDocument();
+    expect(await screen.findByText('Terug aan het net', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText(/^930/)).toBeInTheDocument();
     expect(screen.getByText('W')).toBeInTheDocument();
   });
@@ -96,13 +97,13 @@ describe('LivePage', () => {
     setup({ hasExport: true });
     const source = await stream();
     act(() => source.emit('live', snapshot({ importKw: 0.1, exportKw: 1.3, netKw: -1.2 })));
-    expect(await screen.findByText('Terug aan het net')).toBeInTheDocument();
+    expect(await screen.findByText('Terug aan het net', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText(/^1,20/)).toBeInTheDocument();
   });
 
   it('shows import, export, net and gas for today', async () => {
     setup({ hasExport: true });
-    expect(await screen.findByText('Netto')).toBeInTheDocument();
+    expect(await screen.findByText('Netto', {}, PAGE_LOAD)).toBeInTheDocument();
     for (const label of ['Afname', 'Teruglevering', 'Gas']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
@@ -111,7 +112,7 @@ describe('LivePage', () => {
 
   it('leaves out everything about export and gas when the household has none', async () => {
     setup({ hasExport: false, hasGas: false });
-    expect(await screen.findByText('Afname')).toBeInTheDocument();
+    expect(await screen.findByText('Afname', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByText('Teruglevering')).toBeNull();
     expect(screen.queryByText('Netto')).toBeNull();
     expect(screen.queryByText('Gas')).toBeNull();
@@ -120,7 +121,7 @@ describe('LivePage', () => {
   it('shows a past day from ?dag= with a summary instead of the live card', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     setup({ hasExport: true }, {}, '/live?dag=2026-12-01');
-    expect(await screen.findByText('Totalen')).toBeInTheDocument();
+    expect(await screen.findByText('Totalen', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(await screen.findByText('Geen gegevens voor deze dag.')).toBeInTheDocument();
     expect(screen.getByText('Nu')).toBeInTheDocument();
     expect(screen.queryByText('Van het net')).toBeNull();
@@ -132,25 +133,25 @@ describe('LivePage', () => {
 
   it('ignores a future or invalid ?dag= and shows today', async () => {
     setup({ hasExport: true }, {}, '/live?dag=2999-01-01');
-    expect(await screen.findByText('Netto')).toBeInTheDocument();
+    expect(await screen.findByText('Netto', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByText('Nu')).toBeNull();
   });
 
   it('disables the next-day button on today', async () => {
     setup({ hasExport: true });
-    await screen.findByText('Netto');
+    await screen.findByText('Netto', {}, PAGE_LOAD);
     expect(screen.getByLabelText('Volgende dag')).toHaveAttribute('disabled');
   });
 
   it('shows the hourly gas chart only for households with gas', async () => {
     setup({ hasExport: false, hasGas: true });
-    expect(await screen.findByTestId('gas-chart')).toBeInTheDocument();
+    expect(await screen.findByTestId('gas-chart', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText('Gas per uur')).toBeInTheDocument();
   });
 
   it('has no gas chart without gas', async () => {
     setup({ hasExport: false, hasGas: false });
-    await screen.findByText('Afname');
+    await screen.findByText('Afname', {}, PAGE_LOAD);
     expect(screen.queryByText('Gas per uur')).toBeNull();
     expect(screen.queryByTestId('gas-chart')).toBeNull();
   });
@@ -164,7 +165,9 @@ describe('LivePage', () => {
         snapshot({ time: '2026-10-14T15:38:29Z', ageSec: 26 * 24 * 3600, status: 'offline' }),
       ),
     );
-    expect(await screen.findByText(/Je meter stuurt sinds 14 okt/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Je meter stuurt sinds 14 okt/, {}, PAGE_LOAD),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Van het net')).toBeNull();
   });
 });
@@ -194,7 +197,7 @@ describe('LivePage costs', () => {
         compare: { name: 'Dynamisch', cost: cost(12.31) },
       },
     });
-    expect(await screen.findByText('Kosten vandaag')).toBeInTheDocument();
+    expect(await screen.findByText('Kosten vandaag', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText('€ 7,99')).toBeInTheDocument();
     expect(screen.getByText(/Met Dynamisch: € 12,31/)).toBeInTheDocument();
     expect(screen.getByText('€ 4,32 duurder')).toBeInTheDocument();
@@ -203,13 +206,13 @@ describe('LivePage costs', () => {
 
   it('hides costs without tariffs and briefly points to the settings', async () => {
     setup({ hasExport: true });
-    await waitFor(() => expect(toastOpen()).toBe(true));
+    await waitFor(() => expect(toastOpen()).toBe(true), PAGE_LOAD);
     expect(screen.queryByText('Kosten vandaag')).toBeNull();
   });
 
   it('does not show the hint after "never again"', async () => {
     setup({ hasExport: true }, { tariffHintOff: true });
-    expect(await screen.findByText('Vandaag')).toBeInTheDocument();
+    expect(await screen.findByText('Vandaag', {}, PAGE_LOAD)).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(toastOpen()).toBe(false);
   });

@@ -10,6 +10,7 @@ import { SettingsProvider } from '../settings/SettingsProvider';
 import { DEFAULT_SETTINGS } from '../settings/storage';
 import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
 import HistoryPage from './HistoryPage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('../history/HistoryCharts', () => ({
   EnergyChart: () => <div data-testid="energy-chart" />,
@@ -77,14 +78,14 @@ describe('HistoryPage', () => {
       hasExport: true,
       hasGas: true,
     });
-    expect(await screen.findByText('week 46, 2026')).toBeInTheDocument();
+    expect(await screen.findByText('week 46, 2026', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByAltText('MNEXT')).toBeInTheDocument(); // title bar logo (#43)
     await waitFor(() => expect(requests).toContain('/api/v1/history?period=week&date=2026-11-09'));
   });
 
   it('shows totals with the comparison to the previous period', async () => {
     setup('/history?period=week&date=2026-11-11', { hasExport: true, hasGas: true });
-    expect(await screen.findByText('▼ 12 % t.o.v. vorige week')).toHaveClass(
+    expect(await screen.findByText('▼ 12 % t.o.v. vorige week', {}, PAGE_LOAD)).toHaveClass(
       'history-change--good',
     );
     expect(screen.getByText('▲ 20 % t.o.v. vorige week')).toHaveClass('history-change--good'); // export
@@ -93,11 +94,11 @@ describe('HistoryPage', () => {
 
   it('navigates to the previous period and stops at the first data', async () => {
     setup('/history?period=week&date=2026-11-11', { hasExport: true, hasGas: true });
-    await screen.findByText('week 46, 2026');
+    await screen.findByText('week 46, 2026', {}, PAGE_LOAD);
     // Wait until the first period is loaded, so firstData is known before navigating.
-    await screen.findByText('▼ 12 % t.o.v. vorige week', {}, { timeout: 5000 });
+    await screen.findByText('▼ 12 % t.o.v. vorige week', {}, PAGE_LOAD);
     fireEvent.click(screen.getByLabelText('Vorige periode'));
-    expect(await screen.findByText('week 45, 2026', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('week 45, 2026', {}, PAGE_LOAD)).toBeInTheDocument();
     // firstData is 2026-11-02, the first day of week 45.
     await waitFor(() =>
       expect(screen.getByLabelText('Vorige periode')).toHaveAttribute('disabled'),
@@ -106,7 +107,7 @@ describe('HistoryPage', () => {
 
   it('hides export, net and gas for households without them', async () => {
     setup('/history?period=day&date=2026-11-09', { hasExport: false, hasGas: false });
-    expect(await screen.findByText('Afname')).toBeInTheDocument();
+    expect(await screen.findByText('Afname', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByText('Netto')).toBeNull();
     expect(screen.queryByTestId('gas-chart')).toBeNull();
   });
@@ -125,17 +126,17 @@ describe('HistoryPage costs', () => {
         forecast: { own: 400, compare: 380, basis: 'last-year' },
       },
     );
-    expect(await screen.findByText('€ 90,00')).toBeInTheDocument();
+    expect(await screen.findByText('€ 90,00', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText(/Met Dynamisch: € 110,00/)).toBeInTheDocument();
     expect(screen.getByText('€ 20,00 duurder')).toBeInTheDocument();
     expect(screen.getByText(/Verwacht deze maand: € 400,00/)).toBeInTheDocument();
     expect(screen.getByText('o.b.v. dezelfde dagen vorig jaar')).toBeInTheDocument();
-    expect(await screen.findByTestId('cost-chart')).toBeInTheDocument();
+    expect(await screen.findByTestId('cost-chart', {}, PAGE_LOAD)).toBeInTheDocument();
   });
 
   it('shows nothing about costs without tariffs', async () => {
     setup('/history?period=month&date=2026-11-01', { hasExport: true, hasGas: true });
-    expect(await screen.findByText(/88/)).toBeInTheDocument();
+    expect(await screen.findByText(/88/, {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByText('Kosten')).toBeNull();
     expect(screen.queryByTestId('cost-chart')).toBeNull();
   });

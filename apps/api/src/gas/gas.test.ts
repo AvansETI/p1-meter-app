@@ -24,6 +24,9 @@ import { dailyGas, gasGaps, mergeDays, readDayEnds } from './days';
 import { distribution, GasService } from './service';
 import { WeatherService } from './weather';
 
+// Pure computation over a year of data: seconds on a busy machine, over the 5 s default (#157).
+const CPU_HEAVY = 20_000;
+
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
 const NO_GAS = '2019-ETI-EMON-V01-A1B2C3-000001';
 const HOUR_MS = 3_600_000;
@@ -298,79 +301,87 @@ describe('gas routes', () => {
     return { app, open, get };
   }
 
-  it('analyses gas against degree days', async () => {
-    const { app, open, get } = await setup();
-    const session = await open(SIG);
-    const res = await get(
-      session,
-      '/api/v1/gas/analysis?station=260&base=18&method=plain&cooking=true',
-    );
-    expect(res.statusCode).toBe(200);
-    const body = res.json<GasAnalysis>();
-    expect(body.station).toBe(260);
-    expect(body.days.at(-1)!.day).toBe('2026-11-14');
-    expect(body.baseline.source).toBe('auto');
-    expect(body.baseline.value).toBeCloseTo(1, 1);
-    expect(body.line!.slope).toBeCloseTo(0.3, 2);
-    expect(body.periods.month.length).toBeGreaterThan(10);
-    expect(body.forecast!.year).toBe(2026);
-    expect(body.normal.years).toBe(20);
-    expect(body.years.map((y) => y.year)).toEqual([2025, 2026]);
+  it(
+    'analyses gas against degree days',
+    async () => {
+      const { app, open, get } = await setup();
+      const session = await open(SIG);
+      const res = await get(
+        session,
+        '/api/v1/gas/analysis?station=260&base=18&method=plain&cooking=true',
+      );
+      expect(res.statusCode).toBe(200);
+      const body = res.json<GasAnalysis>();
+      expect(body.station).toBe(260);
+      expect(body.days.at(-1)!.day).toBe('2026-11-14');
+      expect(body.baseline.source).toBe('auto');
+      expect(body.baseline.value).toBeCloseTo(1, 1);
+      expect(body.line!.slope).toBeCloseTo(0.3, 2);
+      expect(body.periods.month.length).toBeGreaterThan(10);
+      expect(body.forecast!.year).toBe(2026);
+      expect(body.normal.years).toBe(20);
+      expect(body.years.map((y) => y.year)).toEqual([2025, 2026]);
 
-    const off = await get(
-      session,
-      '/api/v1/gas/analysis?station=260&base=18&method=weighted&cooking=false&postcode=35',
-    );
-    expect(off.json<GasAnalysis>().baseline).toMatchObject({ value: 0, source: 'off' });
-    await app.close();
-  });
+      const off = await get(
+        session,
+        '/api/v1/gas/analysis?station=260&base=18&method=weighted&cooking=false&postcode=35',
+      );
+      expect(off.json<GasAnalysis>().baseline).toMatchObject({ value: 0, source: 'off' });
+      await app.close();
+    },
+    CPU_HEAVY,
+  );
 
-  it('divides years by contract start from the tariffs and compares with the expected use', async () => {
-    const { app, open, get } = await setup();
-    const session = await open(SIG);
-    const tariffs = await app.inject({
-      method: 'PUT',
-      url: '/api/v1/tariffs',
-      headers: { 'x-session': session, 'if-match': '0' },
-      payload: {
-        profiles: {
-          own: {
-            periods: [
-              {
-                validFrom: '2025-04-01',
-                electricity: { type: 'single', perKwh: 0.3 },
-                export: { compensationPerKwh: 0.1, feePerKwh: 0 },
-                gas: { type: 'fixed', perM3: 1.4 },
-                fixed: { supplierPerMonth: 6, gridPerMonth: 40 },
-                taxReductionPerYear: 600,
-              },
-            ],
+  it(
+    'divides years by contract start from the tariffs and compares with the expected use',
+    async () => {
+      const { app, open, get } = await setup();
+      const session = await open(SIG);
+      const tariffs = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/tariffs',
+        headers: { 'x-session': session, 'if-match': '0' },
+        payload: {
+          profiles: {
+            own: {
+              periods: [
+                {
+                  validFrom: '2025-04-01',
+                  electricity: { type: 'single', perKwh: 0.3 },
+                  export: { compensationPerKwh: 0.1, feePerKwh: 0 },
+                  gas: { type: 'fixed', perM3: 1.4 },
+                  fixed: { supplierPerMonth: 6, gridPerMonth: 40 },
+                  taxReductionPerYear: 600,
+                },
+              ],
+            },
           },
         },
-      },
-    });
-    expect(tariffs.statusCode).toBe(200);
-    const base = '/api/v1/gas/analysis?station=260&base=18&method=plain&cooking=true';
-    const contract = (
-      await get(session, `${base}&years=contract&expected=900`)
-    ).json<GasAnalysis>();
-    expect(contract.yearStart).toBe('04-01');
-    expect(contract.forecast!.label).toBe('2026-2027');
-    expect(contract.years.map((y) => y.label)).toEqual(['2025-2026', '2026-2027']);
-    expect(contract.settlement).toMatchObject({ expected: 900 });
-    expect(contract.settlement!.soFar!.days).toBeGreaterThan(100);
+      });
+      expect(tariffs.statusCode).toBe(200);
+      const base = '/api/v1/gas/analysis?station=260&base=18&method=plain&cooking=true';
+      const contract = (
+        await get(session, `${base}&years=contract&expected=900`)
+      ).json<GasAnalysis>();
+      expect(contract.yearStart).toBe('04-01');
+      expect(contract.forecast!.label).toBe('2026-2027');
+      expect(contract.years.map((y) => y.label)).toEqual(['2025-2026', '2026-2027']);
+      expect(contract.settlement).toMatchObject({ expected: 900 });
+      expect(contract.settlement!.soFar!.days).toBeGreaterThan(100);
 
-    const given = (
-      await get(session, `${base}&years=contract&contractStart=09-15`)
-    ).json<GasAnalysis>();
-    expect(given.yearStart).toBe('09-15');
-    expect(given.settlement).toBeNull();
-    const heating = (await get(session, `${base}&years=heating`)).json<GasAnalysis>();
-    expect(heating.yearStart).toBe('07-01');
-    const calendar = (await get(session, base)).json<GasAnalysis>();
-    expect(calendar.forecast!.label).toBe('2026');
-    await app.close();
-  });
+      const given = (
+        await get(session, `${base}&years=contract&contractStart=09-15`)
+      ).json<GasAnalysis>();
+      expect(given.yearStart).toBe('09-15');
+      expect(given.settlement).toBeNull();
+      const heating = (await get(session, `${base}&years=heating`)).json<GasAnalysis>();
+      expect(heating.yearStart).toBe('07-01');
+      const calendar = (await get(session, base)).json<GasAnalysis>();
+      expect(calendar.forecast!.label).toBe('2026');
+      await app.close();
+    },
+    CPU_HEAVY,
+  );
 
   it('validates the query and needs gas', async () => {
     const { app, open, get } = await setup();

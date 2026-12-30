@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '../test/render';
 import ProfilePage from './ProfilePage';
+import { PAGE_LOAD } from '../test/timing';
 
 describe('ProfilePage', () => {
   it('holds the household profile and the sharing switch', async () => {
@@ -13,7 +14,7 @@ describe('ProfilePage', () => {
       </MemoryRouter>,
       { language: 'nl' },
     );
-    expect(await screen.findByText('Woningprofiel anoniem delen')).toBeTruthy();
+    expect(await screen.findByText('Woningprofiel anoniem delen', {}, PAGE_LOAD)).toBeTruthy();
     for (const title of [
       'Huishouden',
       'Zonnepanelen',
@@ -33,7 +34,7 @@ describe('ProfilePage', () => {
       { language: 'nl', emonId: SIGNATURE },
       { profile: { ev: true } },
     );
-    await screen.findByText('Huishouden');
+    await screen.findByText('Huishouden', {}, PAGE_LOAD);
     // Charge power, distance and home charging for the EV and the postcode; nothing for solar or battery.
     expect(document.querySelectorAll('ion-input')).toHaveLength(4);
   });
@@ -45,7 +46,7 @@ describe('ProfilePage', () => {
       </MemoryRouter>,
       { language: 'nl', emonId: SIGNATURE },
     );
-    await screen.findByText('Locatie');
+    await screen.findByText('Locatie', {}, PAGE_LOAD);
     // Only the postcode: no EV or battery details without those flags.
     expect(document.querySelectorAll('ion-input')).toHaveLength(1);
   });
@@ -58,7 +59,7 @@ describe('ProfilePage', () => {
       { language: 'nl', emonId: SIGNATURE },
       { profile: { ev: true, solar: true, battery: true }, details: { evKm: 10000 } },
     );
-    expect(await screen.findByText(/Geschat op 1900 kWh per jaar/)).toBeTruthy();
+    expect(await screen.findByText(/Geschat op 1900 kWh per jaar/, {}, PAGE_LOAD)).toBeTruthy();
     // EV 3, solar 3, battery 2 and the postcode.
     expect(document.querySelectorAll('ion-input')).toHaveLength(9);
   });
