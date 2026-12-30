@@ -329,10 +329,13 @@ export const RELEASES: Release[] = [
 
 const RELEASES_URL = 'https://github.com/AvansETI/p1-meter-app/releases';
 
+/** Git tag of a release: the 0.x releases carry a `v`, the calendar versions (2026.12.21) do not. */
+const tagOf = (version: string) => (version.startsWith('0.') ? `v${version}` : version);
+
 /** CHANGELOG.md (Keep a Changelog, newest first), as `pnpm changelog` writes it. */
 export function renderChangelog(releases: Release[]): string {
   const entries = releases.map((r) => `## [${r.version}] - ${r.date}\n\n${r.en}\n`);
-  const links = releases.map((r) => `[${r.version}]: ${RELEASES_URL}/tag/v${r.version}`);
+  const links = releases.map((r) => `[${r.version}]: ${RELEASES_URL}/tag/${tagOf(r.version)}`);
   return [
     '# Changelog',
     '',
