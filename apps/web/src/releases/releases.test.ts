@@ -33,6 +33,16 @@ describe('release notes (#82)', () => {
     });
   });
 
+  it('links each release to its git tag: with a v for 0.x, without for calendar versions', () => {
+    const text = renderChangelog(RELEASES);
+    expect(text).toContain(
+      '[2026.12.21]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.21\n',
+    );
+    expect(text).toContain(
+      '[0.2.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v0.2.0\n',
+    );
+  });
+
   it('match CHANGELOG.md (run `pnpm changelog` after editing releases.ts)', () => {
     expect(readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8')).toBe(renderChangelog(RELEASES));
   });
