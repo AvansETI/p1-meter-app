@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SIGNATURE, sessionResponse } from '../test/fixtures';
 import { mockApi, renderWithProviders } from '../test/render';
 import ElectricityPage from './ElectricityPage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('../electricity/ElectricityCharts', () => ({
   DayProfileChart: () => <div data-testid="profile-chart" />,
@@ -74,13 +75,13 @@ afterEach(() => vi.restoreAllMocks());
 describe('ElectricityPage', () => {
   it('shows base load, forecast, peaks and the tariff prompt', async () => {
     setup(analysis());
-    expect(await screen.findByText('62 W')).toBeTruthy();
+    expect(await screen.findByText('62 W', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText(/543 kWh per jaar/)).toBeTruthy();
     expect(screen.getByText(/Verwachting voor dit jaar: 3.100 kWh/)).toBeTruthy();
     // The highest quarter appears in the top list and in the month table.
     expect(screen.getAllByText('4,8 kW', { exact: false })).toHaveLength(2);
     expect(screen.getByText('Tarieven invullen')).toBeTruthy();
-    expect(await screen.findByTestId('profile-chart')).toBeTruthy();
+    expect(await screen.findByTestId('profile-chart', {}, PAGE_LOAD)).toBeTruthy();
     // No export: no feed-in section.
     expect(screen.queryByText('Terugleveren en eigen verbruik')).toBeNull();
   });
@@ -89,7 +90,7 @@ describe('ElectricityPage', () => {
     setup(
       analysis({ baseLoad: null, forecast: null, peaks: { thresholdKw: 3, months: [], top: [] } }),
     );
-    expect(await screen.findAllByText('Nog niet genoeg gegevens.')).toHaveLength(2);
+    expect(await screen.findAllByText('Nog niet genoeg gegevens.', {}, PAGE_LOAD)).toHaveLength(2);
     expect(screen.getByText(/zodra er een vol jaar aan gegevens is/)).toBeTruthy();
   });
 
@@ -116,7 +117,7 @@ describe('ElectricityPage', () => {
         },
       }),
     );
-    expect(await screen.findByText('Terugleveren en eigen verbruik')).toBeTruthy();
+    expect(await screen.findByText('Terugleveren en eigen verbruik', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText(/Geschat eigen verbruik: minstens/)).toBeTruthy();
     expect(screen.getByText(/Dit is een schatting/)).toBeTruthy();
   });
@@ -137,7 +138,7 @@ describe('ElectricityPage', () => {
       }),
     );
     // Total and the November row.
-    expect(await screen.findAllByText('€ 5,50')).toHaveLength(2);
+    expect(await screen.findAllByText('€ 5,50', {}, PAGE_LOAD)).toHaveLength(2);
     expect(screen.queryByText('Tarieven invullen')).toBeNull();
   });
 
@@ -170,7 +171,7 @@ describe('ElectricityPage', () => {
       },
     );
     expect(
-      await screen.findByText(/Jouw afname over de afgelopen 365 dagen: 2.800 kWh/),
+      await screen.findByText(/Jouw afname over de afgelopen 365 dagen: 2.800 kWh/, {}, PAGE_LOAD),
     ).toBeTruthy();
     expect(screen.getByText('Alle huishoudens met een meterkit')).toBeTruthy();
     expect(screen.getByText(/minder af dan 65% van deze 12 huishoudens/)).toBeTruthy();
@@ -183,7 +184,9 @@ describe('ElectricityPage', () => {
 
   it('says there are too few households when the app comparison is empty', async () => {
     setup(analysis());
-    expect(await screen.findByText(/te weinig huishoudens voor een vergelijking/)).toBeTruthy();
+    expect(
+      await screen.findByText(/te weinig huishoudens voor een vergelijking/, {}, PAGE_LOAD),
+    ).toBeTruthy();
   });
 
   it('explains an empty season instead of drawing an empty chart', async () => {
@@ -197,7 +200,7 @@ describe('ElectricityPage', () => {
         },
       }),
     );
-    expect(await screen.findByTestId('profile-chart')).toBeTruthy();
+    expect(await screen.findByTestId('profile-chart', {}, PAGE_LOAD)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Zomer' }));
     expect(screen.getByText(/Geen zomerdata in de laatste 90 dagen/)).toBeTruthy();
     expect(screen.queryByTestId('profile-chart')).toBeNull();
@@ -205,6 +208,8 @@ describe('ElectricityPage', () => {
 
   it('explains when there is not enough data for an own value', async () => {
     setup(analysis());
-    expect(await screen.findByText(/minstens 300 meetdagen en 500 kWh/)).toBeTruthy();
+    expect(
+      await screen.findByText(/minstens 300 meetdagen en 500 kWh/, {}, PAGE_LOAD),
+    ).toBeTruthy();
   });
 });

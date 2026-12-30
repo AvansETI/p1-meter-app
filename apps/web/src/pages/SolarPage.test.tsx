@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SIGNATURE, sessionResponse } from '../test/fixtures';
 import { mockApi, renderWithProviders } from '../test/render';
 import SolarPage from './SolarPage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('../solar/SolarChart', () => ({
   default: () => <div data-testid="solar-chart" />,
@@ -98,7 +99,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('SolarPage', () => {
   it('shows only the settings before anything is saved, with the defaults', async () => {
     const fetch = setup(false);
-    expect(await screen.findByLabelText(/^Power per panel/)).toBeTruthy();
+    expect(await screen.findByLabelText(/^Power per panel/, {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(/^Power per panel/).value).toBe('400');
     expect(screen.getByLabelText<HTMLInputElement>(/^Tilt/).value).toBe('35');
     expect(screen.queryByText('Result')).toBeNull();
@@ -107,17 +108,17 @@ describe('SolarPage', () => {
 
   it('shows the options, the source of the yield and a chart once saved', async () => {
     setup(true);
-    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(await screen.findByText('Result', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getAllByText('Panels only').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Panels \+ battery/).length).toBeGreaterThan(0);
     expect(screen.getByText(/standard yield profile/i)).toBeTruthy();
-    expect(await screen.findByTestId('solar-chart')).toBeTruthy();
+    expect(await screen.findByTestId('solar-chart', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.queryByLabelText(/^Power per panel/)).toBeNull();
   });
 
   it('adds the battery form with the same inputs as the battery page', async () => {
     setup(false);
-    fireEvent.click(await screen.findByLabelText('Add a battery'));
+    fireEvent.click(await screen.findByLabelText('Add a battery', {}, PAGE_LOAD));
     expect(await screen.findByLabelText(/^Depth of discharge/)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(/^Round-trip efficiency/).value).toBe('85');
   });

@@ -18,6 +18,7 @@ afterAll(() => new Promise((resolve) => setTimeout(resolve, 100)));
 if (typeof window !== 'undefined')
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
+    configurable: true, // tests may stub it themselves
     value: vi.fn((query: string) => ({
       matches: false,
       media: query,

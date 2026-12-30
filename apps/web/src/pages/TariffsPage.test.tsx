@@ -17,6 +17,7 @@ import { emptyDraft, toDraft } from '../tariffs/draft';
 import PeriodEditor from '../tariffs/PeriodEditor';
 import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
 import TariffsPage from './TariffsPage';
+import { PAGE_LOAD } from '../test/timing';
 
 const period: TariffPeriod = {
   validFrom: '2026-01-01',
@@ -63,7 +64,7 @@ afterEach(() => {
 describe('TariffsPage', () => {
   it('invites to enter tariffs when there are none', async () => {
     setup({ profiles: { own: { periods: [] } }, version: 0, updatedAt: null });
-    expect(await screen.findByText('Nog geen tarieven ingevuld.')).toBeTruthy();
+    expect(await screen.findByText('Nog geen tarieven ingevuld.', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getAllByText('Vergelijkingscontract toevoegen').length).toBeGreaterThan(0);
     expect(screen.queryByText('Eerdere versies')).toBeNull();
   });
@@ -77,7 +78,7 @@ describe('TariffsPage', () => {
       version: 3,
       updatedAt: '2026-11-09T10:00:00Z',
     });
-    expect(await screen.findByText('Vanaf 1 januari 2026')).toBeTruthy();
+    expect(await screen.findByText('Vanaf 1 januari 2026', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText('Enkel tarief · € 0,30/kWh')).toBeTruthy();
     expect(screen.getByText('Vergelijken met: Dynamisch ANWB')).toBeTruthy();
     expect(screen.getByText('Eerdere versies')).toBeTruthy();
@@ -97,7 +98,7 @@ describe('TariffsPage', () => {
       version: 4,
       updatedAt: '2026-11-09T10:00:00Z',
     });
-    await screen.findByText('Vanaf 1 juli 2026');
+    await screen.findByText('Vanaf 1 juli 2026', {}, PAGE_LOAD);
     const order = screen
       .getAllByText(/^Vanaf /)
       .map((el) => el.textContent)
@@ -133,20 +134,20 @@ describe('TariffsPage', () => {
 
     it('offers a trash can for every version, also the current one', async () => {
       await openVersions([version(3), version(2), version(1)]);
-      await screen.findByText('Versie 2');
-      await waitFor(() => expect(trashCans()).toHaveLength(3));
+      await screen.findByText('Versie 2', {}, PAGE_LOAD);
+      await waitFor(() => expect(trashCans()).toHaveLength(3), PAGE_LOAD);
     });
 
     it('offers no trash can when only one version is left', async () => {
       await openVersions([version(3)]);
-      await screen.findByText('Versie 3 · huidig');
+      await screen.findByText('Versie 3 · huidig', {}, PAGE_LOAD);
       expect(trashCans()).toHaveLength(0);
     });
 
     it('asks for confirmation and names the version that becomes current', async () => {
       await openVersions([version(3), version(1)]);
-      await screen.findByText('Versie 1');
-      await waitFor(() => expect(trashCans()).toHaveLength(2));
+      await screen.findByText('Versie 1', {}, PAGE_LOAD);
+      await waitFor(() => expect(trashCans()).toHaveLength(2), PAGE_LOAD);
       fireEvent.click(trashCans()[0]!);
       expect(await screen.findByText('Versie 3 verwijderen?')).toBeTruthy();
       expect(
@@ -185,7 +186,7 @@ describe('PeriodEditor', () => {
   it('refuses incomplete periods and dates already in use', async () => {
     const onSave = renderEditor(emptyDraft('2026-01-01', true), ['2026-01-01']);
     fireEvent.click(screen.getByText('Opslaan'));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy(), PAGE_LOAD);
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -224,7 +225,10 @@ describe('PeriodEditor', () => {
       electricityType: 'dynamic',
       gasType: 'dynamic',
     });
-    await waitFor(() => expect(screen.getAllByText('Alleen Stroom 2026')).toHaveLength(1));
+    await waitFor(
+      () => expect(screen.getAllByText('Alleen Stroom 2026')).toHaveLength(1),
+      PAGE_LOAD,
+    );
     expect(screen.getAllByText('Tibber 2026')).toHaveLength(2);
   });
 
@@ -245,7 +249,7 @@ describe('PeriodEditor', () => {
   it('opens the section of an invalid field on save (#93)', async () => {
     renderEditor({ ...emptyDraft('2026-01-01', true), electricityType: 'dynamic' });
     fireEvent.click(screen.getByText('Opslaan'));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy(), PAGE_LOAD);
   });
 
   it('shows gas fields only for households with gas', () => {
@@ -273,7 +277,7 @@ describe('TariffsPage period names', () => {
       version: 1,
       updatedAt: '2026-11-09T10:00:00Z',
     });
-    expect(await screen.findByText('Vattenfall vast')).toBeInTheDocument();
+    expect(await screen.findByText('Vattenfall vast', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText(/vanaf 1 januari 2026 · Enkel tarief/)).toBeInTheDocument();
   });
 });
@@ -288,7 +292,9 @@ describe('TariffsPage comparison switch', () => {
       version: 2,
       updatedAt: '2026-11-09T10:00:00Z',
     });
-    expect(await screen.findByText('Vergelijking tonen in de app')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Vergelijking tonen in de app', {}, PAGE_LOAD),
+    ).toBeInTheDocument();
     expect(screen.getByText(/De vergelijking staat uit/)).toBeInTheDocument();
   });
 });

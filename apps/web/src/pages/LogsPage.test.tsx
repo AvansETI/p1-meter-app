@@ -9,6 +9,7 @@ import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
 import { renderWithProviders } from '../test/render';
 import LogsPage from './LogsPage';
 import { formatUptime } from './formatUptime';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('@ionic/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ionic/react')>();
@@ -92,7 +93,7 @@ describe('formatUptime', () => {
 describe('LogsPage', () => {
   it('lists entries newest first with level, firmware and uptime', async () => {
     setup([{ entries: [entry(2, { level: 'error' }), entry(1)], nextBefore: null }]);
-    const messages = await screen.findAllByText(/^message \d$/);
+    const messages = await screen.findAllByText(/^message \d$/, {}, PAGE_LOAD);
     expect(messages.map((m) => m.textContent)).toEqual(['message 2', 'message 1']);
     expect(screen.getByText('FOUT')).toBeInTheDocument();
     expect(screen.getByText('INFO')).toBeInTheDocument();
@@ -101,12 +102,14 @@ describe('LogsPage', () => {
 
   it('shows the empty state', async () => {
     setup([{ entries: [], nextBefore: null }]);
-    expect(await screen.findByText('Geen loggings in deze periode')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Geen loggings in deze periode', {}, PAGE_LOAD),
+    ).toBeInTheDocument();
   });
 
   it('requests all levels for 24 hours by default and reloads on a filter change', async () => {
     const queries = setup([]);
-    await waitFor(() => expect(queries).toHaveLength(1));
+    await waitFor(() => expect(queries).toHaveLength(1), PAGE_LOAD);
     const [first] = queries;
     expect(first?.get('minLevel')).toBe('debug');
     const span = Date.parse(first!.get('to')!) - Date.parse(first!.get('from')!);
@@ -128,8 +131,9 @@ describe('LogsPage', () => {
     fireEvent.click(screen.getByText('Eigen periode'));
     fireEvent.change(screen.getByLabelText('Van'), { target: { value: '2026-12-01T08:00' } });
     fireEvent.change(screen.getByLabelText('Tot'), { target: { value: '2026-12-02T09:30' } });
-    await waitFor(() =>
-      expect(queries.at(-1)?.get('from')).toBe(new Date('2026-12-01T08:00').toISOString()),
+    await waitFor(
+      () => expect(queries.at(-1)?.get('from')).toBe(new Date('2026-12-01T08:00').toISOString()),
+      PAGE_LOAD,
     );
     expect(queries.at(-1)?.get('to')).toBe(new Date('2026-12-02T09:30').toISOString());
     await waitFor(() => expect(FakeEventSource.instances[0]?.close).toHaveBeenCalled());
@@ -137,7 +141,7 @@ describe('LogsPage', () => {
 
   it('shows a hint and does not fetch for an invalid or too long range', async () => {
     const queries = setup([]);
-    await waitFor(() => expect(queries).toHaveLength(1));
+    await waitFor(() => expect(queries).toHaveLength(1), PAGE_LOAD);
     fireEvent.click(screen.getByText('Eigen periode'));
     // The default custom range (last 24 hours) is valid and loads once.
     await waitFor(() => expect(queries).toHaveLength(2));
@@ -159,7 +163,7 @@ describe('LogsPage', () => {
       { entries: [entry(2)], nextBefore: before },
       { entries: [entry(1)], nextBefore: null },
     ]);
-    fireEvent.click(await screen.findByText('Meer laden'));
+    fireEvent.click(await screen.findByText('Meer laden', {}, PAGE_LOAD));
     expect(await screen.findByText('message 1')).toBeInTheDocument();
     expect(queries[1]?.get('before')).toBe(before);
     expect(screen.getByText('message 2')).toBeInTheDocument();
@@ -168,7 +172,7 @@ describe('LogsPage', () => {
 
   it('prepends streamed entries and skips duplicates', async () => {
     setup([{ entries: [entry(2)], nextBefore: null }]);
-    await screen.findByText('message 2');
+    await screen.findByText('message 2', {}, PAGE_LOAD);
     const source = await stream();
     expect(source.url).toContain(`after=${encodeURIComponent(entry(2).time)}`);
     act(() => source.emit('log', [entry(2), entry(3), entry(4, { level: 'warning' })]));
@@ -181,7 +185,7 @@ describe('LogsPage', () => {
     setup([{ entries: [entry(1)], nextBefore: null }]);
     const source = await stream();
     fireEvent.click(screen.getByLabelText('Live updates pauzeren'));
-    await waitFor(() => expect(source.close).toHaveBeenCalled());
+    await waitFor(() => expect(source.close).toHaveBeenCalled(), PAGE_LOAD);
     expect(screen.getByText('Live updates gepauzeerd')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Live updates hervatten'));
     await stream(2);

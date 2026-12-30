@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { runInThisContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // public/theme-init.js runs before first paint; here it runs against jsdom's document.
 const script = readFileSync(path.join(__dirname, '../../public/theme-init.js'), 'utf8');
+// Evaluated in the test's own realm: in a vm pool the outer Node context has no `document`.
 const run = () => {
-  runInThisContext(script);
+  window.eval(script);
 };
 const html = document.documentElement;
 

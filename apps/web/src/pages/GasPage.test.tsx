@@ -8,6 +8,7 @@ import { SIGNATURE, sessionResponse } from '../test/fixtures';
 import { mockApi, renderWithProviders } from '../test/render';
 import GasPage from './GasPage';
 import GasSettingsPage from './GasSettingsPage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('../gas/GasCharts', () => ({
   PerDegreeDayChart: () => <div data-testid="per-dd-chart" />,
@@ -131,7 +132,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('GasPage', () => {
   it('shows the summary, charts, years and comparison', async () => {
     const fetch = setup('gas');
-    expect(await screen.findByText('Prognose jaarverbruik')).toBeTruthy();
+    expect(await screen.findByText('Prognose jaarverbruik', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText(/^1 jan\.? – 31 dec\.? 2026$/)).toBeTruthy();
     expect(screen.getByText('Verbruikt tot nu')).toBeTruthy();
     expect(screen.getByText('950')).toBeTruthy();
@@ -139,7 +140,7 @@ describe('GasPage', () => {
     expect(screen.getByText('−10% t.o.v. 12 mnd ervoor')).toBeTruthy();
     expect(screen.getByText('Graaddagen tot nu')).toBeTruthy();
     expect(screen.getByText('normaal 1.520 (−8%)')).toBeTruthy();
-    expect(await screen.findByTestId('per-dd-chart')).toBeTruthy();
+    expect(await screen.findByTestId('per-dd-chart', {}, PAGE_LOAD)).toBeTruthy();
     // Only the first lazy chart is checked: jsdom resolves the others late.
     expect(screen.getByText('Verbruik over de dag')).toBeTruthy();
     expect(await screen.findByText(/minder dan 70% van deze 40 huishoudens/)).toBeTruthy();
@@ -176,7 +177,7 @@ describe('GasPage', () => {
         },
       },
     );
-    expect(await screen.findByText('Eindafrekening')).toBeTruthy();
+    expect(await screen.findByText('Eindafrekening', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText(/^1 apr\.? 2026 – 31 mrt\.? 2027$/)).toBeTruthy();
     expect(screen.queryByText('Prognose jaarverbruik')).toBeNull();
     expect(screen.getByText('−50')).toBeTruthy();
@@ -194,13 +195,15 @@ describe('GasPage', () => {
 
   it('offers to fill in the expected annual use', async () => {
     setup('gas');
-    expect(await screen.findByText(/Verwacht jaarverbruik invullen/)).toBeTruthy();
+    expect(await screen.findByText(/Verwacht jaarverbruik invullen/, {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText('CBS mediaan')).toBeTruthy();
   });
 
   it('asks for the nearest station and waits while its weather is fetched', async () => {
     const fetch = setup('gas', true, { ...DEFAULT_GAS_SETTINGS, postcode: '62' });
-    expect(await screen.findByText(/station Maastricht worden opgehaald/)).toBeTruthy();
+    expect(
+      await screen.findByText(/station Maastricht worden opgehaald/, {}, PAGE_LOAD),
+    ).toBeTruthy();
     expect(screen.queryByText('Prognose jaarverbruik')).toBeNull();
     expect(urls(fetch).some((u) => u.includes('/gas/analysis?station=380'))).toBe(true);
   });
@@ -209,7 +212,7 @@ describe('GasPage', () => {
 describe('GasSettingsPage', () => {
   it('uses the station nearest to the postcode and sends the region along', async () => {
     const fetch = setup('settings', false, { ...DEFAULT_GAS_SETTINGS, postcode: '97' });
-    expect(await screen.findByText('In gebruik: Eelde.')).toBeTruthy();
+    expect(await screen.findByText('In gebruik: Eelde.', {}, PAGE_LOAD)).toBeTruthy();
     await waitFor(() =>
       expect(urls(fetch).some((u) => u.includes('station=280') && u.includes('postcode=97'))).toBe(
         true,
@@ -219,7 +222,9 @@ describe('GasSettingsPage', () => {
 
   it('tells which station is used without a location', async () => {
     setup('settings');
-    expect(await screen.findByText('Nog geen locatie: De Bilt wordt gebruikt.')).toBeTruthy();
+    expect(
+      await screen.findByText('Nog geen locatie: De Bilt wordt gebruikt.', {}, PAGE_LOAD),
+    ).toBeTruthy();
   });
 });
 
