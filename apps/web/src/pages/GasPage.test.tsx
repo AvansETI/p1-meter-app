@@ -127,10 +127,15 @@ const urls = (fetch: ReturnType<typeof setup>) =>
     typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
   );
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('GasPage', () => {
   it('shows the summary, charts, years and comparison', async () => {
+    // The periods on screen run up to yesterday, so keep the clock inside the fixture's year.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00') });
     const fetch = setup('gas');
     expect(await screen.findByText('Prognose jaarverbruik', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText(/^1 jan\.? – 31 dec\.? 2026$/)).toBeTruthy();
