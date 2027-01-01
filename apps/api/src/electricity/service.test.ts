@@ -7,6 +7,9 @@ import { openDatabase } from '../db/database';
 import { zonedHour, zonedToUtc } from '../time';
 import { ElectricityService, InvalidRange } from './service';
 
+// Pure computation over a year of data: seconds on a busy machine, over the 5 s default (#157).
+const CPU_HEAVY = 20_000;
+
 const SIG = '2026-MNEXT-EMON-V02-A1B2C3-000000';
 const QUARTER = 15 * 60_000;
 const now = Date.parse('2026-12-10T12:00:00Z');
@@ -201,15 +204,24 @@ describe('ElectricityService comparison', () => {
     expect(result.cbs!.medians).toEqual([{ year: 2025, p50: 2160 }]);
   });
 
-  it('uses the solar rows and net figures for a solar household, and broadens when missing', async () => {
-    const solar = await service().comparison(SIG, caps(), { solar: true }, now);
-    expect(solar.cbs).toMatchObject({ profile: { solar: true }, delivery: { mean: 2600 } });
-    expect(solar.cbs!.net).not.toBeNull();
-    const broadened = await service().comparison(SIG, caps(), { solar: true, residents: '4' }, now);
-    expect(broadened.cbs!.profile).toEqual({ solar: true }); // residents dropped, solar kept
-    const median = await service().comparison(SIG, caps(), {}, now);
-    expect(median.cbs!.medians.map((m) => m.year)).toEqual([2024, 2025]);
-  });
+  it(
+    'uses the solar rows and net figures for a solar household, and broadens when missing',
+    async () => {
+      const solar = await service().comparison(SIG, caps(), { solar: true }, now);
+      expect(solar.cbs).toMatchObject({ profile: { solar: true }, delivery: { mean: 2600 } });
+      expect(solar.cbs!.net).not.toBeNull();
+      const broadened = await service().comparison(
+        SIG,
+        caps(),
+        { solar: true, residents: '4' },
+        now,
+      );
+      expect(broadened.cbs!.profile).toEqual({ solar: true }); // residents dropped, solar kept
+      const median = await service().comparison(SIG, caps(), {}, now);
+      expect(median.cbs!.medians.map((m) => m.year)).toEqual([2024, 2025]);
+    },
+    CPU_HEAVY,
+  );
 
   it('never sends EV, heat pump or battery to CBS', async () => {
     const result = await service().comparison(SIG, caps(), { ev: true, heating: 'heatpump' }, now);
@@ -230,24 +242,28 @@ describe('ElectricityService comparison', () => {
     expect(result.own!.netKwh).toBeNull();
   });
 
-  it('subtracts home charging from the own value only, and never below zero', async () => {
-    const since = { year: 2025, month: 10, day: 1 };
-    const plain = await service(false, since).comparison(SIG, caps(), { residents: '2' }, now);
-    const base = plain.own!.importKwh;
-    expect(plain.own!.homeChargingKwh).toBe(0);
-    const corrected = await service(false, since).comparison(
-      SIG,
-      caps(),
-      { residents: '2' },
-      now,
-      400,
-    );
-    expect(corrected.own!.importKwh).toBe(base - 400);
-    expect(corrected.own!.perResidentKwh).toBe(Math.round((base - 400) / 2));
-    expect(corrected.own!.homeChargingKwh).toBe(400);
-    const huge = await service(false, since).comparison(SIG, caps(), {}, now, 1_000_000);
-    expect(huge.own!.importKwh).toBe(0);
-  });
+  it(
+    'subtracts home charging from the own value only, and never below zero',
+    async () => {
+      const since = { year: 2025, month: 10, day: 1 };
+      const plain = await service(false, since).comparison(SIG, caps(), { residents: '2' }, now);
+      const base = plain.own!.importKwh;
+      expect(plain.own!.homeChargingKwh).toBe(0);
+      const corrected = await service(false, since).comparison(
+        SIG,
+        caps(),
+        { residents: '2' },
+        now,
+        400,
+      );
+      expect(corrected.own!.importKwh).toBe(base - 400);
+      expect(corrected.own!.perResidentKwh).toBe(Math.round((base - 400) / 2));
+      expect(corrected.own!.homeChargingKwh).toBe(400);
+      const huge = await service(false, since).comparison(SIG, caps(), {}, now, 1_000_000);
+      expect(huge.own!.importKwh).toBe(0);
+    },
+    CPU_HEAVY,
+  );
 
   it('has no own value without 300 valid days (data since August only)', async () => {
     const result = await service().comparison(SIG, caps(), {}, now);

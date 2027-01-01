@@ -43,6 +43,13 @@ export function formatEuro(value: number): string {
 
 /** `0,68` — gas in m³. */
 export const formatM3 = (value: number) => m3.format(value);
+const price = new Intl.NumberFormat('nl-NL', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 3,
+});
+/** Price per unit, `€ 0,285`; prices can be negative. */
+export const formatPrice = (value: number) =>
+  `${value < 0 ? '−' : ''}€ ${price.format(Math.abs(value))}`;
 
 const time = () =>
   dateFormat({

@@ -10,6 +10,7 @@ import { SettingsProvider } from '../settings/SettingsProvider';
 import { DEFAULT_SETTINGS, type Settings } from '../settings/storage';
 import { SIGNATURE, capabilities, sessionResponse } from '../test/fixtures';
 import SettingsPage from './SettingsPage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('@ionic/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ionic/react')>();
@@ -86,7 +87,7 @@ function renderProviders(settings: Partial<Settings>) {
 describe('SettingsPage', () => {
   it('shows the language setting and follows a stored English choice', async () => {
     renderPage();
-    expect(await screen.findByText('Taal')).toBeInTheDocument();
+    expect(await screen.findByText('Taal', {}, PAGE_LOAD)).toBeInTheDocument();
     cleanup();
     // Switch first: in jsdom, Ionic's labels keep the old text node next to the new one.
     await i18n.changeLanguage('en');
@@ -106,7 +107,9 @@ describe('SettingsPage', () => {
 
   it('shows the holiday decorations switch', async () => {
     renderPage();
-    expect((await screen.findByText('Feestversiering')).closest('ion-toggle')).not.toBeNull();
+    expect(
+      (await screen.findByText('Feestversiering', {}, PAGE_LOAD)).closest('ion-toggle'),
+    ).not.toBeNull();
   });
 
   it('shows the meter information with each value under its label', async () => {
@@ -129,7 +132,7 @@ describe('SettingsPage', () => {
         </SettingsProvider>
       </QueryClientProvider>,
     );
-    const measured = await screen.findByText('Stroomverbruik, Teruglevering, Gas');
+    const measured = await screen.findByText('Stroomverbruik, Teruglevering, Gas', {}, PAGE_LOAD);
     // Same label element as its title, not a separate note next to it (#46: iPhone layout).
     expect(measured.tagName).toBe('P');
     expect(measured.closest('ion-label')).toHaveTextContent('Gemeten');
@@ -186,7 +189,7 @@ describe('SettingsPage', () => {
 
     it('shows the Name and Add rows with the default name and no list for one EMON', async () => {
       renderEmons([{ id: SIGNATURE }]);
-      expect(await screen.findByText('Mijn huis')).toBeInTheDocument();
+      expect(await screen.findByText('Mijn huis', {}, PAGE_LOAD)).toBeInTheDocument();
       expect(screen.getByText('Naam')).toBeInTheDocument();
       expect(screen.getByText('EMON toevoegen')).toBeInTheDocument();
       expect(screen.queryByText("Mijn EMON's")).toBeNull();
@@ -194,7 +197,7 @@ describe('SettingsPage', () => {
 
     it('saves a name and restores the default when it is cleared', async () => {
       const fetch = renderEmons([{ id: SIGNATURE }]);
-      fireEvent.click(await screen.findByText('Naam'));
+      fireEvent.click(await screen.findByText('Naam', {}, PAGE_LOAD));
       const field = screen.getByLabelText('Naam van deze EMON input');
       expect(field).toHaveAttribute('maxlength', '30');
       fireEvent.change(field, { target: { value: ' Zolder ' } });
@@ -214,13 +217,13 @@ describe('SettingsPage', () => {
 
     it('opens the add form in a modal', async () => {
       renderEmons([{ id: SIGNATURE }]);
-      fireEvent.click(await screen.findByText('EMON toevoegen'));
+      fireEvent.click(await screen.findByText('EMON toevoegen', {}, PAGE_LOAD));
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
     it('renames an inactive EMON through a one-off session', async () => {
       renderEmons([{ id: SIGNATURE, name: 'Thuis' }, { id: SECOND }]);
-      await screen.findByText('Gemeten');
+      await screen.findByText('Gemeten', {}, PAGE_LOAD);
       const fetch = vi.mocked(globalThis.fetch);
       fetch.mockClear();
       fireEvent.click(screen.getByLabelText('Naam van Mijn huis wijzigen'));
@@ -238,7 +241,7 @@ describe('SettingsPage', () => {
 
     it('lists two EMONs, switches to the inactive one and removes with confirmation', async () => {
       renderEmons([{ id: SIGNATURE, name: 'Thuis' }, { id: SECOND }]);
-      expect(await screen.findByText("Mijn EMON's")).toBeInTheDocument();
+      expect(await screen.findByText("Mijn EMON's", {}, PAGE_LOAD)).toBeInTheDocument();
       expect(screen.getByText('A1B2C3-000001')).toBeInTheDocument();
       expect(screen.getAllByText('Mijn huis').length).toBeGreaterThan(0);
 

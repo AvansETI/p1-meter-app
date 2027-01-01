@@ -1,14 +1,17 @@
 import { API_ERRORS } from '@p1/shared';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from './en.json';
 import nl from './nl.json';
 
 // Collect every translation key literal (e.g. 'settings.title') used in the app's source.
-const sources = import.meta.glob<string>('../**/*.{ts,tsx}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+// Read from disk, not with import.meta.glob: the glob is expanded when this file is transformed
+// and that result is cached between runs, so newer source files went unchecked.
+const root = path.join(__dirname, '..');
+const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
+  .filter((file) => /\.tsx?$/.test(file) && !file.includes('.test.'))
+  .map((file) => readFileSync(path.join(root, file), 'utf8'));
 const NAMESPACES = Object.keys(nl).join('|');
 const KEY_LITERAL = new RegExp(`'((?:${NAMESPACES})\\.[\\w.]+)'`, 'g');
 
@@ -28,8 +31,7 @@ function hasText(dict: unknown, key: string): boolean {
 
 describe('Dutch translations', () => {
   const used = new Set<string>();
-  for (const [file, code] of Object.entries(sources)) {
-    if (file.includes('.test.')) continue;
+  for (const code of sources) {
     for (const match of code.matchAll(KEY_LITERAL)) used.add(match[1]!);
   }
   // Error messages are looked up dynamically by API error code.

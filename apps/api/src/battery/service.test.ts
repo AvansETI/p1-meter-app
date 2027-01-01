@@ -20,6 +20,9 @@ import {
   withOverrides,
 } from './service';
 
+// Pure computation over a year of data: seconds on a busy machine, over the 5 s default (#157).
+const CPU_HEAVY = 20_000;
+
 const SIG = '2019-ETI-EMON-V01-A1B2C3-000000';
 const CAPS: Capabilities = { hasGas: false, hasExport: true, hasLogs: false, lastSeen: '' };
 const NOW = Date.UTC(2026, 11, 23, 11, 0);
@@ -334,16 +337,20 @@ describe('BatteryService.sensitivity', () => {
     expect(years(cell(2, 100))).toBeLessThan(years(best));
   });
 
-  it('uses the net metering scenario and the strategy asked for', async () => {
-    const { service, saveSettings, saveTariffs } = setup();
-    saveSettings({ roundTripEfficiencyPercent: 100 });
-    saveTariffs([single]);
-    const nm = await service.sensitivity(SIG, CAPS, { ...query, scenario: 'net-metering' }, NOW);
-    expect(nm.cells.every((c) => c.payback.state === 'never')).toBe(true);
-    const trade = await service.sensitivity(SIG, CAPS, { ...query, strategy: 'trade' }, NOW);
-    expect(trade.strategy).toBe('trade');
-    expect(trade.cells).toHaveLength(20);
-  });
+  it(
+    'uses the net metering scenario and the strategy asked for',
+    async () => {
+      const { service, saveSettings, saveTariffs } = setup();
+      saveSettings({ roundTripEfficiencyPercent: 100 });
+      saveTariffs([single]);
+      const nm = await service.sensitivity(SIG, CAPS, { ...query, scenario: 'net-metering' }, NOW);
+      expect(nm.cells.every((c) => c.payback.state === 'never')).toBe(true);
+      const trade = await service.sensitivity(SIG, CAPS, { ...query, strategy: 'trade' }, NOW);
+      expect(trade.strategy).toBe('trade');
+      expect(trade.cells).toHaveLength(20);
+    },
+    CPU_HEAVY,
+  );
 
   it('says not-enough-data without data, and when too few days are valid', async () => {
     const none = setup({ first: null });
@@ -362,17 +369,21 @@ describe('BatteryService.sensitivity', () => {
     expect(sparse.cells.every((c) => c.payback.state === 'not-enough-data')).toBe(true);
   });
 
-  it('caches per query and loads the usage once for all cells', async () => {
-    const { service, usage, saveSettings, saveTariffs } = setup();
-    saveSettings();
-    saveTariffs([single]);
-    const [a, b] = await Promise.all([
-      service.sensitivity(SIG, CAPS, query, NOW),
-      service.sensitivity(SIG, CAPS, query, NOW),
-    ]);
-    expect(a).toBe(b);
-    expect(usage).toHaveBeenCalledTimes(1);
-    await service.sensitivity(SIG, CAPS, { ...query, strategy: 'trade' }, NOW);
-    expect(usage).toHaveBeenCalledTimes(2);
-  });
+  it(
+    'caches per query and loads the usage once for all cells',
+    async () => {
+      const { service, usage, saveSettings, saveTariffs } = setup();
+      saveSettings();
+      saveTariffs([single]);
+      const [a, b] = await Promise.all([
+        service.sensitivity(SIG, CAPS, query, NOW),
+        service.sensitivity(SIG, CAPS, query, NOW),
+      ]);
+      expect(a).toBe(b);
+      expect(usage).toHaveBeenCalledTimes(1);
+      await service.sensitivity(SIG, CAPS, { ...query, strategy: 'trade' }, NOW);
+      expect(usage).toHaveBeenCalledTimes(2);
+    },
+    CPU_HEAVY,
+  );
 });

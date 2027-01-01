@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2027.1.0',
+    date: '2027-01-01',
+    en: 'The Live and History charts now show the prices of your own contract: yellow price lines on Live and yellow price bars in History, with the weighted average price per hour, day or month.',
+    nl: 'De grafieken op Live en Historie tonen nu de prijzen van je eigen contract: gele prijslijnen op Live en gele prijsstaven in Historie, met de gewogen gemiddelde prijs per uur, dag of maand.',
+  },
+  {
     version: '2026.12.21',
     date: '2026-12-29',
     en: 'Your profile, details and gas settings are now saved per EMON on the server, the gas analysis reaches back to your first measurement again, and the solar and battery analysis only leaves out a day for a real reason, listing the days it skipped with a link to your tariffs.',
@@ -329,10 +335,13 @@ export const RELEASES: Release[] = [
 
 const RELEASES_URL = 'https://github.com/AvansETI/p1-meter-app/releases';
 
+/** Git tag of a release: the 0.x releases carry a `v`, the calendar versions (2026.12.21) do not. */
+const tagOf = (version: string) => (version.startsWith('0.') ? `v${version}` : version);
+
 /** CHANGELOG.md (Keep a Changelog, newest first), as `pnpm changelog` writes it. */
 export function renderChangelog(releases: Release[]): string {
   const entries = releases.map((r) => `## [${r.version}] - ${r.date}\n\n${r.en}\n`);
-  const links = releases.map((r) => `[${r.version}]: ${RELEASES_URL}/tag/v${r.version}`);
+  const links = releases.map((r) => `[${r.version}]: ${RELEASES_URL}/tag/${tagOf(r.version)}`);
   return [
     '# Changelog',
     '',

@@ -21,6 +21,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Hourglass from '../components/Hourglass';
 import EmonSelector from '../components/EmonSelector';
+import PriceLegend from '../components/PriceLegend';
 import ToolbarLogo from '../components/ToolbarLogo';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { useDelayed } from '../components/useDelayed';
@@ -29,9 +30,16 @@ import { today as amsterdamToday } from '../history/dates';
 import { useCostsToday } from '../costs/queries';
 import TariffHint from '../costs/TariffHint';
 import { formatKwh, formatM3, formatMoment, formatPower } from '../format';
-import { useFirstDay, useGasSeries, useRecentSeries, useTodayTotals } from '../live/queries';
+import {
+  useFirstDay,
+  useGasSeries,
+  usePriceSeries,
+  useRecentSeries,
+  useTodayTotals,
+} from '../live/queries';
 import DayNav from '../live/DayNav';
 import DaySummary from '../live/DaySummary';
+import { hasPrice } from '../live/priceAxis';
 import { useLiveDay } from '../live/useLiveDay';
 import { useLiveSnapshot } from '../live/useLiveSnapshot';
 import { useSession } from '../session/context';
@@ -177,6 +185,10 @@ export default function LivePage() {
   const today = useTodayTotals(settings.emonId, ready, dayKey);
   const recent = useRecentSeries(settings.emonId, ready, dayKey);
   const gas = useGasSeries(settings.emonId, hasGas, dayKey);
+  const prices = usePriceSeries(settings.emonId, ready, dayKey).data?.points;
+  const powerPrices = (['buy', 'sell'] as const).filter(
+    (key) => (key === 'buy' || hasExport) && hasPrice(prices, key),
+  );
   const costs = useCostsToday(settings.emonId, ready, dayKey);
 
   // Horizontal swipe: previous / next day. Starts inside a chart are left to the chart.
@@ -282,9 +294,15 @@ export default function LivePage() {
             <h2 className="live__heading">
               {isToday ? t('live.recent') : t('live.recentDay')} <small>kW</small>
             </h2>
+            <PriceLegend
+              items={powerPrices.map((key) => ({
+                mark: key,
+                label: t(key === 'buy' ? 'live.priceBuy' : 'live.priceSell'),
+              }))}
+            />
             {recent.data && (
               <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
-                <RecentChart series={recent.data} hasExport={hasExport} />
+                <RecentChart series={recent.data} hasExport={hasExport} prices={prices} />
               </Suspense>
             )}
             {recent.isPending && <IonSkeletonText animated className="recent-chart" />}
@@ -303,9 +321,12 @@ export default function LivePage() {
               <h2 className="live__heading">
                 {t('live.gas')} <small>m³</small>
               </h2>
+              <PriceLegend
+                items={hasPrice(prices, 'gas') ? [{ mark: 'gas', label: t('live.priceGas') }] : []}
+              />
               {gas.data && (
                 <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
-                  <GasChart series={gas.data} />
+                  <GasChart series={gas.data} prices={prices} />
                 </Suspense>
               )}
               {gas.isPending && <IonSkeletonText animated className="recent-chart" />}

@@ -1,12 +1,18 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import AboutSection from '../components/AboutSection';
 import { renderWithProviders } from '../test/render';
 import ReleaseNotesModal from './ReleaseNotesModal';
 import { RELEASES } from './releases';
 
 describe('release notes in the app (#82)', () => {
+  // Close the modal while the app is still mounted. Left open, Ionic dismisses it during the
+  // unmount and can then find its parent already gone: an unhandled rejection (#157).
+  afterEach(async () => {
+    await Promise.all([...document.querySelectorAll('ion-modal')].map((m) => m.dismiss()));
+  });
+
   it('opens from About', async () => {
     renderWithProviders(<AboutSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Wat is er nieuw' }));

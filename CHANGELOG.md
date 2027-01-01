@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2027.1.0] - 2027-01-01
+
+The Live and History charts now show the prices of your own contract: yellow price lines on Live and yellow price bars in History, with the weighted average price per hour, day or month.
+
 ## [2026.12.21] - 2026-12-29
 
 Your profile, details and gas settings are now saved per EMON on the server, the gas analysis reaches back to your first measurement again, and the solar and battery analysis only leaves out a day for a real reason, listing the days it skipped with a link to your tariffs.
@@ -212,30 +216,31 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
-[2026.12.21]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.21
-[2026.12.20]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.20
-[2026.12.19]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.19
-[2026.12.18]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.18
-[2026.12.17]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.17
-[2026.12.16]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.16
-[2026.12.15]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.15
-[2026.12.14]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.14
-[2026.12.13]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.13
-[2026.12.12]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.12
-[2026.12.11]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.11
-[2026.12.10]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.10
-[2026.12.9]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.9
-[2026.12.8]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.8
-[2026.12.7]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.7
-[2026.12.6]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.6
-[2026.12.5]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.5
-[2026.12.4]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.4
-[2026.12.3]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.3
-[2026.12.2]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.2
-[2026.12.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.1
-[2026.12.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.12.0
-[2026.11.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.11.1
-[2026.11.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v2026.11.0
+[2027.1.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/2027.1.0
+[2026.12.21]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.21
+[2026.12.20]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.20
+[2026.12.19]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.19
+[2026.12.18]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.18
+[2026.12.17]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.17
+[2026.12.16]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.16
+[2026.12.15]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.15
+[2026.12.14]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.14
+[2026.12.13]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.13
+[2026.12.12]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.12
+[2026.12.11]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.11
+[2026.12.10]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.10
+[2026.12.9]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.9
+[2026.12.8]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.8
+[2026.12.7]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.7
+[2026.12.6]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.6
+[2026.12.5]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.5
+[2026.12.4]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.4
+[2026.12.3]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.3
+[2026.12.2]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.2
+[2026.12.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.1
+[2026.12.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.0
+[2026.11.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.11.1
+[2026.11.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.11.0
 [0.17.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v0.17.0
 [0.16.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/v0.16.1
 [0.16.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/v0.16.0

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SIGNATURE, sessionResponse } from '../test/fixtures';
 import { mockApi, renderWithProviders } from '../test/render';
 import BatteryPage from './BatteryPage';
+import { PAGE_LOAD } from '../test/timing';
 
 vi.mock('../battery/BatteryChart', () => ({
   default: () => <div data-testid="battery-chart" />,
@@ -122,7 +123,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('BatteryPage', () => {
   it('shows only the settings before anything is saved, with the defaults', async () => {
     const fetch = setup(stored(0), null);
-    expect(await screen.findByLabelText(/^Depth of discharge/)).toBeTruthy();
+    expect(await screen.findByLabelText(/^Depth of discharge/, {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(/^Depth of discharge/).value).toBe('90');
     expect(screen.getByLabelText<HTMLInputElement>(/^Round-trip efficiency/).value).toBe('85');
     expect(screen.getByLabelText<HTMLInputElement>(/^Max discharge power/).value).toBe('800');
@@ -133,7 +134,7 @@ describe('BatteryPage', () => {
 
   it('keeps the settings collapsed once saved, with a summary, and opens them on request', async () => {
     setup(stored());
-    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(await screen.findByText('Result', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.queryByLabelText(/^Capacity \(kWh\)/)).toBeNull();
     expect(screen.getByText('5 kWh · 4,5 kWh usable · € 3.000,00', { exact: false })).toBeTruthy();
     const toggle = screen.getByRole('button', { name: 'Battery: Show settings' });
@@ -144,7 +145,9 @@ describe('BatteryPage', () => {
 
   it('collapses the settings after saving', async () => {
     setup(stored(0), null);
-    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/), { target: { value: '5' } });
+    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/, {}, PAGE_LOAD), {
+      target: { value: '5' },
+    });
     fireEvent.change(screen.getByLabelText(/^Purchase price/), { target: { value: '3000' } });
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() => expect(screen.queryByLabelText(/^Capacity \(kWh\)/)).toBeNull());
@@ -153,7 +156,7 @@ describe('BatteryPage', () => {
 
   it('has an info button with an explanation for every setting', async () => {
     setup(stored(0), null);
-    await screen.findByLabelText(/^Depth of discharge/);
+    await screen.findByLabelText(/^Depth of discharge/, {}, PAGE_LOAD);
     const buttons = screen.getAllByRole('button', { name: /^Explanation: / });
     expect(buttons).toHaveLength(8);
     const dod = screen.getByRole('button', { name: 'Explanation: Depth of discharge (%)' });
@@ -167,7 +170,7 @@ describe('BatteryPage', () => {
 
   it('rejects values outside the limits without calling the API', async () => {
     const fetch = setup(stored(0), null);
-    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/), {
+    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/, {}, PAGE_LOAD), {
       target: { value: '500' },
     });
     fireEvent.change(screen.getByLabelText(/^Purchase price/), { target: { value: '3000' } });
@@ -178,7 +181,7 @@ describe('BatteryPage', () => {
 
   it('saves typed values (comma decimals) against the stored version', async () => {
     const fetch = setup(stored(0), null);
-    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/), {
+    fireEvent.change(await screen.findByLabelText(/^Capacity \(kWh\)/, {}, PAGE_LOAD), {
       target: { value: '7,5' },
     });
     fireEvent.change(screen.getByLabelText(/^Purchase price/), { target: { value: '4200' } });
@@ -201,7 +204,7 @@ describe('BatteryPage', () => {
   it('shows a spinner with a message while the analysis is being made', async () => {
     setup(stored());
     expect(
-      await screen.findByText(/The analysis is being made|Calculating the analysis/),
+      await screen.findByText(/The analysis is being made|Calculating the analysis/, {}, PAGE_LOAD),
     ).toBeTruthy();
     expect(await screen.findByText('Result')).toBeTruthy();
     expect(screen.queryByText(/Calculating the analysis/)).toBeNull();
@@ -209,7 +212,7 @@ describe('BatteryPage', () => {
 
   it('shows a spinner with a message while the sensitivity table is calculated', async () => {
     setup(stored());
-    fireEvent.click(await screen.findByText('Show payback per capacity'));
+    fireEvent.click(await screen.findByText('Show payback per capacity', {}, PAGE_LOAD));
     expect(await screen.findByText(/Calculating the payback per storage capacity/)).toBeTruthy();
     expect(await screen.findByText('2 kWh')).toBeTruthy();
     expect(screen.queryByText(/Calculating the payback per storage capacity/)).toBeNull();
@@ -217,17 +220,17 @@ describe('BatteryPage', () => {
 
   it('shows yield and payback per strategy for the scenario without net metering', async () => {
     setup(stored());
-    expect(await screen.findByText('Result')).toBeTruthy();
+    expect(await screen.findByText('Result', {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText(/Self-consumption \+ cheap buying/)).toBeTruthy();
     // 3000 / 200 = 15 years for self-consumption, 30 for trading.
     expect(screen.getByText(/Payback: 15 years/)).toBeTruthy();
     expect(screen.getByText(/Payback: 30 years/)).toBeTruthy();
-    expect(await screen.findByTestId('battery-chart')).toBeTruthy();
+    expect(await screen.findByTestId('battery-chart', {}, PAGE_LOAD)).toBeTruthy();
   });
 
   it('says "never" when the scenario earns nothing, and switches scenario', async () => {
     setup(stored());
-    await screen.findByText('Result');
+    await screen.findByText('Result', {}, PAGE_LOAD);
     fireEvent.click(screen.getByRole('button', { name: 'With net metering' }));
     // With net metering the self strategy earns nothing in this fixture.
     expect(screen.getByText('Payback: never: no yield')).toBeTruthy();
@@ -241,14 +244,14 @@ describe('BatteryPage', () => {
         profiles: [{ profile: 'own', dynamic: false, unknown: 'no-tariff', scenarios: [] }],
       }),
     );
-    expect(await screen.findByText(/no tariffs yet/)).toBeTruthy();
+    expect(await screen.findByText(/no tariffs yet/, {}, PAGE_LOAD)).toBeTruthy();
     expect(screen.getByText('Fill in tariffs')).toBeTruthy();
     expect(screen.queryByText('Show payback per capacity')).toBeNull();
   });
 
   it('shows how each result was calculated, behind an info button per strategy', async () => {
     setup(stored());
-    await screen.findByText('Result');
+    await screen.findByText('Result', {}, PAGE_LOAD);
     const info = screen.getByRole('button', {
       name: 'Explanation of the result: Self-consumption',
     });
@@ -279,7 +282,7 @@ describe('BatteryPage', () => {
         ],
       }),
     );
-    await screen.findByText('Result');
+    await screen.findByText('Result', {}, PAGE_LOAD);
     expect(screen.getAllByText('Needs a dynamic contract.')).toHaveLength(3);
     const trade = screen.getByRole('button', { name: 'Explanation of the result: Trading' });
     fireEvent.click(trade);
@@ -288,7 +291,7 @@ describe('BatteryPage', () => {
 
   it('shows the comparison profile toggle only when there is a comparison', async () => {
     setup(stored());
-    await screen.findByText('Result');
+    await screen.findByText('Result', {}, PAGE_LOAD);
     expect(screen.queryByRole('button', { name: 'Comparison tariffs' })).toBeNull();
   });
 
@@ -296,7 +299,7 @@ describe('BatteryPage', () => {
     setup(stored(), simulation({ warnings: ['export-override', 'no-dynamic-profile'] }), {
       profile: { battery: true },
     });
-    await screen.findByText('Result');
+    await screen.findByText('Result', {}, PAGE_LOAD);
     expect(screen.getByText(/A simulation on your past meter data/)).toBeTruthy();
     expect(screen.getByText(/compensation and fee from the battery settings/)).toBeTruthy();
     expect(screen.getByText(/None of your tariff profiles is dynamic/)).toBeTruthy();
@@ -307,7 +310,7 @@ describe('BatteryPage', () => {
 
   it('loads the sensitivity table on request and marks the own cell', async () => {
     const fetch = setup(stored());
-    fireEvent.click(await screen.findByText('Show payback per capacity'));
+    fireEvent.click(await screen.findByText('Show payback per capacity', {}, PAGE_LOAD));
     expect(await screen.findByText('2 kWh')).toBeTruthy();
     expect(screen.getByText('never')).toBeTruthy();
     const own = screen.getByText('10 y');
@@ -320,6 +323,6 @@ describe('BatteryPage', () => {
 
   it('shows an error when the results cannot be loaded', async () => {
     setup(stored(), null);
-    expect(await screen.findByText(/battery results are unavailable/)).toBeTruthy();
+    expect(await screen.findByText(/battery results are unavailable/, {}, PAGE_LOAD)).toBeTruthy();
   });
 });

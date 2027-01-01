@@ -5,6 +5,7 @@ import {
   ElectricityComparisonSchema,
   GasSeriesSchema,
   HistorySchema,
+  HistoryPricesSchema,
   TariffsResponseSchema,
   BatterySettingsResponseSchema,
   BatterySimulationSchema,
@@ -24,6 +25,7 @@ import {
   LiveSnapshotSchema,
   LogsResponseSchema,
   RecentSeriesSchema,
+  PriceSeriesSchema,
   StatsResponseSchema,
   LiveRangeSchema,
   TodayTotalsSchema,
@@ -54,6 +56,7 @@ import {
   type Capabilities,
   type GasSeries,
   type History,
+  type HistoryPrices,
   type TariffProfiles,
   type CostsToday,
   type TariffsResponse,
@@ -63,6 +66,7 @@ import {
   type LogLevel,
   type LogsResponse,
   type RecentSeries,
+  type PriceSeries,
   type LiveRange,
   type TodayTotals,
   type SessionResponse,
@@ -310,6 +314,11 @@ export class ApiClient {
     return this.authorized(`/history?${query}`, {}, HistorySchema);
   }
 
+  getHistoryPrices(period: Period, date: string): Promise<ApiResult<HistoryPrices>> {
+    const query = new URLSearchParams({ period, date }).toString();
+    return this.authorized(`/history/prices?${query}`, {}, HistoryPricesSchema);
+  }
+
   getGas(date?: string): Promise<ApiResult<GasSeries>> {
     return this.authorized(`/live/gas${dateQuery(date)}`, {}, GasSeriesSchema);
   }
@@ -485,6 +494,10 @@ export class ApiClient {
 
   getRecent(date?: string): Promise<ApiResult<RecentSeries>> {
     return this.authorized(`/live/recent${dateQuery(date)}`, {}, RecentSeriesSchema);
+  }
+
+  getPrices(date?: string): Promise<ApiResult<PriceSeries>> {
+    return this.authorized(`/live/prices${dateQuery(date)}`, {}, PriceSeriesSchema);
   }
 
   /** First day with data, for the Live date picker (#119). */

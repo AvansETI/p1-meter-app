@@ -1,8 +1,9 @@
 import type { RecentSeries } from '@p1/shared';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatKw, formatPowerText } from '../format';
+import { formatKw, formatPowerText, formatPrice } from '../format';
 import { recentChartOption } from './chartOption';
+import type { PricePoints } from './priceAxis';
 import { css, useEChart } from './useEChart';
 import { dateFormat } from '../i18n/dates';
 
@@ -12,9 +13,11 @@ const hourMinute = () => dateFormat({ hour: '2-digit', minute: '2-digit' });
 export default function RecentChart({
   series,
   hasExport,
+  prices,
 }: {
   series: RecentSeries;
   hasExport: boolean;
+  prices?: PricePoints;
 }) {
   const { t } = useTranslation();
   const buildOption = useCallback(
@@ -28,6 +31,7 @@ export default function RecentChart({
           textColor: css('--ion-text-color'),
           mutedColor: css('--app-text-muted'),
           surfaceColor: css('--app-surface'),
+          priceColor: css('--app-data-price'),
           fontFamily: css('--ion-font-family'),
         },
         {
@@ -35,10 +39,16 @@ export default function RecentChart({
             t(net < 0 ? 'live.chartExport' : 'live.chartImport', { value: formatPowerText(net) }),
           formatKw,
           formatTime: (date) => hourMinute().format(date),
+          formatPrice,
+          price: (key, value) =>
+            t(key === 'buy' ? 'live.chartPriceBuy' : 'live.chartPriceSell', {
+              value: formatPrice(value),
+            }),
         },
         animate,
+        prices,
       ),
-    [series, hasExport, t],
+    [series, hasExport, prices, t],
   );
   const ref = useEChart(buildOption);
 

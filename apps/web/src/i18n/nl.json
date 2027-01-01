@@ -170,7 +170,13 @@
     "daySummary": "Samenvatting van de dag",
     "peakImport": "Piek afname",
     "peakExport": "Piek teruglevering",
-    "meanNet": "Gemiddeld netto"
+    "meanNet": "Gemiddeld netto",
+    "priceBuy": "Afnameprijs (€/kWh)",
+    "priceSell": "Terugleverprijs (€/kWh)",
+    "priceGas": "Gasprijs (€/m³)",
+    "chartPriceBuy": "Afname {{value}}/kWh",
+    "chartPriceSell": "Teruglevering {{value}}/kWh",
+    "chartPriceGas": "Prijs {{value}}/m³"
   },
   "logs": {
     "title": "Loggings",
@@ -231,7 +237,9 @@
     "noData": "Geen gegevens in deze periode.",
     "zoomHint": "Tik op een staaf om in te zoomen.",
     "loadError": "Kon de gegevens niet ophalen.",
-    "retry": "Opnieuw"
+    "retry": "Opnieuw",
+    "priceAverage": "Gemiddelde prijs",
+    "chartPriceAverage": "Gemiddeld {{value}}/kWh"
   },
   "settings": {
     "title": "Instellingen",

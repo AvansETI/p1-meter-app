@@ -247,6 +247,34 @@ ion-menu.app-side-menu ion-item.selected {
 .live__heading small {
   font-size: 13px;
 }
+.price-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+.price-legend__mark {
+  display: inline-block;
+  width: 20px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--app-data-price);
+}
+.price-legend__mark--sell {
+  border-top-style: dotted;
+}
+.price-legend__mark--buy-bar,
+.price-legend__mark--sell-bar {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  background: var(--app-data-price);
+}
+.price-legend__mark--sell-bar {
+  opacity: 0.5;
+}
 .live__error {
   color: var(--app-text-muted);
 }
