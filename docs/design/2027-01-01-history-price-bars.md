@@ -23,14 +23,17 @@ Builds on `2027-01-01-live-price-lines.md`; the price definitions (§2 there) ar
 The price covers the same time span as the energy bar: an hour (day view), a day (week and
 month view) or a month (year view).
 
-- `buy`, `sell`, `gas`: the mean of the quarter prices in the bucket, over time, up to now.
-  Quarters without a tariff period or market price are left out; a bucket without any
-  known price has no bar.
+- `buy`, `sell`, `gas`: the **realised** price of the bucket, up to now: the quarter prices
+  weighted by what was bought, fed in and burnt in each quarter (the same quarter usage as the
+  costs). Example: 3 kWh at € 0,30 and 1 kWh at € 0,25 gives € 0,2875.
+  Quarters without a tariff period, market price or meter data are left out; a bucket without
+  any priced use has no bar (so no feed-in bar when nothing was fed in).
 - Average line, weighted by the energy of the bucket:
   `(import × buy − export × sell) / (import + export)`.
   With only import it equals the purchase bar, with only export the feed-in bar.
   Example: 3 kWh at € 0,30 and 1 kWh at € 0,08 gives
-  `(3 × 0,30 − 1 × 0,08) / 4 = € 0,205`. No energy or a missing price: a gap.
+  `(3 × 0,30 − 1 × 0,08) / 4 = € 0,205`. No energy, or a missing price for energy that
+  was used: a gap.
 
 ## 3. API
 
@@ -44,7 +47,7 @@ interface HistoryPrices {
 ```
 
 - A function in `apps/api/src/costs/prices.ts` using `quarterPrice` over the bucket
-  boundaries of the history service. Only price queries, no usage query.
+  boundaries of the history service, weighted with `CostService.usage`.
 
 ## 4. Web
 
@@ -57,7 +60,7 @@ interface HistoryPrices {
 
 ## 5. Tests and manual
 
-- API: mean per bucket (double tariff over a day, dynamic over a day and a month), future
+- API: weighted price per bucket (double tariff over a day, dynamic over a day and a month), future
   and unknown quarters, no tariffs, without export or gas.
 - Web: options with and without prices, average line, axis zero alignment.
 - Manual: History chapter in both languages, rebuild the PDFs.
