@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2027.1.1',
+    date: '2027-01-01',
+    en: 'The price bars in History now show what you really paid or got per kWh and m³: each quarter hour counts by what you imported, exported or burnt then.',
+    nl: 'De prijsstaven in Historie tonen nu wat je echt per kWh en m³ betaalde of kreeg: elk kwartier telt mee naar wat je toen afnam, terugleverde of verstookte.',
+  },
+  {
     version: '2027.1.0',
     date: '2027-01-01',
     en: 'The Live and History charts now show the prices of your own contract: yellow price lines on Live and yellow price bars in History, with the weighted average price per hour, day or month.',
