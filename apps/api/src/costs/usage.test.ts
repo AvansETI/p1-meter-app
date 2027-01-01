@@ -64,11 +64,20 @@ describe('quarterDeltas', () => {
   it('gives quarters only their share of a gap that began before them', () => {
     // Last value 2 h before the first quarter: 7 quarters in between belong to earlier days.
     const result = quarterDeltas(
-      { last: new Map([[start, 18]]), baseline: 10, baselineTime: start - 8 * Q },
+      { last: new Map([[start, 18]]), baseline: 10, baselineTime: start - 8 * Q + 1 },
       starts.slice(0, 1),
       now,
     );
     expect(result).toEqual({ values: [1], estimated: [true] });
+  });
+
+  it('counts a baseline on a boundary in the quarter that ends there', () => {
+    // An hourly gas reading at the start: nothing of the next step belongs before the range.
+    const onStart = { last: new Map([[start, 11]]), baseline: 10, baselineTime: start };
+    expect(quarterDeltas(onStart, starts.slice(0, 1), now).values).toEqual([1]);
+    // One quarter earlier, the quarter that ends at the start took no share either.
+    const before = { ...onStart, baselineTime: start - Q };
+    expect(quarterDeltas(before, starts.slice(0, 1), now).values).toEqual([0.5]);
   });
 
   it('counts a counter that went down (meter replaced) as 0, estimated', () => {

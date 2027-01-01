@@ -238,8 +238,14 @@
     "zoomHint": "Tik op een staaf om in te zoomen.",
     "loadError": "Kon de gegevens niet ophalen.",
     "retry": "Opnieuw",
-    "priceAverage": "Gemiddelde prijs",
-    "chartPriceAverage": "Gemiddeld {{value}}/kWh"
+    "amountBuy": "Betaald voor afname (€)",
+    "amountSell": "Ontvangen voor teruglevering (€)",
+    "amountNet": "Netto bedrag",
+    "amountGas": "Gaskosten (€)",
+    "chartAmountBuy": "Afname {{amount}} ({{price}}/kWh)",
+    "chartAmountSell": "Teruglevering {{amount}} ({{price}}/kWh)",
+    "chartAmountGas": "Gaskosten {{amount}} ({{price}}/m³)",
+    "chartAmountNet": "Netto {{amount}}"
   },
   "settings": {
     "title": "Instellingen",

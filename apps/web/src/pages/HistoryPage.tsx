@@ -219,11 +219,11 @@ export default function HistoryPage() {
     prices?.some((bucket) => bucket[key] !== null) ?? false;
   const sellShown = hasExport && hasPrices('sell');
   const powerLegend = [
-    ...(hasPrices('buy') ? [{ mark: 'buy-bar' as const, label: t('live.priceBuy') }] : []),
+    ...(hasPrices('buy') ? [{ mark: 'buy-bar' as const, label: t('history.amountBuy') }] : []),
     ...(sellShown
       ? [
-          { mark: 'sell-bar' as const, label: t('live.priceSell') },
-          { mark: 'average' as const, label: t('history.priceAverage') },
+          { mark: 'sell-bar' as const, label: t('history.amountSell') },
+          { mark: 'average' as const, label: t('history.amountNet') },
         ]
       : []),
   ];
@@ -366,7 +366,9 @@ export default function HistoryPage() {
                   {t('history.gasTitle')} <small>m³</small>
                 </h2>
                 <PriceLegend
-                  items={hasPrices('gas') ? [{ mark: 'buy-bar', label: t('live.priceGas') }] : []}
+                  items={
+                    hasPrices('gas') ? [{ mark: 'buy-bar', label: t('history.amountGas') }] : []
+                  }
                 />
                 {history ? (
                   <Suspense fallback={<IonSkeletonText animated className="history-chart" />}>

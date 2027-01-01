@@ -243,12 +243,15 @@ from(bucket: ${literal(this.options.bucket)})
   ): Promise<Map<CounterField, Map<number, number>>> {
     assertNormalized(signature);
     const fieldFilter = fields.map((f) => `r._field == ${literal(f)}`).join(' or ');
-    // Quarter windows in UTC coincide with local quarters (the offset is whole hours).
+    // Quarter windows in UTC coincide with local quarters (the offset is whole hours). A reading
+    // on a boundary (hourly gas) belongs to the quarter that ends there, as in the history
+    // buckets: hence the shift, and the range and baseline that include their end.
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
-  |> range(start: ${from.toISOString()}, stop: ${to.toISOString()})
+  |> range(start: ${new Date(from.getTime() + 1).toISOString()}, stop: ${new Date(to.getTime() + 1).toISOString()})
   |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
+  |> timeShift(duration: -1ms)
   |> aggregateWindow(every: 15m, fn: last, createEmpty: false, timeSrc: "_start")
   |> keep(columns: ["_time", "_field", "_value"])`);
     const result = new Map<CounterField, Map<number, number>>(fields.map((f) => [f, new Map()]));
@@ -272,7 +275,7 @@ from(bucket: ${literal(this.options.bucket)})
     const fieldFilter = fields.map((f) => `r._field == ${literal(f)}`).join(' or ');
     const rows = await this.query(`
 from(bucket: ${literal(this.options.bucket)})
-  |> range(start: ${new Date(before.getTime() - lookbackMs).toISOString()}, stop: ${before.toISOString()})
+  |> range(start: ${new Date(before.getTime() - lookbackMs).toISOString()}, stop: ${new Date(before.getTime() + 1).toISOString()})
   |> filter(fn: (r) => r._measurement == ${literal(EMON_MEASUREMENT)} and r.signature == ${literal(signature)})
   |> filter(fn: (r) => ${fieldFilter})
   |> last()

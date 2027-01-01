@@ -8,7 +8,7 @@ import { SVGRenderer } from 'echarts/renderers';
 import { describe, expect, it } from 'vitest';
 import {
   costChartOption,
-  averagePrice,
+  netAmount,
   energyChartOption,
   gasHistoryChartOption,
 } from './historyChartOption';
@@ -52,8 +52,8 @@ const text = (n: number) => ({
   formatM3: (v: number) => v.toFixed(2),
   names: { import: 'Afname', export: 'Terug', net: 'Netto', gas: 'Gas' },
   gapNote: (since: string) => `niet uitgesplitst, sinds ${since}`,
-  formatPrice: (v: number) => v.toFixed(3),
-  price: (key: string, v: number) => `${key} ${v.toFixed(3)}`,
+  formatEuro: (v: number) => v.toFixed(2),
+  amount: (key: string, v: number) => `${key} ${v.toFixed(3)}`,
 });
 
 const render = (option: EChartsCoreOption) => {
@@ -150,6 +150,9 @@ describe('price bars', () => {
     buy: i === 2 ? null : 0.3,
     sell: i === 2 ? null : i === 4 ? -0.05 : 0.08,
     gas: 1.3,
+    buyEur: i === 2 ? null : 0.3,
+    sellEur: i === 2 ? null : i === 4 ? -0.05 : 0.08,
+    gasEur: 1.3,
   }));
   type Option = {
     xAxis: unknown;
@@ -159,18 +162,16 @@ describe('price bars', () => {
   };
   const find = (option: Option, id: string) => option.series.find((s) => s.id === id)?.data;
 
-  it('weighs the average price by the energy', () => {
-    expect(averagePrice(3, 1, 0.3, 0.08)).toBeCloseTo(0.205);
-    expect(averagePrice(2, 0, 0.3, 0.08)).toBeCloseTo(0.3);
-    expect(averagePrice(0, 2, 0.3, 0.08)).toBeCloseTo(-0.08);
-    // A realised price is null when nothing was bought or fed in.
-    expect(averagePrice(2, 0, 0.3, null)).toBeCloseTo(0.3);
-    expect(averagePrice(0, 2, null, 0.08)).toBeCloseTo(-0.08);
-    expect(averagePrice(2, 1, 0.3, null)).toBeNull();
-    expect(averagePrice(0, 0, 0.3, 0.08)).toBeNull();
+  it('nets what was paid and earned', () => {
+    expect(netAmount(3, 1, 0.9, 0.08)).toBeCloseTo(0.82);
+    // An amount is null when nothing was bought or fed in.
+    expect(netAmount(2, 0, 0.6, null)).toBeCloseTo(0.6);
+    expect(netAmount(0, 2, null, 0.16)).toBeCloseTo(-0.16);
+    expect(netAmount(2, 1, 0.6, null)).toBeNull();
+    expect(netAmount(0, 0, 0.3, 0.08)).toBeNull();
   });
 
-  it('draws purchase up, feed-in down and the average, with level zeros', () => {
+  it('draws purchase up, feed-in down and the net amount, with level zeros', () => {
     const option = energyChartOption(data, true, theme, text(7), prices) as Option;
     expect(find(option, 'price-buy')?.[0]).toBe(0.3);
     // Stacks are shared between x-axes; a negative feed-in price must not pile on the purchase.
@@ -229,7 +230,7 @@ describe('price bars', () => {
   });
 
   it('leaves the charts unchanged without prices', () => {
-    const none = prices.map((p) => ({ ...p, buy: null, sell: null, gas: null }));
+    const none = prices.map((p) => ({ ...p, buyEur: null, sellEur: null, gasEur: null }));
     // Functions differ per call, so compare the serialisable part of the option.
     const plain = (option: EChartsCoreOption) => JSON.stringify(option);
     for (const empty of [none, []]) {

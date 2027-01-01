@@ -305,14 +305,14 @@ def ch_app(o, n):
         [
             "Kies <b>Dag</b>, <b>Week</b>, <b>Maand</b> of <b>Jaar</b>. Blader met de pijlen, kies een datum of swipe over de grafiek; tik op een staaf om in te zoomen.",
             "Afname, teruglevering, netto en gas, met het verschil met de vorige periode.",
-            "Met tarieven staan er naast de staven gele <b>prijsstaven</b>, met rechts een as in euro’s: boven de nullijn de afnameprijs per kWh, eronder (lichter) de terugleverprijs, en bij het gas de prijs per m³. Het is wat je in dat uur, die dag of die maand echt per kWh betaalde of kreeg: de prijs van elk kwartier telt mee naar wat je toen afnam of terugleverde. De gele stippellijn is de gemiddelde prijs, gewogen naar wat je afnam en terugleverde. Is de terugleverprijs negatief, dan staat die als open kader naar boven.",
+            "Met tarieven staan er naast de staven gele <b>bedragstaven</b>, met rechts een as in euro’s: boven de nullijn wat je voor je afname betaalde, eronder (lichter) wat je voor je teruglevering kreeg, en bij het gas de gaskosten. Het bedrag volgt je verbruik: elk kwartier telt mee tegen de prijs van dat moment, zonder vaste kosten en heffingskorting. De gele stippellijn is het netto bedrag (betaald min ontvangen). Een negatief bedrag wijst de andere kant op; bij teruglevering als open kader. Houd je vinger of muis op een staaf voor het bedrag en het tarief.",
             "Met tarieven ook de kosten, uitgesplitst onder <b>Details</b>, met een verwachting voor deze maand of dit jaar.",
             "<b>Geschat</b> betekent dat er meterdata ontbreekt en het verbruik over die periode is verdeeld; <b>onvolledig</b> dat niet alles bekend is.",
         ],
         [
             "Choose <b>Day</b>, <b>Week</b>, <b>Month</b> or <b>Year</b>. Browse with the arrows, pick a date or swipe over the graph; tap a bar to zoom in.",
             "Import, export, net and gas, with the difference from the previous period.",
-            "With tariffs there are yellow <b>price bars</b> next to the bars, with an axis in euros on the right: the purchase price per kWh above the zero line, the feed-in price (lighter) below it, and in the gas graph the price per m³. It is what you really paid or got per kWh in that hour, day or month: the price of each quarter hour counts by what you imported or exported then. The yellow dashed line is the average price, weighted by what you imported and exported. A negative feed-in price points up, as an open box.",
+            "With tariffs there are yellow <b>amount bars</b> next to the bars, with an axis in euros on the right: above the zero line what you paid for import, below it (lighter) what you earned by feed-in, and in the gas graph the gas cost. The amount follows your use: every quarter hour counts at its own price, without fixed costs and tax reduction. The yellow dashed line is the net amount (paid minus earned). A negative amount points the other way; for feed-in as an open box. Hold your finger or mouse on a bar to see the amount and the tariff.",
             "With tariffs also the costs, broken down under <b>Details</b>, with an expected amount for this month or year.",
             "<b>Estimated</b> means meter data is missing and the use is spread over that period; <b>incomplete</b> means not everything is known.",
         ],
