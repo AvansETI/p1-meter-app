@@ -119,7 +119,16 @@ describe('TariffsPage', () => {
         { profiles: { own: { periods: [period] } }, version: 3, updatedAt: '2026-11-13T10:00:00Z' },
         versions,
       );
-      fireEvent.click(await screen.findByText('Eerdere versies'));
+      // The dialog's title has the same text as the link that opens it, and a dialog of the
+      // previous test can still be around: only take the link, which is not in a dialog.
+      const link = await waitFor(() => {
+        const found = screen
+          .queryAllByText('Eerdere versies')
+          .find((el) => !el.closest('ion-modal'));
+        expect(found).toBeDefined();
+        return found!;
+      }, PAGE_LOAD);
+      fireEvent.click(link);
     };
 
     /**
@@ -134,7 +143,6 @@ describe('TariffsPage', () => {
 
     it('offers a trash can for every version, also the current one', async () => {
       await openVersions([version(3), version(2), version(1)]);
-      await screen.findByText('Versie 2', {}, PAGE_LOAD);
       await waitFor(() => expect(trashCans()).toHaveLength(3), PAGE_LOAD);
     });
 
@@ -146,7 +154,6 @@ describe('TariffsPage', () => {
 
     it('asks for confirmation and names the version that becomes current', async () => {
       await openVersions([version(3), version(1)]);
-      await screen.findByText('Versie 1', {}, PAGE_LOAD);
       await waitFor(() => expect(trashCans()).toHaveLength(2), PAGE_LOAD);
       fireEvent.click(trashCans()[0]!);
       expect(await screen.findByText('Versie 3 verwijderen?')).toBeTruthy();

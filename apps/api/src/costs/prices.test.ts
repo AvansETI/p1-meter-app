@@ -1,6 +1,7 @@
-import type { Capabilities, TariffPeriod } from '@p1/shared';
+import type { Capabilities, PlainDate, TariffPeriod } from '@p1/shared';
 import { describe, expect, it } from 'vitest';
 import type { PriceReader } from '../prices/store';
+import type { DayUsage } from './engine';
 import { priceBuckets, priceSeries, quarterPrice } from './prices';
 
 const both = { hasExport: true, hasGas: true };
@@ -114,35 +115,65 @@ describe('priceBuckets', () => {
     gasPrices: () => Promise.resolve(new Map([[NOON, 0.4]])),
   };
 
-  it('takes the mean over the time of a bucket', async () => {
+  /** A day of usage with the given kWh and m³ at some times, nothing in the other quarters. */
+  const used =
+    (amounts: Array<[time: number, importKwh: number, exportKwh: number, gasM3?: number]>) =>
+    (days: PlainDate[]) =>
+      Promise.resolve(
+        days.map((date): DayUsage => {
+          const at = (i: number) => amounts.find(([time]) => time === MIDNIGHT + (i * HOUR) / 4);
+          return {
+            date,
+            quarters: Array.from({ length: 96 }, (_, i) => ({
+              start: MIDNIGHT + (i * HOUR) / 4,
+              importKwh: at(i)?.[1] ?? 0,
+              exportKwh: at(i)?.[2] ?? 0,
+            })),
+            gasQuarters: Array.from({ length: 96 }, (_, i) => at(i)?.[3] ?? 0),
+            estimated: false,
+          };
+        }),
+      );
+
+  it('weighs the prices by what was bought and fed in', async () => {
     const { buckets } = await priceBuckets(
       undefined,
       [fixed()],
       capabilities,
       [MIDNIGHT],
       MIDNIGHT + 24 * HOUR,
+      // 3 kWh in the day at 0.30 and 1 kWh at night at 0.25; fed in during the day only.
+      used([
+        [NOON, 3, 2, 0.5],
+        [NIGHT, 1, 0],
+      ]),
       MIDNIGHT + 48 * HOUR,
     );
-    // Double tariff on a weekday: 16 hours at 0.30 and 8 at 0.25.
-    expect(buckets[0]).toMatchObject({ buy: 0.28333, gas: 1.3 });
+    expect(buckets[0]).toMatchObject({ buy: 0.2875, sell: 0.04, gas: 1.3 });
   });
 
-  it('uses the known quarters up to now and leaves a gap otherwise', async () => {
+  it('has no price without use, without a known price or after now', async () => {
     const { buckets } = await priceBuckets(
       reader,
       [dynamic],
       capabilities,
       [NOON - HOUR, NOON, NOON + HOUR],
       NOON + 2 * HOUR,
+      used([
+        [NOON - HOUR, 1, 0],
+        [NOON, 1, 0, 0.2],
+        [NOON + HOUR, 1, 0, 0.2],
+      ]),
       NOON + HOUR / 2,
     );
-    expect(buckets.map((b) => b.buy)).toEqual([null, 0.2662, null]);
+    expect(buckets.map((b) => b.buy)).toEqual([null, 0.242, null]);
+    expect(buckets[1]!.sell).toBeNull();
     expect(buckets[1]!.gas).toBe(1.331);
     expect(buckets[2]!.gas).toBeNull();
   });
 
   it('is empty without tariffs', async () => {
-    const result = await priceBuckets(reader, [], capabilities, [MIDNIGHT], NOON, NOON);
+    const result = await priceBuckets(reader, [], capabilities, [MIDNIGHT], NOON, used([]), NOON);
     expect(result).toEqual({ buckets: [] });
   });
 });

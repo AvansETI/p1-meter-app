@@ -10,6 +10,7 @@ import type { FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastif
 import { z } from 'zod';
 import type { CapabilityService } from '../data/capabilities';
 import { priceBuckets } from '../costs/prices';
+import type { CostService } from '../costs/service';
 import type { CostViews } from '../costs/views';
 import type { TariffRepository } from '../db/tariffs';
 import { periodBounds } from '../history/buckets';
@@ -27,6 +28,8 @@ export interface HistoryRouteOptions {
   history: HistoryService;
   /** Adds costs when the household has tariffs (costs phase 4, #49). */
   costs?: CostViews;
+  /** Quarter-hour usage, to weigh the prices with. */
+  usage: Pick<CostService, 'usage'>;
   tariffs: TariffRepository;
   prices: PriceReader | undefined;
 }
@@ -70,7 +73,7 @@ export const historyRoutes: FastifyPluginCallback<HistoryRouteOptions> = (app, o
     return result === undefined ? reply : (result satisfies History);
   });
 
-  // Own contract's mean price per bucket, next to the energy (#161).
+  // Own contract's realised price per bucket, next to the energy (#161).
   app.get('/history/prices', async (request, reply) => {
     const parsed = await parse(request, reply);
     if (!parsed) return reply;
@@ -83,6 +86,8 @@ export const historyRoutes: FastifyPluginCallback<HistoryRouteOptions> = (app, o
         household.capabilities,
         bucketStarts,
         end,
+        (days) =>
+          options.usage.usage(household.signature, household.capabilities, days, Date.now()),
       ),
     );
     return result === undefined ? reply : (result satisfies HistoryPrices);

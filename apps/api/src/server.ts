@@ -340,6 +340,7 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         capabilities,
         history: new HistoryService(source),
         costs: costViews,
+        usage: costs,
         tariffs,
         prices,
       });

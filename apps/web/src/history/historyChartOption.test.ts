@@ -163,6 +163,10 @@ describe('price bars', () => {
     expect(averagePrice(3, 1, 0.3, 0.08)).toBeCloseTo(0.205);
     expect(averagePrice(2, 0, 0.3, 0.08)).toBeCloseTo(0.3);
     expect(averagePrice(0, 2, 0.3, 0.08)).toBeCloseTo(-0.08);
+    // A realised price is null when nothing was bought or fed in.
+    expect(averagePrice(2, 0, 0.3, null)).toBeCloseTo(0.3);
+    expect(averagePrice(0, 2, null, 0.08)).toBeCloseTo(-0.08);
+    expect(averagePrice(2, 1, 0.3, null)).toBeNull();
     expect(averagePrice(0, 0, 0.3, 0.08)).toBeNull();
   });
 
