@@ -340,6 +340,8 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         capabilities,
         history: new HistoryService(source),
         costs: costViews,
+        tariffs,
+        prices,
       });
       await api.register(liveRoutes, {
         tariffs,

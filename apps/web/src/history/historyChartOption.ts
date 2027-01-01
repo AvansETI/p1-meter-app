@@ -1,12 +1,14 @@
-import type { History } from '@p1/shared';
+import type { History, HistoryPrices } from '@p1/shared';
 import type { EChartsCoreOption } from 'echarts/core';
 import { hairline } from '../live/hairline';
+import { alignedAxes, type PriceKey } from '../live/priceAxis';
 
 export interface HistoryChartTheme {
   importColor: string;
   exportColor: string;
   gasColor: string;
   netColor: string;
+  priceColor: string;
   textColor: string;
   mutedColor: string;
   surfaceColor: string;
@@ -23,7 +25,45 @@ export interface HistoryChartText {
   names: { import: string; export: string; net: string; gas: string };
   /** "niet uitgesplitst, sinds …" for a bucket that spans a gap. */
   gapNote: (gapStartIso: string) => string;
+  formatPrice: (value: number) => string;
+  /** Tooltip line, e.g. "Afname € 0,28/kWh". */
+  price: (key: PriceKey | 'average', value: number) => string;
 }
+
+export type PriceBuckets = HistoryPrices['buckets'];
+
+/**
+ * With prices a bucket holds two columns. Their sizes are shares of the bucket, not pixels, so
+ * the centres are at a known offset and the lines can run through them.
+ */
+const COLUMNS = { barWidth: '35%', barGap: '20%' };
+const COLUMN_OFFSET = (0.35 * (1 + 0.2)) / 2;
+
+const hasValue = (values: Array<number | null>) => values.some((value) => value !== null);
+
+/** Energy-weighted price of a bucket: paid minus earned, per kWh bought and fed in. */
+export function averagePrice(
+  importKwh: number | null,
+  exportKwh: number | null | undefined,
+  buy: number | null,
+  sell: number | null,
+): number | null {
+  if (importKwh === null || exportKwh === null || exportKwh === undefined) return null;
+  if (buy === null || sell === null || importKwh + exportKwh <= 0) return null;
+  return (importKwh * buy - exportKwh * sell) / (importKwh + exportKwh);
+}
+
+/** The second, right-hand axis for prices. Amounts below zero are shown without a sign. */
+const priceAxis = (
+  theme: HistoryChartTheme,
+  text: HistoryChartText,
+  range: { min: number; max: number; interval: number },
+) => ({
+  type: 'value',
+  ...range,
+  axisLabel: { color: theme.priceColor, formatter: (v: number) => text.formatPrice(Math.abs(v)) },
+  splitLine: { show: false },
+});
 
 const GAP_STYLE = (color: string) => ({
   opacity: 0.45,
@@ -77,8 +117,26 @@ export function energyChartOption(
   hasExport: boolean,
   theme: HistoryChartTheme,
   text: HistoryChartText,
+  prices?: PriceBuckets,
 ): EChartsCoreOption {
   const b = history.buckets;
+  const priced = (key: 'buy' | 'sell') => b.map((_, i) => prices?.[i]?.[key] ?? null);
+  const buy = priced('buy');
+  const sell = hasExport ? priced('sell') : b.map(() => null);
+  const average = b.map((bucket, i) =>
+    averagePrice(bucket.importKwh, bucket.exportKwh, buy[i]!, sell[i]!),
+  );
+  const showPrice = hasValue(buy) || hasValue(sell);
+  const axes = showPrice
+    ? alignedAxes(
+        b.flatMap((bk) => [
+          bk.importKwh ?? 0,
+          hasExport ? -(bk.exportKwh ?? 0) : 0,
+          hasExport ? (bk.netKwh ?? 0) : 0,
+        ]),
+        [...buy, ...sell.map((v) => (v === null ? null : -v)), ...average].map((v) => v ?? 0),
+      )
+    : undefined;
   const bars = (key: 'importKwh' | 'exportKwh', color: string, sign: 1 | -1) =>
     b.map((bucket) => {
       const v = bucket[key];
@@ -88,8 +146,51 @@ export function energyChartOption(
       };
     });
 
+  const common = base(theme, text);
+  const columns = showPrice ? COLUMNS : { barMaxWidth: 22 };
+  // Lines cannot be shifted on a category axis, so with two columns they get a hidden value axis.
+  const lineAt = (offset: number, values: Array<number | null>) =>
+    showPrice
+      ? { xAxisIndex: 2, data: values.map((value, i) => [i + offset, value]) }
+      : { data: values };
+  const priceBar = (id: string, data: unknown[], opacity: number) => ({
+    id,
+    type: 'bar',
+    stack: 'price',
+    yAxisIndex: 1,
+    color: theme.priceColor,
+    itemStyle: { opacity },
+    ...COLUMNS,
+    data,
+  });
+  const valueAxis = {
+    type: 'value',
+    axisLabel: { color: theme.mutedColor, formatter: (v: number) => text.formatKwh(Math.abs(v)) },
+    splitLine: { lineStyle: { color: theme.mutedColor, opacity: 0.15 } },
+  };
+
   return {
-    ...base(theme, text),
+    ...common,
+    ...(axes && {
+      grid: { ...common.grid, right: 48 },
+      // The feed-in price has its own hidden x-axis with the same columns, so that it shares the
+      // price column without ever stacking on the purchase price when both have the same sign.
+      xAxis: [
+        common.xAxis,
+        { type: 'category', data: text.labels, show: false },
+        ...(hasExport
+          ? [
+              {
+                type: 'value',
+                min: -0.5,
+                max: b.length - 0.5,
+                show: false,
+                axisPointer: { show: false },
+              },
+            ]
+          : []),
+      ],
+    }),
     tooltip: tooltip(theme, (i) => {
       const bucket = b[i];
       if (!bucket) return [];
@@ -105,21 +206,25 @@ export function energyChartOption(
           `${text.names.net}: ${fmt(bucket.netKwh)}`,
         );
       }
+      for (const [key, values] of [
+        ['buy', buy],
+        ['sell', sell],
+        ['average', average],
+      ] as const) {
+        const value = values[i];
+        if (value !== undefined && value !== null) lines.push(text.price(key, value));
+      }
       if (bucket.spansGap && bucket.gapStart) lines.push(text.gapNote(bucket.gapStart));
       return lines;
     }),
-    yAxis: {
-      type: 'value',
-      axisLabel: { color: theme.mutedColor, formatter: (v: number) => text.formatKwh(Math.abs(v)) },
-      splitLine: { lineStyle: { color: theme.mutedColor, opacity: 0.15 } },
-    },
+    yAxis: axes ? [{ ...valueAxis, ...axes.left }, priceAxis(theme, text, axes.right)] : valueAxis,
     series: [
       {
         name: text.names.import,
         type: 'bar',
         stack: 'energy',
         color: theme.importColor,
-        barMaxWidth: 22,
+        ...columns,
         data: bars('importKwh', theme.importColor, 1),
       },
       ...(hasExport
@@ -129,7 +234,7 @@ export function energyChartOption(
               type: 'bar',
               stack: 'energy',
               color: theme.exportColor,
-              barMaxWidth: 22,
+              ...columns,
               data: bars('exportKwh', theme.exportColor, -1),
             },
             {
@@ -139,7 +244,52 @@ export function energyChartOption(
               symbolSize: 4,
               lineStyle: { width: 1.5, type: 'dashed' },
               connectNulls: false,
-              data: b.map((bucket) => bucket.netKwh ?? null),
+              ...lineAt(
+                -COLUMN_OFFSET,
+                b.map((bucket) => bucket.netKwh ?? null),
+              ),
+            },
+          ]
+        : []),
+      ...(showPrice ? [priceBar('price-buy', buy, 1)] : []),
+      ...(showPrice && hasExport
+        ? [
+            // Takes the place of the energy column on the hidden axis.
+            { type: 'bar', stack: 'energy', xAxisIndex: 1, ...COLUMNS, data: [] },
+            {
+              ...priceBar(
+                'price-sell',
+                // A negative feed-in price points up, over the purchase bar: an open box shows.
+                sell.map((v) =>
+                  v === null
+                    ? null
+                    : v < 0
+                      ? {
+                          value: -v,
+                          itemStyle: {
+                            opacity: 1,
+                            color: theme.surfaceColor,
+                            borderColor: theme.priceColor,
+                            borderWidth: 1.5,
+                          },
+                        }
+                      : -v,
+                ),
+                0.5,
+              ),
+              // Stack names count across x-axes: its own, or it would stack on the purchase price.
+              stack: 'price-sell',
+              xAxisIndex: 1,
+            },
+            {
+              id: 'price-average',
+              type: 'line',
+              yAxisIndex: 1,
+              color: theme.priceColor,
+              symbolSize: 4,
+              lineStyle: { width: 1.5, type: 'dashed' },
+              connectNulls: false,
+              ...lineAt(COLUMN_OFFSET, average),
             },
           ]
         : []),
@@ -152,10 +302,26 @@ export function gasHistoryChartOption(
   history: History,
   theme: HistoryChartTheme,
   text: HistoryChartText,
+  prices?: PriceBuckets,
 ): EChartsCoreOption {
   const b = history.buckets;
+  const price = b.map((_, i) => prices?.[i]?.gas ?? null);
+  const axes = hasValue(price)
+    ? alignedAxes(
+        b.map((bucket) => bucket.gasM3 ?? 0),
+        price.map((v) => v ?? 0),
+      )
+    : undefined;
+  const common = base(theme, text);
+  const valueAxis = {
+    type: 'value',
+    min: 0,
+    axisLabel: { color: theme.mutedColor, formatter: (v: number) => text.formatM3(v) },
+    splitLine: { lineStyle: { color: theme.mutedColor, opacity: 0.15 } },
+  };
   return {
-    ...base(theme, text),
+    ...common,
+    ...(axes && { grid: { ...common.grid, right: 48 } }),
     tooltip: tooltip(theme, (i) => {
       const bucket = b[i];
       if (!bucket) return [];
@@ -164,26 +330,34 @@ export function gasHistoryChartOption(
         `<strong>${text.titles[i] ?? ''}</strong>`,
         `${text.names.gas}: ${v === null || v === undefined ? '–' : `${text.formatM3(v)} m³`}`,
       ];
+      const value = price[i];
+      if (value !== undefined && value !== null) lines.push(text.price('gas', value));
       if (bucket.spansGap && bucket.gapStart) lines.push(text.gapNote(bucket.gapStart));
       return lines;
     }),
-    yAxis: {
-      type: 'value',
-      min: 0,
-      axisLabel: { color: theme.mutedColor, formatter: (v: number) => text.formatM3(v) },
-      splitLine: { lineStyle: { color: theme.mutedColor, opacity: 0.15 } },
-    },
+    yAxis: axes ? [{ ...valueAxis, ...axes.left }, priceAxis(theme, text, axes.right)] : valueAxis,
     series: [
       {
         name: text.names.gas,
         type: 'bar',
         color: theme.gasColor,
-        barMaxWidth: 22,
+        ...(axes ? COLUMNS : { barMaxWidth: 22 }),
         data: b.map((bucket) => ({
           value: bucket.gasM3 ?? null,
           itemStyle: bucket.spansGap ? GAP_STYLE(theme.gasColor) : undefined,
         })),
       },
+      ...(axes
+        ? [
+            {
+              type: 'bar',
+              yAxisIndex: 1,
+              color: theme.priceColor,
+              ...COLUMNS,
+              data: price,
+            },
+          ]
+        : []),
     ],
   };
 }

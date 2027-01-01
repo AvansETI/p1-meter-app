@@ -237,7 +237,9 @@
     "noData": "No data in this period.",
     "zoomHint": "Tap a bar to zoom in.",
     "loadError": "Could not load the data.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "priceAverage": "Average price",
+    "chartPriceAverage": "Average {{value}}/kWh"
   },
   "settings": {
     "title": "Settings",

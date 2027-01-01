@@ -5,6 +5,7 @@ import {
   ElectricityComparisonSchema,
   GasSeriesSchema,
   HistorySchema,
+  HistoryPricesSchema,
   TariffsResponseSchema,
   BatterySettingsResponseSchema,
   BatterySimulationSchema,
@@ -55,6 +56,7 @@ import {
   type Capabilities,
   type GasSeries,
   type History,
+  type HistoryPrices,
   type TariffProfiles,
   type CostsToday,
   type TariffsResponse,
@@ -310,6 +312,11 @@ export class ApiClient {
   getHistory(period: Period, date: string): Promise<ApiResult<History>> {
     const query = new URLSearchParams({ period, date }).toString();
     return this.authorized(`/history?${query}`, {}, HistorySchema);
+  }
+
+  getHistoryPrices(period: Period, date: string): Promise<ApiResult<HistoryPrices>> {
+    const query = new URLSearchParams({ period, date }).toString();
+    return this.authorized(`/history/prices?${query}`, {}, HistoryPricesSchema);
   }
 
   getGas(date?: string): Promise<ApiResult<GasSeries>> {

@@ -305,12 +305,14 @@ def ch_app(o, n):
         [
             "Kies <b>Dag</b>, <b>Week</b>, <b>Maand</b> of <b>Jaar</b>. Blader met de pijlen, kies een datum of swipe over de grafiek; tik op een staaf om in te zoomen.",
             "Afname, teruglevering, netto en gas, met het verschil met de vorige periode.",
+            "Met tarieven staan er naast de staven gele <b>prijsstaven</b>, met rechts een as in euro’s: boven de nullijn de afnameprijs per kWh, eronder (lichter) de terugleverprijs, en bij het gas de prijs per m³. Het is de gemiddelde prijs over hetzelfde uur, dezelfde dag of dezelfde maand als de staaf. De gele stippellijn is de gemiddelde prijs, gewogen naar wat je afnam en terugleverde. Is de terugleverprijs negatief, dan staat die als open kader naar boven.",
             "Met tarieven ook de kosten, uitgesplitst onder <b>Details</b>, met een verwachting voor deze maand of dit jaar.",
             "<b>Geschat</b> betekent dat er meterdata ontbreekt en het verbruik over die periode is verdeeld; <b>onvolledig</b> dat niet alles bekend is.",
         ],
         [
             "Choose <b>Day</b>, <b>Week</b>, <b>Month</b> or <b>Year</b>. Browse with the arrows, pick a date or swipe over the graph; tap a bar to zoom in.",
             "Import, export, net and gas, with the difference from the previous period.",
+            "With tariffs there are yellow <b>price bars</b> next to the bars, with an axis in euros on the right: the purchase price per kWh above the zero line, the feed-in price (lighter) below it, and in the gas graph the price per m³. It is the mean price over the same hour, day or month as the bar. The yellow dashed line is the average price, weighted by what you imported and exported. A negative feed-in price points up, as an open box.",
             "With tariffs also the costs, broken down under <b>Details</b>, with an expected amount for this month or year.",
             "<b>Estimated</b> means meter data is missing and the use is spread over that period; <b>incomplete</b> means not everything is known.",
         ],
