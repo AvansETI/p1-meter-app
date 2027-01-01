@@ -62,6 +62,20 @@ export const RecentSeriesSchema = z.object({
 });
 export type RecentSeries = z.infer<typeof RecentSeriesSchema>;
 
+export const PriceSeriesSchema = z.object({
+  /** Quarter hours covering the charted window; empty without tariffs. */
+  points: z.array(
+    z.object({
+      t: z.string(),
+      /** All-in €/kWh bought and fed in, €/m³; null when unknown or not applicable. */
+      buy: z.number().nullable(),
+      sell: z.number().nullable(),
+      gas: z.number().nullable(),
+    }),
+  ),
+});
+export type PriceSeries = z.infer<typeof PriceSeriesSchema>;
+
 export const GasHourSchema = z.object({
   /** ISO start of the hour (whole hours coincide in UTC and Europe/Amsterdam). */
   start: z.string(),

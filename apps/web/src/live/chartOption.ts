@@ -1,6 +1,7 @@
 import type { RecentSeries } from '@p1/shared';
 import type { EChartsCoreOption } from 'echarts/core';
 import { hairline } from './hairline';
+import { alignedAxes, hasPrice, pointAt, type PricePoints } from './priceAxis';
 
 export type Point = [string, number | null];
 
@@ -10,6 +11,7 @@ export interface ChartTheme {
   textColor: string;
   mutedColor: string;
   surfaceColor: string;
+  priceColor: string;
   fontFamily: string;
 }
 
@@ -18,6 +20,9 @@ export interface ChartText {
   net: (netKw: number) => string;
   formatKw: (value: number) => string;
   formatTime: (date: Date) => string;
+  formatPrice: (value: number) => string;
+  /** Tooltip line, e.g. "Afname € 0,28/kWh". */
+  price: (key: 'buy' | 'sell', value: number) => string;
 }
 
 /**
@@ -41,6 +46,7 @@ export function recentChartOption(
   theme: ChartTheme,
   text: ChartText,
   animate: boolean,
+  prices?: PricePoints,
 ): EChartsCoreOption {
   const { imports, exports } = splitNet(series);
   const line = (data: Point[], color: string) => ({
@@ -52,10 +58,37 @@ export function recentChartOption(
     areaStyle: { opacity: 0.25 },
     data,
   });
+  const priceKeys = (['buy', 'sell'] as const).filter(
+    (key) => (key === 'buy' || hasExport) && hasPrice(prices, key),
+  );
+  const axes =
+    priceKeys.length > 0
+      ? alignedAxes(
+          [...imports, ...exports].map(([, value]) => value ?? 0),
+          prices!.flatMap((point) => priceKeys.map((key) => point[key] ?? 0)),
+        )
+      : undefined;
+  const priceLine = (key: 'buy' | 'sell') => ({
+    id: `price-${key}`,
+    type: 'line' as const,
+    yAxisIndex: 1,
+    step: 'end' as const,
+    showSymbol: false,
+    connectNulls: false,
+    color: theme.priceColor,
+    lineStyle: { width: 1.5, type: key === 'buy' ? [6, 4] : [2, 3] },
+    data: prices!.map((point): Point => [point.t, point[key]]),
+  });
+  const valueAxis = {
+    type: 'value' as const,
+    min: hasExport ? undefined : 0,
+    axisLabel: { color: theme.mutedColor, formatter: (value: number) => text.formatKw(value) },
+    splitLine: { lineStyle: { color: theme.mutedColor, opacity: 0.15 } },
+  };
 
   return {
     animation: animate,
-    grid: { left: 36, right: 8, top: 12, bottom: 24 },
+    grid: { left: 36, right: axes ? 40 : 8, top: 12, bottom: 24 },
     textStyle: { fontFamily: theme.fontFamily },
     tooltip: {
       trigger: 'axis',
@@ -65,13 +98,22 @@ export function recentChartOption(
       textStyle: { color: theme.textColor },
       // One line per moment: the net value, summed from both series.
       formatter: (params: unknown) => {
-        const items = params as Array<{ axisValue: number; value: Point }>;
-        const time = text.formatTime(new Date(items[0]?.axisValue ?? 0));
-        const net = items.reduce<number | null>(
-          (sum, item) => (item.value[1] === null ? sum : (sum ?? 0) + item.value[1]),
-          null,
-        );
-        return net === null ? `${time}: –` : `${time}: ${text.net(net)}`;
+        const items = params as Array<{ seriesId?: string; axisValue: number; value: Point }>;
+        const moment = items[0]?.axisValue ?? 0;
+        const time = text.formatTime(new Date(moment));
+        const net = items
+          .filter((item) => !item.seriesId?.startsWith('price-'))
+          .reduce<number | null>(
+            (sum, item) => (item.value[1] === null ? sum : (sum ?? 0) + item.value[1]),
+            null,
+          );
+        const lines = [net === null ? `${time}: –` : `${time}: ${text.net(net)}`];
+        const point = prices && pointAt(prices, moment);
+        for (const key of priceKeys) {
+          const value = point?.[key];
+          if (value !== undefined && value !== null) lines.push(text.price(key, value));
+        }
+        return lines.join('<br/>');
       },
     },
     xAxis: {
@@ -83,15 +125,24 @@ export function recentChartOption(
       axisLine: { lineStyle: { color: theme.mutedColor, opacity: 0.4 } },
       splitLine: { show: false },
     },
-    yAxis: {
-      type: 'value',
-      min: hasExport ? undefined : 0,
-      axisLabel: { color: theme.mutedColor, formatter: (value: number) => text.formatKw(value) },
-      splitLine: { lineStyle: { color: theme.mutedColor, opacity: 0.15 } },
-    },
+    yAxis: axes
+      ? [
+          { ...valueAxis, ...axes.left },
+          {
+            type: 'value',
+            ...axes.right,
+            axisLabel: {
+              color: theme.priceColor,
+              formatter: (value: number) => text.formatPrice(value),
+            },
+            splitLine: { show: false },
+          },
+        ]
+      : valueAxis,
     series: [
       line(imports, theme.importColor),
       ...(hasExport ? [line(exports, theme.exportColor)] : []),
+      ...priceKeys.map(priceLine),
     ],
   };
 }

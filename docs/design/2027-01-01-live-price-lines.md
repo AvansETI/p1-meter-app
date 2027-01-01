@@ -51,8 +51,8 @@ interface PriceSeries {
 
 ## 4. Web
 
-- `usePriceSeries` with the same key and refresh rules as the other Live queries, plus the
-  tariff version so a saved tariff shows at once.
+- `usePriceSeries` with the same key and refresh rules as the other Live queries; saving
+  tariffs reloads it.
 - `recentChartOption` and `gasChartOption` take an optional price series. A series with only
   nulls adds nothing.
 - Right axis: its zero is level with the zero of the left axis, also with negative prices

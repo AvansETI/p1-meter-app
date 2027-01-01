@@ -170,7 +170,13 @@
     "daySummary": "Samenvatting van de dag",
     "peakImport": "Piek afname",
     "peakExport": "Piek teruglevering",
-    "meanNet": "Gemiddeld netto"
+    "meanNet": "Gemiddeld netto",
+    "priceBuy": "Afnameprijs (€/kWh)",
+    "priceSell": "Terugleverprijs (€/kWh)",
+    "priceGas": "Gasprijs (€/m³)",
+    "chartPriceBuy": "Afname {{value}}/kWh",
+    "chartPriceSell": "Teruglevering {{value}}/kWh",
+    "chartPriceGas": "Prijs {{value}}/m³"
   },
   "logs": {
     "title": "Loggings",

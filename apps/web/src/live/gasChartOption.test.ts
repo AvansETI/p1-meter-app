@@ -14,12 +14,15 @@ const theme = {
   textColor: '#222c3b',
   mutedColor: '#5a6475',
   surfaceColor: '#f2f3f6',
+  priceColor: '#9a6b00',
   fontFamily: 'sans-serif',
 };
 const text = {
   formatM3: (v: number) => v.toFixed(2),
   formatHour: (d: Date) => d.toISOString().slice(11, 16),
   gapNote: '(niet uitgesplitst)',
+  formatPrice: (v: number) => v.toFixed(2),
+  price: (v: number) => `prijs ${v}`,
 };
 const start = Date.parse('2026-11-08T15:00:00Z');
 const series = (values: Array<number | null>, gapAt?: number): GasSeries => ({
@@ -62,5 +65,31 @@ describe('gasChartOption renders in ECharts', () => {
       type: 'line',
       lineStyle: { type: 'dashed' },
     });
+  });
+});
+
+describe('gas price line', () => {
+  const data = series([0.1, 0.2]);
+  // The window starts half an hour into the first bar.
+  const prices = [
+    { t: new Date(start + 1_800_000).toISOString(), buy: null, sell: null, gas: 1.3 },
+  ];
+
+  it('draws the price of each hour on a right axis', () => {
+    const option = gasChartOption(data, theme, text, false, prices) as {
+      yAxis: unknown[];
+      series: Array<{ type: string; data: unknown[] }>;
+    };
+    expect(option.yAxis).toHaveLength(2);
+    expect(option.series[1]).toMatchObject({ type: 'line', data: [1.3, 1.3] });
+  });
+
+  it('has no line or right axis without a gas price', () => {
+    const option = gasChartOption(data, theme, text, false, []) as {
+      yAxis: unknown;
+      series: unknown[];
+    };
+    expect(Array.isArray(option.yAxis)).toBe(false);
+    expect(option.series).toHaveLength(1);
   });
 });

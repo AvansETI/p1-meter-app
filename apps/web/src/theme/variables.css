@@ -65,6 +65,7 @@
   --app-data-import: #293d66;
   --app-data-export: #189c71;
   --app-data-gas: #6f55c2;
+  --app-data-price: #9a6b00;
   --app-line-weekday: #293d66;
   --app-line-weekend: #c0701a;
   --app-line-holiday: #b53a4a;
@@ -133,6 +134,7 @@
   --app-data-import: #8fa8dc;
   --app-data-export: #3ccb96;
   --app-data-gas: #a894e6;
+  --app-data-price: #f2d34b;
   --app-line-weekday: #8fa8dc;
   --app-line-weekend: #f0b45c;
   --app-line-holiday: #ef8a96;

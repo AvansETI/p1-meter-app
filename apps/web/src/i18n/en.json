@@ -170,7 +170,13 @@
     "daySummary": "Summary of the day",
     "peakImport": "Peak import",
     "peakExport": "Peak export",
-    "meanNet": "Average net"
+    "meanNet": "Average net",
+    "priceBuy": "Purchase price (€/kWh)",
+    "priceSell": "Feed-in price (€/kWh)",
+    "priceGas": "Gas price (€/m³)",
+    "chartPriceBuy": "Purchase {{value}}/kWh",
+    "chartPriceSell": "Feed-in {{value}}/kWh",
+    "chartPriceGas": "Price {{value}}/m³"
   },
   "logs": {
     "title": "Logs",

@@ -24,6 +24,7 @@ import {
   LiveSnapshotSchema,
   LogsResponseSchema,
   RecentSeriesSchema,
+  PriceSeriesSchema,
   StatsResponseSchema,
   LiveRangeSchema,
   TodayTotalsSchema,
@@ -63,6 +64,7 @@ import {
   type LogLevel,
   type LogsResponse,
   type RecentSeries,
+  type PriceSeries,
   type LiveRange,
   type TodayTotals,
   type SessionResponse,
@@ -485,6 +487,10 @@ export class ApiClient {
 
   getRecent(date?: string): Promise<ApiResult<RecentSeries>> {
     return this.authorized(`/live/recent${dateQuery(date)}`, {}, RecentSeriesSchema);
+  }
+
+  getPrices(date?: string): Promise<ApiResult<PriceSeries>> {
+    return this.authorized(`/live/prices${dateQuery(date)}`, {}, PriceSeriesSchema);
   }
 
   /** First day with data, for the Live date picker (#119). */

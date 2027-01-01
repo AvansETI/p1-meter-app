@@ -3,14 +3,18 @@ import {
   type GasSeries,
   type LiveRange,
   type LiveSnapshot,
+  type PriceSeries,
   type RecentSeries,
   type TodayTotals,
 } from '@p1/shared';
 import type { FastifyPluginCallback } from 'fastify';
 import pkg from '../../package.json' with { type: 'json' };
+import { priceSeries } from '../costs/prices';
 import type { CapabilityService } from '../data/capabilities';
+import type { TariffRepository } from '../db/tariffs';
 import type { LivePoller } from '../live/poller';
 import type { LiveService } from '../live/service';
+import type { PriceReader } from '../prices/store';
 import type { SessionStore } from '../sessions';
 import { fail, parseDayParam, resolveHousehold, upstream } from './household';
 
@@ -19,6 +23,8 @@ export interface LiveRouteOptions {
   capabilities: CapabilityService;
   live: LiveService;
   poller: LivePoller;
+  tariffs: TariffRepository;
+  prices: PriceReader | undefined;
   maxStreamsPerSession?: number;
   heartbeatMs?: number;
 }
@@ -90,6 +96,27 @@ export const liveRoutes: FastifyPluginCallback<LiveRouteOptions> = (app, options
       live.gasSeries(household.signature, Date.now(), parsed.day),
     );
     return series === undefined ? reply : (series satisfies GasSeries);
+  });
+
+  // Own contract's prices for the chart window (#160).
+  app.get('/live/prices', async (request, reply) => {
+    const parsed = parseDayParam((request.query as { date?: string }).date);
+    if (parsed.invalid) return fail(reply, 400, 'invalid_format');
+    const household = await resolveHousehold(
+      deps,
+      headerSession(request.headers[SESSION_HEADER]),
+      reply,
+    );
+    if (!household) return reply;
+    const series = await upstream(app.log, reply, () =>
+      priceSeries(
+        options.prices,
+        options.tariffs.get(household.signature).profiles.own.periods,
+        household.capabilities,
+        parsed.day,
+      ),
+    );
+    return series === undefined ? reply : (series satisfies PriceSeries);
   });
 
   // First day with data, for the date picker (#119).

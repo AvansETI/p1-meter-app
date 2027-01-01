@@ -247,6 +247,24 @@ ion-menu.app-side-menu ion-item.selected {
 .live__heading small {
   font-size: 13px;
 }
+.price-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+.price-legend__line {
+  display: inline-block;
+  width: 20px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--app-data-price);
+}
+.price-legend__line--sell {
+  border-top-style: dotted;
+}
 .live__error {
   color: var(--app-text-muted);
 }
