@@ -10,7 +10,7 @@ import {
 } from '@p1/shared';
 import type { PriceReader } from '../prices/store';
 import { zonedDate, zonedToUtc } from '../time';
-import { isOffPeak, LAST_NET_METERING_YEAR, marginalPrices } from './engine';
+import { isOffPeak, LAST_NET_METERING_YEAR, marginalPrices, type DayUsage } from './engine';
 
 const QUARTER_MS = 15 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -119,9 +119,27 @@ export async function priceSeries(
 
 const KEYS = ['buy', 'sell', 'gas'] as const;
 
+type Key = (typeof KEYS)[number];
+
+/** Energy per quarter (kWh, m³) by quarter start, for the quarters with known usage. */
+function quarterEnergy(usage: DayUsage[]) {
+  const energy = new Map<number, Record<Key, number>>();
+  for (const day of usage) {
+    const midnight = zonedToUtc(day.date).getTime();
+    day.quarters.forEach((quarter, i) => {
+      const buy = quarter?.importKwh ?? 0;
+      const sell = quarter?.exportKwh ?? 0;
+      const gas = day.gasQuarters?.[i] ?? 0;
+      energy.set(midnight + i * QUARTER_MS, { buy, sell, gas });
+    });
+  }
+  return energy;
+}
+
 /**
- * Mean price over each history bucket, up to now (docs/design/2027-01-01-history-price-bars.md
- * §2). `starts` are the bucket starts, `end` the end of the period.
+ * Realised price over each history bucket, up to now: the quarter prices weighted by what was
+ * bought, fed in and burnt in them (docs/design/2027-01-01-history-price-bars.md §2). `starts`
+ * are the bucket starts, `end` the end of the period, `usage` the days of the period.
  */
 export async function priceBuckets(
   reader: PriceReader | undefined,
@@ -129,32 +147,43 @@ export async function priceBuckets(
   capabilities: Capabilities,
   starts: number[],
   end: number,
+  usage: (days: PlainDate[]) => Promise<DayUsage[]>,
   now = Date.now(),
 ): Promise<HistoryPrices> {
   const first = starts[0];
   if (periods.length === 0 || first === undefined) return { buckets: [] };
-  const priceAt = await quarterPrices(reader, periods, capabilities, first, end);
+  const days: PlainDate[] = [];
+  const last = formatPlainDate(zonedDate(new Date(Math.min(end, now) - 1)));
+  for (let d = zonedDate(new Date(first)); formatPlainDate(d) <= last; d = addDays(d, 1)) {
+    days.push(d);
+  }
+  const [priceAt, used] = await Promise.all([
+    quarterPrices(reader, periods, capabilities, first, end),
+    days.length > 0 ? usage(days) : [],
+  ]);
+  const energy = quarterEnergy(used);
 
   const buckets = starts.map((from, i) => {
     const to = Math.min(starts[i + 1] ?? end, now);
-    const sums = { buy: 0, sell: 0, gas: 0 };
-    const counts = { buy: 0, sell: 0, gas: 0 };
+    const amounts = { buy: 0, sell: 0, gas: 0 };
+    const weights = { buy: 0, sell: 0, gas: 0 };
     for (let start = from; start < to; start += QUARTER_MS) {
+      const quarter = energy.get(start);
+      if (!quarter) continue;
       const price = priceAt(start);
       for (const key of KEYS) {
         const value = price[key];
         if (value === null) continue;
-        sums[key] += value;
-        counts[key] += 1;
+        amounts[key] += value * quarter[key];
+        weights[key] += quarter[key];
       }
     }
-    const mean = (key: (typeof KEYS)[number]) =>
-      counts[key] ? round(sums[key] / counts[key]) : null;
+    const realised = (key: Key) => (weights[key] > 0 ? round(amounts[key] / weights[key]) : null);
     return {
       start: new Date(from).toISOString(),
-      buy: mean('buy'),
-      sell: mean('sell'),
-      gas: mean('gas'),
+      buy: realised('buy'),
+      sell: realised('sell'),
+      gas: realised('gas'),
     };
   });
   return { buckets };

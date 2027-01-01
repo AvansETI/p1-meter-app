@@ -31,7 +31,7 @@ export const HistoryPricesSchema = z.object({
   buckets: z.array(
     z.object({
       start: z.string(),
-      /** Mean all-in €/kWh bought and fed in, €/m³, over the bucket; null when unknown. */
+      /** Realised all-in €/kWh bought and fed in, €/m³, over the bucket; null without use. */
       buy: z.number().nullable(),
       sell: z.number().nullable(),
       gas: z.number().nullable(),

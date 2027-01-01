@@ -49,8 +49,10 @@ export function averagePrice(
   sell: number | null,
 ): number | null {
   if (importKwh === null || exportKwh === null || exportKwh === undefined) return null;
-  if (buy === null || sell === null || importKwh + exportKwh <= 0) return null;
-  return (importKwh * buy - exportKwh * sell) / (importKwh + exportKwh);
+  // A price is null without energy on its side; that side then adds nothing.
+  if ((importKwh > 0 && buy === null) || (exportKwh > 0 && sell === null)) return null;
+  if (importKwh + exportKwh <= 0) return null;
+  return (importKwh * (buy ?? 0) - exportKwh * (sell ?? 0)) / (importKwh + exportKwh);
 }
 
 /** The second, right-hand axis for prices. Amounts below zero are shown without a sign. */
@@ -124,7 +126,7 @@ export function energyChartOption(
   const buy = priced('buy');
   const sell = hasExport ? priced('sell') : b.map(() => null);
   const average = b.map((bucket, i) =>
-    averagePrice(bucket.importKwh, bucket.exportKwh, buy[i]!, sell[i]!),
+    hasExport ? averagePrice(bucket.importKwh, bucket.exportKwh, buy[i]!, sell[i]!) : null,
   );
   const showPrice = hasValue(buy) || hasValue(sell);
   const axes = showPrice
