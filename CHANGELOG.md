@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2027.1.0] - 2027-01-01
+
+The Live and History charts now show the prices of your own contract: yellow price lines on Live and yellow price bars in History, with the weighted average price per hour, day or month.
+
 ## [2026.12.21] - 2026-12-29
 
 Your profile, details and gas settings are now saved per EMON on the server, the gas analysis reaches back to your first measurement again, and the solar and battery analysis only leaves out a day for a real reason, listing the days it skipped with a link to your tariffs.
@@ -212,6 +216,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2027.1.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/2027.1.0
 [2026.12.21]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.21
 [2026.12.20]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.20
 [2026.12.19]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.19
