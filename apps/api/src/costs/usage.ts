@@ -48,7 +48,10 @@ export function quarterDeltas(
   // Quarters of a gap that started before `starts` (computed earlier): they take their share.
   let missed =
     series.baselineTime !== undefined && starts.length > 0
-      ? Math.max(0, Math.round((starts[0]! - floorQuarter(series.baselineTime)) / QUARTER_MS) - 1)
+      ? Math.max(
+          0,
+          Math.round((starts[0]! - floorQuarter(series.baselineTime - 1)) / QUARTER_MS) - 1,
+        )
       : 0;
 
   starts.forEach((start, i) => {

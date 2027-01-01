@@ -41,13 +41,16 @@ function useText(history: History): HistoryChartText {
       gas: t('history.gas'),
     },
     gapNote: (gapStart) => t('history.gapNote', { since: formatMoment(gapStart) }),
-    formatPrice,
-    price: (key, value) => {
-      const options = { value: formatPrice(value) };
-      if (key === 'buy') return t('live.chartPriceBuy', options);
-      if (key === 'sell') return t('live.chartPriceSell', options);
-      if (key === 'gas') return t('live.chartPriceGas', options);
-      return t('history.chartPriceAverage', options);
+    formatEuro,
+    amount: (key, value, tariff) => {
+      const options = {
+        amount: formatEuro(value),
+        price: tariff === null ? '–' : formatPrice(tariff),
+      };
+      if (key === 'buy') return t('history.chartAmountBuy', options);
+      if (key === 'sell') return t('history.chartAmountSell', options);
+      if (key === 'gas') return t('history.chartAmountGas', options);
+      return t('history.chartAmountNet', options);
     },
   };
 }

@@ -25,9 +25,9 @@ export interface HistoryChartText {
   names: { import: string; export: string; net: string; gas: string };
   /** "niet uitgesplitst, sinds …" for a bucket that spans a gap. */
   gapNote: (gapStartIso: string) => string;
-  formatPrice: (value: number) => string;
-  /** Tooltip line, e.g. "Afname € 0,28/kWh". */
-  price: (key: PriceKey | 'average', value: number) => string;
+  formatEuro: (value: number) => string;
+  /** Tooltip line, e.g. "Afname € 1,22 (€ 0,19/kWh)"; the net amount has no tariff. */
+  amount: (key: PriceKey | 'net', value: number, tariff: number | null) => string;
 }
 
 export type PriceBuckets = HistoryPrices['buckets'];
@@ -41,21 +41,21 @@ const COLUMN_OFFSET = (0.35 * (1 + 0.2)) / 2;
 
 const hasValue = (values: Array<number | null>) => values.some((value) => value !== null);
 
-/** Energy-weighted price of a bucket: paid minus earned, per kWh bought and fed in. */
-export function averagePrice(
+/** Net amount of a bucket: paid for import minus earned by export. */
+export function netAmount(
   importKwh: number | null,
   exportKwh: number | null | undefined,
-  buy: number | null,
-  sell: number | null,
+  paid: number | null,
+  earned: number | null,
 ): number | null {
   if (importKwh === null || exportKwh === null || exportKwh === undefined) return null;
-  // A price is null without energy on its side; that side then adds nothing.
-  if ((importKwh > 0 && buy === null) || (exportKwh > 0 && sell === null)) return null;
+  // An amount is null without a price or energy; energy without a price leaves a gap.
+  if ((importKwh > 0 && paid === null) || (exportKwh > 0 && earned === null)) return null;
   if (importKwh + exportKwh <= 0) return null;
-  return (importKwh * (buy ?? 0) - exportKwh * (sell ?? 0)) / (importKwh + exportKwh);
+  return (paid ?? 0) - (earned ?? 0);
 }
 
-/** The second, right-hand axis for prices. Amounts below zero are shown without a sign. */
+/** The second, right-hand axis for amounts in €. Amounts below zero are shown without a sign. */
 const priceAxis = (
   theme: HistoryChartTheme,
   text: HistoryChartText,
@@ -63,7 +63,7 @@ const priceAxis = (
 ) => ({
   type: 'value',
   ...range,
-  axisLabel: { color: theme.priceColor, formatter: (v: number) => text.formatPrice(Math.abs(v)) },
+  axisLabel: { color: theme.priceColor, formatter: (v: number) => text.formatEuro(Math.abs(v)) },
   splitLine: { show: false },
 });
 
@@ -122,11 +122,11 @@ export function energyChartOption(
   prices?: PriceBuckets,
 ): EChartsCoreOption {
   const b = history.buckets;
-  const priced = (key: 'buy' | 'sell') => b.map((_, i) => prices?.[i]?.[key] ?? null);
-  const buy = priced('buy');
-  const sell = hasExport ? priced('sell') : b.map(() => null);
-  const average = b.map((bucket, i) =>
-    hasExport ? averagePrice(bucket.importKwh, bucket.exportKwh, buy[i]!, sell[i]!) : null,
+  const priced = (key: 'buyEur' | 'sellEur') => b.map((_, i) => prices?.[i]?.[key] ?? null);
+  const buy = priced('buyEur');
+  const sell = hasExport ? priced('sellEur') : b.map(() => null);
+  const net = b.map((bucket, i) =>
+    hasExport ? netAmount(bucket.importKwh, bucket.exportKwh, buy[i]!, sell[i]!) : null,
   );
   const showPrice = hasValue(buy) || hasValue(sell);
   const axes = showPrice
@@ -136,7 +136,7 @@ export function energyChartOption(
           hasExport ? -(bk.exportKwh ?? 0) : 0,
           hasExport ? (bk.netKwh ?? 0) : 0,
         ]),
-        [...buy, ...sell.map((v) => (v === null ? null : -v)), ...average].map((v) => v ?? 0),
+        [...buy, ...sell.map((v) => (v === null ? null : -v)), ...net].map((v) => v ?? 0),
       )
     : undefined;
   const bars = (key: 'importKwh' | 'exportKwh', color: string, sign: 1 | -1) =>
@@ -211,10 +211,12 @@ export function energyChartOption(
       for (const [key, values] of [
         ['buy', buy],
         ['sell', sell],
-        ['average', average],
+        ['net', net],
       ] as const) {
         const value = values[i];
-        if (value !== undefined && value !== null) lines.push(text.price(key, value));
+        if (value === undefined || value === null) continue;
+        const tariff = key === 'net' ? null : (prices?.[i]?.[key] ?? null);
+        lines.push(text.amount(key, value, tariff));
       }
       if (bucket.spansGap && bucket.gapStart) lines.push(text.gapNote(bucket.gapStart));
       return lines;
@@ -284,14 +286,14 @@ export function energyChartOption(
               xAxisIndex: 1,
             },
             {
-              id: 'price-average',
+              id: 'price-net',
               type: 'line',
               yAxisIndex: 1,
               color: theme.priceColor,
               symbolSize: 4,
               lineStyle: { width: 1.5, type: 'dashed' },
               connectNulls: false,
-              ...lineAt(COLUMN_OFFSET, average),
+              ...lineAt(COLUMN_OFFSET, net),
             },
           ]
         : []),
@@ -307,7 +309,7 @@ export function gasHistoryChartOption(
   prices?: PriceBuckets,
 ): EChartsCoreOption {
   const b = history.buckets;
-  const price = b.map((_, i) => prices?.[i]?.gas ?? null);
+  const price = b.map((_, i) => prices?.[i]?.gasEur ?? null);
   const axes = hasValue(price)
     ? alignedAxes(
         b.map((bucket) => bucket.gasM3 ?? 0),
@@ -333,7 +335,9 @@ export function gasHistoryChartOption(
         `${text.names.gas}: ${v === null || v === undefined ? '–' : `${text.formatM3(v)} m³`}`,
       ];
       const value = price[i];
-      if (value !== undefined && value !== null) lines.push(text.price('gas', value));
+      if (value !== undefined && value !== null) {
+        lines.push(text.amount('gas', value, prices?.[i]?.gas ?? null));
+      }
       if (bucket.spansGap && bucket.gapStart) lines.push(text.gapNote(bucket.gapStart));
       return lines;
     }),

@@ -46,23 +46,24 @@ describe('migrations', () => {
       { version: 14 },
       { version: 15 },
       { version: 16 },
+      { version: 17 },
     ]);
   });
 });
 
-/** Undoes the last migration (everything per household under the signature, #152). */
+/** Undoes the signature migration (everything per household under the signature, #152). */
 function undoSignatureMigration(db: DatabaseSync): void {
   db.exec(`DROP TABLE gas_settings; DROP TABLE emon_names; DROP TABLE household_profiles;
     DROP TABLE electricity_settings;
     ALTER TABLE gas_settings_legacy RENAME TO gas_settings;
     ALTER TABLE emon_names_legacy RENAME TO emon_names;
-    DELETE FROM schema_version WHERE version = 16;`);
+    DELETE FROM schema_version WHERE version >= 16;`);
 }
 
 describe('profiles migration', () => {
   it('copies gas_profiles into profiles with the new flags unknown', () => {
     const db = new DatabaseSync(':memory:');
-    // Run all migrations, then rebuild the state before the profiles migration (fifth to last).
+    // Run all migrations, then rebuild the state before the profiles migration (fifth from the signature migration).
     migrate(db);
     undoSignatureMigration(db);
     db.exec(`DELETE FROM profiles; CREATE TABLE gas_profiles (

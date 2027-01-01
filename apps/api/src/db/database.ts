@@ -171,6 +171,8 @@ const MIGRATIONS: string[] = [
      json       TEXT NOT NULL,
      updated_at TEXT NOT NULL
    );`,
+  // A reading on a quarter boundary counts in the quarter that ends there (#164): recompute.
+  `DELETE FROM daily_costs;`,
 ];
 
 /** Opens (and migrates) the app database in `dir` (docs/design/2026-11-09-costs.md §5). */
