@@ -21,6 +21,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Hourglass from '../components/Hourglass';
 import EmonSelector from '../components/EmonSelector';
+import PriceLegend from '../components/PriceLegend';
 import ToolbarLogo from '../components/ToolbarLogo';
 import FestiveDecoration from '../festive/FestiveDecoration';
 import { useDelayed } from '../components/useDelayed';
@@ -38,7 +39,7 @@ import {
 } from '../live/queries';
 import DayNav from '../live/DayNav';
 import DaySummary from '../live/DaySummary';
-import { hasPrice, type PriceKey } from '../live/priceAxis';
+import { hasPrice } from '../live/priceAxis';
 import { useLiveDay } from '../live/useLiveDay';
 import { useLiveSnapshot } from '../live/useLiveSnapshot';
 import { useSession } from '../session/context';
@@ -163,23 +164,6 @@ function TodayGrid({ totals }: { totals: TodayTotals }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/** Names the dash styles of the price lines in a chart; nothing without prices. */
-function PriceLegend({ keys }: { keys: PriceKey[] }) {
-  const { t } = useTranslation();
-  const labels = { buy: t('live.priceBuy'), sell: t('live.priceSell'), gas: t('live.priceGas') };
-  if (keys.length === 0) return null;
-  return (
-    <p className="price-legend">
-      {keys.map((key) => (
-        <span key={key}>
-          <span className={`price-legend__line price-legend__line--${key}`} aria-hidden="true" />
-          {labels[key]}
-        </span>
-      ))}
-    </p>
   );
 }
 
@@ -310,7 +294,12 @@ export default function LivePage() {
             <h2 className="live__heading">
               {isToday ? t('live.recent') : t('live.recentDay')} <small>kW</small>
             </h2>
-            <PriceLegend keys={powerPrices} />
+            <PriceLegend
+              items={powerPrices.map((key) => ({
+                mark: key,
+                label: t(key === 'buy' ? 'live.priceBuy' : 'live.priceSell'),
+              }))}
+            />
             {recent.data && (
               <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
                 <RecentChart series={recent.data} hasExport={hasExport} prices={prices} />
@@ -332,7 +321,9 @@ export default function LivePage() {
               <h2 className="live__heading">
                 {t('live.gas')} <small>m³</small>
               </h2>
-              <PriceLegend keys={hasPrice(prices, 'gas') ? ['gas'] : []} />
+              <PriceLegend
+                items={hasPrice(prices, 'gas') ? [{ mark: 'gas', label: t('live.priceGas') }] : []}
+              />
               {gas.data && (
                 <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
                   <GasChart series={gas.data} prices={prices} />

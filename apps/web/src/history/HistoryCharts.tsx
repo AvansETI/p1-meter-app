@@ -1,7 +1,7 @@
 import type { History } from '@p1/shared';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatEuro, formatKwh, formatM3, formatMoment } from '../format';
+import { formatEuro, formatKwh, formatM3, formatMoment, formatPrice } from '../format';
 import { css, useEChart } from '../live/useEChart';
 import { axisTitle, bucketLabel, bucketTitle } from './dates';
 import {
@@ -10,6 +10,7 @@ import {
   gasHistoryChartOption,
   type HistoryChartText,
   type HistoryChartTheme,
+  type PriceBuckets,
 } from './historyChartOption';
 
 const theme = (): HistoryChartTheme => ({
@@ -17,6 +18,7 @@ const theme = (): HistoryChartTheme => ({
   exportColor: css('--app-data-export'),
   gasColor: css('--app-data-gas'),
   netColor: css('--ion-text-color'),
+  priceColor: css('--app-data-price'),
   textColor: css('--ion-text-color'),
   mutedColor: css('--app-text-muted'),
   surfaceColor: css('--app-surface'),
@@ -39,6 +41,14 @@ function useText(history: History): HistoryChartText {
       gas: t('history.gas'),
     },
     gapNote: (gapStart) => t('history.gapNote', { since: formatMoment(gapStart) }),
+    formatPrice,
+    price: (key, value) => {
+      const options = { value: formatPrice(value) };
+      if (key === 'buy') return t('live.chartPriceBuy', options);
+      if (key === 'sell') return t('live.chartPriceSell', options);
+      if (key === 'gas') return t('live.chartPriceGas', options);
+      return t('history.chartPriceAverage', options);
+    },
   };
 }
 
@@ -46,19 +56,21 @@ function useText(history: History): HistoryChartText {
 export function EnergyChart({
   history,
   hasExport,
+  prices,
   onSelect,
 }: {
   history: History;
+  prices?: PriceBuckets;
   hasExport: boolean;
   onSelect?: (index: number) => void;
 }) {
   const { t } = useTranslation();
   const text = useText(history);
   const build = useCallback(
-    () => energyChartOption(history, hasExport, theme(), text),
+    () => energyChartOption(history, hasExport, theme(), text, prices),
     // text is derived from history and the language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [history, hasExport, t],
+    [history, hasExport, prices, t],
   );
   const ref = useEChart(build, onSelect);
   return (
@@ -69,17 +81,19 @@ export function EnergyChart({
 /** Gas bars; tapping a bar zooms into that bucket. */
 export function GasHistoryChart({
   history,
+  prices,
   onSelect,
 }: {
   history: History;
+  prices?: PriceBuckets;
   onSelect?: (index: number) => void;
 }) {
   const { t } = useTranslation();
   const text = useText(history);
   const build = useCallback(
-    () => gasHistoryChartOption(history, theme(), text),
+    () => gasHistoryChartOption(history, theme(), text, prices),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [history, t],
+    [history, prices, t],
   );
   const ref = useEChart(build, onSelect);
   return <div ref={ref} className="history-chart" role="img" aria-label={t('history.gasChart')} />;

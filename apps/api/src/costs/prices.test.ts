@@ -1,7 +1,7 @@
 import type { Capabilities, TariffPeriod } from '@p1/shared';
 import { describe, expect, it } from 'vitest';
 import type { PriceReader } from '../prices/store';
-import { priceSeries, quarterPrice } from './prices';
+import { priceBuckets, priceSeries, quarterPrice } from './prices';
 
 const both = { hasExport: true, hasGas: true };
 const capabilities = both as Capabilities;
@@ -96,5 +96,53 @@ describe('priceSeries', () => {
     const { points } = await priceSeries(reader, [later], capabilities, undefined, NOON);
     expect(points[0]!.buy).toBeNull();
     expect(points.at(-1)!.buy).toBe(0.3);
+  });
+});
+
+describe('priceBuckets', () => {
+  const HOUR = 3_600_000;
+  // Monday 4 January 2027, local midnight.
+  const MIDNIGHT = Date.parse('2027-01-03T23:00:00Z');
+  const reader: PriceReader = {
+    electricityPrices: () =>
+      Promise.resolve(
+        new Map([
+          [NOON, 0.08],
+          [NOON + HOUR / 4, 0.12],
+        ]),
+      ),
+    gasPrices: () => Promise.resolve(new Map([[NOON, 0.4]])),
+  };
+
+  it('takes the mean over the time of a bucket', async () => {
+    const { buckets } = await priceBuckets(
+      undefined,
+      [fixed()],
+      capabilities,
+      [MIDNIGHT],
+      MIDNIGHT + 24 * HOUR,
+      MIDNIGHT + 48 * HOUR,
+    );
+    // Double tariff on a weekday: 16 hours at 0.30 and 8 at 0.25.
+    expect(buckets[0]).toMatchObject({ buy: 0.28333, gas: 1.3 });
+  });
+
+  it('uses the known quarters up to now and leaves a gap otherwise', async () => {
+    const { buckets } = await priceBuckets(
+      reader,
+      [dynamic],
+      capabilities,
+      [NOON - HOUR, NOON, NOON + HOUR],
+      NOON + 2 * HOUR,
+      NOON + HOUR / 2,
+    );
+    expect(buckets.map((b) => b.buy)).toEqual([null, 0.2662, null]);
+    expect(buckets[1]!.gas).toBe(1.331);
+    expect(buckets[2]!.gas).toBeNull();
+  });
+
+  it('is empty without tariffs', async () => {
+    const result = await priceBuckets(reader, [], capabilities, [MIDNIGHT], NOON, NOON);
+    expect(result).toEqual({ buckets: [] });
   });
 });

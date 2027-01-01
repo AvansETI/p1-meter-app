@@ -11,7 +11,8 @@ Builds on `2027-01-01-live-price-lines.md`; the price definitions (§2 there) ar
 - A yellow dashed line shows the **average price** of the bucket (§2), as the net line does
   for energy.
 - Gas chart: a yellow bar (€/m³) next to each gas bar.
-- The zeros of both axes are level. A negative price points the other way.
+- The zeros of both axes are level. A negative price points the other way; a negative feed-in
+  price is drawn as an open box, so it shows over the purchase bar.
 - Legend and tooltip as on the Live page.
 - No prices: the charts are exactly as they are today (no bars, axis, legend or extra
   space).

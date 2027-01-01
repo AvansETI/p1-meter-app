@@ -39,7 +39,8 @@ import { useSearchParams } from 'react-router-dom';
 import { formatKwh, formatM3 } from '../format';
 import { compare, type Stream } from '../history/comparison';
 import { dateOfInstant, periodLabel, today } from '../history/dates';
-import { useHistory } from '../history/queries';
+import PriceLegend from '../components/PriceLegend';
+import { useHistory, useHistoryPrices } from '../history/queries';
 import { useSession } from '../session/context';
 import { useSettings } from '../settings/context';
 import { currentDateLocale } from '../i18n/dates';
@@ -198,6 +199,34 @@ export default function HistoryPage() {
     ready,
   );
   const history = query.data;
+  const priceQuery = useHistoryPrices(
+    settings.emonId,
+    period,
+    formatPlainDate(start),
+    formatPlainDate(start) === formatPlainDate(periodStart(todayDate, period)),
+    ready,
+  );
+  // Only prices of the buckets on screen: the history may still show the previous period.
+  const buckets = priceQuery.data?.buckets;
+  const prices =
+    buckets &&
+    history &&
+    buckets.length === history.buckets.length &&
+    Date.parse(buckets[0]?.start ?? '') === Date.parse(history.buckets[0]?.start ?? '')
+      ? buckets
+      : undefined;
+  const hasPrices = (key: 'buy' | 'sell' | 'gas') =>
+    prices?.some((bucket) => bucket[key] !== null) ?? false;
+  const sellShown = hasExport && hasPrices('sell');
+  const powerLegend = [
+    ...(hasPrices('buy') ? [{ mark: 'buy-bar' as const, label: t('live.priceBuy') }] : []),
+    ...(sellShown
+      ? [
+          { mark: 'sell-bar' as const, label: t('live.priceSell') },
+          { mark: 'average' as const, label: t('history.priceAverage') },
+        ]
+      : []),
+  ];
   // The previous period stays visible while the next one loads; after 0.5 s show that (#52).
   const switching = useDelayed(query.isPlaceholderData);
 
@@ -317,9 +346,11 @@ export default function HistoryPage() {
               <h2 className="live__heading">
                 {t('history.electricity')} <small>kWh</small>
               </h2>
+              <PriceLegend items={powerLegend} />
               {history ? (
                 <Suspense fallback={<IonSkeletonText animated className="history-chart" />}>
                   <EnergyChart
+                    prices={prices}
                     history={history}
                     hasExport={hasExport}
                     onSelect={period === 'day' ? undefined : zoom}
@@ -334,9 +365,13 @@ export default function HistoryPage() {
                 <h2 className="live__heading">
                   {t('history.gasTitle')} <small>m³</small>
                 </h2>
+                <PriceLegend
+                  items={hasPrices('gas') ? [{ mark: 'buy-bar', label: t('live.priceGas') }] : []}
+                />
                 {history ? (
                   <Suspense fallback={<IonSkeletonText animated className="history-chart" />}>
                     <GasHistoryChart
+                      prices={prices}
                       history={history}
                       onSelect={period === 'day' ? undefined : zoom}
                     />

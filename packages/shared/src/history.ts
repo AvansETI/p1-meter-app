@@ -26,6 +26,20 @@ export const HistoryBucketSchema = z.object({
 });
 export type HistoryBucket = z.infer<typeof HistoryBucketSchema>;
 
+export const HistoryPricesSchema = z.object({
+  /** Same buckets and order as the history; empty without tariffs. */
+  buckets: z.array(
+    z.object({
+      start: z.string(),
+      /** Mean all-in €/kWh bought and fed in, €/m³, over the bucket; null when unknown. */
+      buy: z.number().nullable(),
+      sell: z.number().nullable(),
+      gas: z.number().nullable(),
+    }),
+  ),
+});
+export type HistoryPrices = z.infer<typeof HistoryPricesSchema>;
+
 export const HistorySchema = z.object({
   period: PeriodSchema,
   /** ISO, local period boundaries (Europe/Amsterdam). */

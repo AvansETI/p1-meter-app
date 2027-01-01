@@ -4,12 +4,17 @@ import {
   PeriodSchema,
   SESSION_HEADER,
   type History,
+  type HistoryPrices,
 } from '@p1/shared';
-import type { FastifyPluginCallback } from 'fastify';
+import type { FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CapabilityService } from '../data/capabilities';
+import { priceBuckets } from '../costs/prices';
 import type { CostViews } from '../costs/views';
+import type { TariffRepository } from '../db/tariffs';
+import { periodBounds } from '../history/buckets';
 import type { HistoryService } from '../history/service';
+import type { PriceReader } from '../prices/store';
 import type { SessionStore } from '../sessions';
 import { zonedDate } from '../time';
 import { fail, resolveHousehold, upstream } from './household';
@@ -22,18 +27,22 @@ export interface HistoryRouteOptions {
   history: HistoryService;
   /** Adds costs when the household has tariffs (costs phase 4, #49). */
   costs?: CostViews;
+  tariffs: TariffRepository;
+  prices: PriceReader | undefined;
 }
 
 export const historyRoutes: FastifyPluginCallback<HistoryRouteOptions> = (app, options, done) => {
   const deps = { sessions: options.sessions, capabilities: options.capabilities, log: app.log };
 
-  app.get('/history', async (request, reply) => {
+  /** The requested period and the household, or undefined when the reply has been sent. */
+  const parse = async (request: FastifyRequest, reply: FastifyReply) => {
     const query = QuerySchema.safeParse(request.query);
     const date = query.success ? parsePlainDate(query.data.date) : null;
     // Plain dates compare correctly as strings; the future has no data.
     const today = formatPlainDate(zonedDate(new Date()));
     if (!query.success || !date || formatPlainDate(date) > today) {
-      return fail(reply, 400, 'invalid_format');
+      void fail(reply, 400, 'invalid_format');
+      return undefined;
     }
 
     const header = request.headers[SESSION_HEADER];
@@ -42,17 +51,41 @@ export const historyRoutes: FastifyPluginCallback<HistoryRouteOptions> = (app, o
       typeof header === 'string' ? header : undefined,
       reply,
     );
-    if (!household) return reply;
+    return household ? { household, period: query.data.period, date } : undefined;
+  };
+
+  app.get('/history', async (request, reply) => {
+    const parsed = await parse(request, reply);
+    if (!parsed) return reply;
+    const { household, period, date } = parsed;
 
     const result = await upstream(app.log, reply, async () => {
       const { signature, capabilities } = household;
       const [history, costs] = await Promise.all([
-        options.history.history(signature, capabilities, query.data.period, date),
-        options.costs?.history(signature, capabilities, query.data.period, date),
+        options.history.history(signature, capabilities, period, date),
+        options.costs?.history(signature, capabilities, period, date),
       ]);
       return costs ? { ...history, costs } : history;
     });
     return result === undefined ? reply : (result satisfies History);
+  });
+
+  // Own contract's mean price per bucket, next to the energy (#161).
+  app.get('/history/prices', async (request, reply) => {
+    const parsed = await parse(request, reply);
+    if (!parsed) return reply;
+    const { household, period, date } = parsed;
+    const { bucketStarts, end } = periodBounds(date, period);
+    const result = await upstream(app.log, reply, () =>
+      priceBuckets(
+        options.prices,
+        options.tariffs.get(household.signature).profiles.own.periods,
+        household.capabilities,
+        bucketStarts,
+        end,
+      ),
+    );
+    return result === undefined ? reply : (result satisfies HistoryPrices);
   });
 
   done();

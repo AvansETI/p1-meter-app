@@ -3,6 +3,7 @@ import {
   formatPlainDate,
   periodOn,
   type Capabilities,
+  type HistoryPrices,
   type PlainDate,
   type PriceSeries,
   type TariffPeriod,
@@ -55,18 +56,14 @@ export function quarterPrice(
   };
 }
 
-/** Prices over the window of a Live chart: the last 24 hours, or a local day. */
-export async function priceSeries(
+/** The price of every quarter from the day of `from` up to the day of `to` (exclusive). */
+async function quarterPrices(
   reader: PriceReader | undefined,
   periods: TariffPeriod[],
   capabilities: Capabilities,
-  day: PlainDate | undefined,
-  now = Date.now(),
-): Promise<PriceSeries> {
-  if (periods.length === 0) return { points: [] };
-  const from = day ? zonedToUtc(day).getTime() : now - DAY_MS;
-  const to = day ? zonedToUtc(addDays(day, 1)).getTime() : now;
-
+  from: number,
+  to: number,
+) {
   // Whole local days: the dynamic gas price is the mean of the day, as on the bill.
   const first = zonedToUtc(zonedDate(new Date(from)));
   const last = zonedToUtc(addDays(zonedDate(new Date(to - 1)), 1));
@@ -81,12 +78,11 @@ export async function priceSeries(
     gasByDay.set(date, { sum: mean.sum + value, count: mean.count + 1 });
   }
 
-  const points: PriceSeries['points'] = [];
-  for (let start = from - (from % QUARTER_MS); start < to; start += QUARTER_MS) {
+  return (start: number) => {
     const date = formatPlainDate(zonedDate(new Date(start)));
     const period = periodOn(periods, date);
     const mean = gasByDay.get(date);
-    const values = period
+    return period
       ? quarterPrice(
           period,
           start,
@@ -95,10 +91,71 @@ export async function priceSeries(
           capabilities,
         )
       : { buy: null, sell: null, gas: null };
-    points.push({ t: new Date(Math.max(start, from)).toISOString(), ...values });
+  };
+}
+
+/** Prices over the window of a Live chart: the last 24 hours, or a local day. */
+export async function priceSeries(
+  reader: PriceReader | undefined,
+  periods: TariffPeriod[],
+  capabilities: Capabilities,
+  day: PlainDate | undefined,
+  now = Date.now(),
+): Promise<PriceSeries> {
+  if (periods.length === 0) return { points: [] };
+  const from = day ? zonedToUtc(day).getTime() : now - DAY_MS;
+  const to = day ? zonedToUtc(addDays(day, 1)).getTime() : now;
+  const priceAt = await quarterPrices(reader, periods, capabilities, from, to);
+
+  const points: PriceSeries['points'] = [];
+  for (let start = from - (from % QUARTER_MS); start < to; start += QUARTER_MS) {
+    points.push({ t: new Date(Math.max(start, from)).toISOString(), ...priceAt(start) });
   }
   // A closing point, so the last step is drawn up to the end of the window.
   const end = points.at(-1);
   if (end) points.push({ ...end, t: new Date(to).toISOString() });
   return { points };
+}
+
+const KEYS = ['buy', 'sell', 'gas'] as const;
+
+/**
+ * Mean price over each history bucket, up to now (docs/design/2027-01-01-history-price-bars.md
+ * §2). `starts` are the bucket starts, `end` the end of the period.
+ */
+export async function priceBuckets(
+  reader: PriceReader | undefined,
+  periods: TariffPeriod[],
+  capabilities: Capabilities,
+  starts: number[],
+  end: number,
+  now = Date.now(),
+): Promise<HistoryPrices> {
+  const first = starts[0];
+  if (periods.length === 0 || first === undefined) return { buckets: [] };
+  const priceAt = await quarterPrices(reader, periods, capabilities, first, end);
+
+  const buckets = starts.map((from, i) => {
+    const to = Math.min(starts[i + 1] ?? end, now);
+    const sums = { buy: 0, sell: 0, gas: 0 };
+    const counts = { buy: 0, sell: 0, gas: 0 };
+    for (let start = from; start < to; start += QUARTER_MS) {
+      const price = priceAt(start);
+      for (const key of KEYS) {
+        const value = price[key];
+        if (value === null) continue;
+        sums[key] += value;
+        counts[key] += 1;
+      }
+    }
+    const mean = (key: (typeof KEYS)[number]) =>
+      counts[key] ? round(sums[key] / counts[key]) : null;
+    return {
+      start: new Date(from).toISOString(),
+      buy: mean('buy'),
+      sell: mean('sell'),
+      gas: mean('gas'),
+    };
+  });
+  return { buckets };
 }

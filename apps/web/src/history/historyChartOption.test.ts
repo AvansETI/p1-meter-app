@@ -6,7 +6,12 @@ import * as echarts from 'echarts/core';
 import type { EChartsCoreOption } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { describe, expect, it } from 'vitest';
-import { costChartOption, energyChartOption, gasHistoryChartOption } from './historyChartOption';
+import {
+  costChartOption,
+  averagePrice,
+  energyChartOption,
+  gasHistoryChartOption,
+} from './historyChartOption';
 
 echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
@@ -15,6 +20,7 @@ const theme = {
   exportColor: '#189c71',
   gasColor: '#6f55c2',
   netColor: '#222c3b',
+  priceColor: '#9a6b00',
   textColor: '#222c3b',
   mutedColor: '#5a6475',
   surfaceColor: '#f2f3f6',
@@ -46,6 +52,8 @@ const text = (n: number) => ({
   formatM3: (v: number) => v.toFixed(2),
   names: { import: 'Afname', export: 'Terug', net: 'Netto', gas: 'Gas' },
   gapNote: (since: string) => `niet uitgesplitst, sinds ${since}`,
+  formatPrice: (v: number) => v.toFixed(3),
+  price: (key: string, v: number) => `${key} ${v.toFixed(3)}`,
 });
 
 const render = (option: EChartsCoreOption) => {
@@ -132,5 +140,75 @@ describe('cost chart', () => {
     expect(option.series).toHaveLength(1);
     expect(option.tooltip.formatter([{ dataIndex: 3 }])).toContain('geschat');
     expect(option.tooltip.formatter([{ dataIndex: 2 }])).toContain('Mijn contract: –');
+  });
+});
+
+describe('price bars', () => {
+  const data = history(7, false);
+  const prices = data.buckets.map((b, i) => ({
+    start: b.start,
+    buy: i === 2 ? null : 0.3,
+    sell: i === 2 ? null : i === 4 ? -0.05 : 0.08,
+    gas: 1.3,
+  }));
+  type Option = {
+    xAxis: unknown;
+    yAxis: Array<{ min: number; max: number }> | { min?: number };
+    series: Array<{ id?: string; data: unknown[] }>;
+    tooltip: { formatter: (p: unknown) => string };
+  };
+  const find = (option: Option, id: string) => option.series.find((s) => s.id === id)?.data;
+
+  it('weighs the average price by the energy', () => {
+    expect(averagePrice(3, 1, 0.3, 0.08)).toBeCloseTo(0.205);
+    expect(averagePrice(2, 0, 0.3, 0.08)).toBeCloseTo(0.3);
+    expect(averagePrice(0, 2, 0.3, 0.08)).toBeCloseTo(-0.08);
+    expect(averagePrice(0, 0, 0.3, 0.08)).toBeNull();
+  });
+
+  it('draws purchase up, feed-in down and the average, with level zeros', () => {
+    const option = energyChartOption(data, true, theme, text(7), prices) as Option;
+    expect(find(option, 'price-buy')?.[0]).toBe(0.3);
+    // Stacks are shared between x-axes; a negative feed-in price must not pile on the purchase.
+    const stacks = (option.series as Array<{ id?: string; stack?: string }>)
+      .filter((s) => s.id === 'price-buy' || s.id === 'price-sell')
+      .map((s) => s.stack);
+    expect(new Set(stacks).size).toBe(2);
+    expect(find(option, 'price-sell')?.slice(0, 5)).toMatchObject([
+      -0.08,
+      -0.08,
+      null,
+      -0.08,
+      { value: 0.05 },
+    ]);
+    const [left, right] = option.yAxis as Array<{ min: number; max: number }>;
+    expect(left!.min / left!.max).toBeCloseTo(right!.min / right!.max);
+    expect(option.tooltip.formatter([{ dataIndex: 0 }])).toContain('buy 0.300<br/>sell 0.080');
+    expect(render(option)).toContain('<svg');
+  });
+
+  it('has only the purchase price without export', () => {
+    const option = energyChartOption(data, false, theme, text(7), prices) as Option;
+    expect(option.series.map((s) => s.id).filter(Boolean)).toEqual(['price-buy']);
+  });
+
+  it('draws the gas price next to the gas', () => {
+    const option = gasHistoryChartOption(data, theme, text(7), prices) as Option;
+    expect(option.series).toHaveLength(2);
+    expect(render(option)).toContain('<svg');
+  });
+
+  it('leaves the charts unchanged without prices', () => {
+    const none = prices.map((p) => ({ ...p, buy: null, sell: null, gas: null }));
+    // Functions differ per call, so compare the serialisable part of the option.
+    const plain = (option: EChartsCoreOption) => JSON.stringify(option);
+    for (const empty of [none, []]) {
+      expect(plain(energyChartOption(data, true, theme, text(7), empty))).toBe(
+        plain(energyChartOption(data, true, theme, text(7))),
+      );
+      expect(plain(gasHistoryChartOption(data, theme, text(7), empty))).toBe(
+        plain(gasHistoryChartOption(data, theme, text(7))),
+      );
+    }
   });
 });

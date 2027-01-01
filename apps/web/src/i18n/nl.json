@@ -237,7 +237,9 @@
     "noData": "Geen gegevens in deze periode.",
     "zoomHint": "Tik op een staaf om in te zoomen.",
     "loadError": "Kon de gegevens niet ophalen.",
-    "retry": "Opnieuw"
+    "retry": "Opnieuw",
+    "priceAverage": "Gemiddelde prijs",
+    "chartPriceAverage": "Gemiddeld {{value}}/kWh"
   },
   "settings": {
     "title": "Instellingen",

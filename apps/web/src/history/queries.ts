@@ -21,3 +21,21 @@ export function useHistory(
     placeholderData: keepPreviousData,
   });
 }
+
+/** Prices per bucket of the same period; the key starts with `history`, so saving tariffs reloads it. */
+export function useHistoryPrices(
+  emonId: string | undefined,
+  period: Period,
+  date: string,
+  isCurrent: boolean,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['history', emonId, 'prices', period, date],
+    queryFn: () => unwrap(api.getHistoryPrices(period, date)),
+    enabled,
+    // A mean price changes slowly, and a year is a lot of quarters.
+    refetchInterval: isCurrent ? 15 * 60_000 : false,
+    staleTime: isCurrent ? 0 : Infinity,
+  });
+}
