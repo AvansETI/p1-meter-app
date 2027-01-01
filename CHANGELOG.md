@@ -4,6 +4,10 @@ All versions, newest first, with a one-sentence summary. The full notes are on t
 [GitHub releases](https://github.com/AvansETI/p1-meter-app/releases) page. Generated from `apps/web/src/releases/releases.ts`
 by `pnpm changelog`; do not edit by hand.
 
+## [2027.1.2] - 2027-01-01
+
+The yellow bars in History now show amounts that follow your use: paid for import and gas, earned by feed-in. Gas now counts in the right hour.
+
 ## [2027.1.1] - 2027-01-01
 
 The price bars in History now show what you really paid or got per kWh and m³: each quarter hour counts by what you imported, exported or burnt then.
@@ -220,6 +224,7 @@ Automatic deployment to production at p1-meter.sendlab.nl.
 
 First release: an installable app with EMON ID entry and a live dashboard for electricity and gas.
 
+[2027.1.2]: https://github.com/AvansETI/p1-meter-app/releases/tag/2027.1.2
 [2027.1.1]: https://github.com/AvansETI/p1-meter-app/releases/tag/2027.1.1
 [2027.1.0]: https://github.com/AvansETI/p1-meter-app/releases/tag/2027.1.0
 [2026.12.21]: https://github.com/AvansETI/p1-meter-app/releases/tag/2026.12.21

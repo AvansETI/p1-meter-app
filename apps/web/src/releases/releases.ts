@@ -14,6 +14,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2027.1.2',
+    date: '2027-01-01',
+    en: 'The yellow bars in History now show amounts that follow your use: paid for import and gas, earned by feed-in. Gas now counts in the right hour.',
+    nl: 'De gele staven in Historie tonen nu bedragen die met je verbruik meelopen: betaald voor afname en gas, ontvangen voor teruglevering. Gas telt nu in het juiste uur.',
+  },
+  {
     version: '2027.1.1',
     date: '2027-01-01',
     en: 'The price bars in History now show what you really paid or got per kWh and m³: each quarter hour counts by what you imported, exported or burnt then.',
