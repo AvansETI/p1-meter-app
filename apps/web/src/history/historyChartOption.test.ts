@@ -187,6 +187,32 @@ describe('price bars', () => {
     expect(render(option)).toContain('<svg');
   });
 
+  it('runs each line through the middle of its columns', () => {
+    const option = energyChartOption(data, true, theme, text(7), prices);
+    const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width: 700, height: 260 });
+    chart.setOption(option);
+    // Centres of the two columns of the first bucket, as ECharts laid out the bars.
+    type Layout = { getItemLayout: (i: number) => { x: number; width: number } };
+    const model = (
+      chart as unknown as {
+        getModel: () => {
+          getSeries: () => Array<{ id: string; type: string; getData: () => Layout }>;
+        };
+      }
+    ).getModel();
+    const series = model.getSeries();
+    const centre = (id: string | number) => {
+      const found = typeof id === 'number' ? series[id]! : series.find((s) => s.id === id)!;
+      const { x, width } = found.getData().getItemLayout(0);
+      return x + width / 2;
+    };
+    const onLine = (offset: number) => chart.convertToPixel({ xAxisIndex: 2 }, offset);
+    expect(onLine(-0.21)).toBeCloseTo(centre(0), 0);
+    expect(onLine(0.21)).toBeCloseTo(centre('price-buy'), 0);
+    expect(centre('price-sell')).toBeCloseTo(centre('price-buy'), 0);
+    chart.dispose();
+  });
+
   it('has only the purchase price without export', () => {
     const option = energyChartOption(data, false, theme, text(7), prices) as Option;
     expect(option.series.map((s) => s.id).filter(Boolean)).toEqual(['price-buy']);
