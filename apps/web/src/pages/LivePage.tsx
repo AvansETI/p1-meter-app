@@ -29,9 +29,16 @@ import { today as amsterdamToday } from '../history/dates';
 import { useCostsToday } from '../costs/queries';
 import TariffHint from '../costs/TariffHint';
 import { formatKwh, formatM3, formatMoment, formatPower } from '../format';
-import { useFirstDay, useGasSeries, useRecentSeries, useTodayTotals } from '../live/queries';
+import {
+  useFirstDay,
+  useGasSeries,
+  usePriceSeries,
+  useRecentSeries,
+  useTodayTotals,
+} from '../live/queries';
 import DayNav from '../live/DayNav';
 import DaySummary from '../live/DaySummary';
+import { hasPrice, type PriceKey } from '../live/priceAxis';
 import { useLiveDay } from '../live/useLiveDay';
 import { useLiveSnapshot } from '../live/useLiveSnapshot';
 import { useSession } from '../session/context';
@@ -159,6 +166,23 @@ function TodayGrid({ totals }: { totals: TodayTotals }) {
   );
 }
 
+/** Names the dash styles of the price lines in a chart; nothing without prices. */
+function PriceLegend({ keys }: { keys: PriceKey[] }) {
+  const { t } = useTranslation();
+  const labels = { buy: t('live.priceBuy'), sell: t('live.priceSell'), gas: t('live.priceGas') };
+  if (keys.length === 0) return null;
+  return (
+    <p className="price-legend">
+      {keys.map((key) => (
+        <span key={key}>
+          <span className={`price-legend__line price-legend__line--${key}`} aria-hidden="true" />
+          {labels[key]}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 export default function LivePage() {
   const { t } = useTranslation();
   const { settings, dismissInstallHint } = useSettings();
@@ -177,6 +201,10 @@ export default function LivePage() {
   const today = useTodayTotals(settings.emonId, ready, dayKey);
   const recent = useRecentSeries(settings.emonId, ready, dayKey);
   const gas = useGasSeries(settings.emonId, hasGas, dayKey);
+  const prices = usePriceSeries(settings.emonId, ready, dayKey).data?.points;
+  const powerPrices = (['buy', 'sell'] as const).filter(
+    (key) => (key === 'buy' || hasExport) && hasPrice(prices, key),
+  );
   const costs = useCostsToday(settings.emonId, ready, dayKey);
 
   // Horizontal swipe: previous / next day. Starts inside a chart are left to the chart.
@@ -282,9 +310,10 @@ export default function LivePage() {
             <h2 className="live__heading">
               {isToday ? t('live.recent') : t('live.recentDay')} <small>kW</small>
             </h2>
+            <PriceLegend keys={powerPrices} />
             {recent.data && (
               <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
-                <RecentChart series={recent.data} hasExport={hasExport} />
+                <RecentChart series={recent.data} hasExport={hasExport} prices={prices} />
               </Suspense>
             )}
             {recent.isPending && <IonSkeletonText animated className="recent-chart" />}
@@ -303,9 +332,10 @@ export default function LivePage() {
               <h2 className="live__heading">
                 {t('live.gas')} <small>m³</small>
               </h2>
+              <PriceLegend keys={hasPrice(prices, 'gas') ? ['gas'] : []} />
               {gas.data && (
                 <Suspense fallback={<IonSkeletonText animated className="recent-chart" />}>
-                  <GasChart series={gas.data} />
+                  <GasChart series={gas.data} prices={prices} />
                 </Suspense>
               )}
               {gas.isPending && <IonSkeletonText animated className="recent-chart" />}

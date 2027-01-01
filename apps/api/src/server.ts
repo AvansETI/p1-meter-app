@@ -342,6 +342,8 @@ export async function buildServer(config: Config, deps: ServerDeps = {}) {
         costs: costViews,
       });
       await api.register(liveRoutes, {
+        tariffs,
+        prices,
         sessions,
         capabilities,
         live,

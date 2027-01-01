@@ -34,6 +34,15 @@ export function useRecentSeries(emonId: string | undefined, enabled: boolean, da
   });
 }
 
+export function usePriceSeries(emonId: string | undefined, enabled: boolean, day?: string) {
+  return useQuery({
+    queryKey: ['prices', emonId, day],
+    queryFn: () => unwrap(api.getPrices(day)),
+    enabled,
+    ...pastOptions(day),
+  });
+}
+
 /** First day with data of the active household; null without data. */
 export function useFirstDay(emonId: string | undefined, enabled: boolean) {
   return useQuery({

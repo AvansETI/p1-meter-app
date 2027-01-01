@@ -47,6 +47,7 @@ function setup(
     },
     '/api/v1/live/range': { status: 200, body: { firstDay: '2026-11-01' } },
     '/api/v1/live/recent': { status: 200, body: { stepSec: 300, points: [] } },
+    '/api/v1/live/prices': { status: 200, body: { points: [] } },
     '/api/v1/live/gas': { status: 200, body: { hourlyUpdates: false, hours: [] } },
     '/api/v1/costs/today': { status: 200, body: options.costs ?? { configured: false } },
   });
