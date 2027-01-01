@@ -137,8 +137,8 @@ function quarterEnergy(usage: DayUsage[]) {
 }
 
 /**
- * Realised price over each history bucket, up to now: the quarter prices weighted by what was
- * bought, fed in and burnt in them (docs/design/2027-01-01-history-price-bars.md §2). `starts`
+ * Amount (€) and realised price of each history bucket, up to now: the quarter prices times what
+ * was bought, fed in and burnt in them (docs/design/2027-01-01-history-price-amounts.md §2). `starts`
  * are the bucket starts, `end` the end of the period, `usage` the days of the period.
  */
 export async function priceBuckets(
@@ -179,11 +179,15 @@ export async function priceBuckets(
       }
     }
     const realised = (key: Key) => (weights[key] > 0 ? round(amounts[key] / weights[key]) : null);
+    const amount = (key: Key) => (weights[key] > 0 ? round(amounts[key]) : null);
     return {
       start: new Date(from).toISOString(),
       buy: realised('buy'),
       sell: realised('sell'),
       gas: realised('gas'),
+      buyEur: amount('buy'),
+      sellEur: amount('sell'),
+      gasEur: amount('gas'),
     };
   });
   return { buckets };

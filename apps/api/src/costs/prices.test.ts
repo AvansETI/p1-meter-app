@@ -149,7 +149,9 @@ describe('priceBuckets', () => {
       ]),
       MIDNIGHT + 48 * HOUR,
     );
+    // 3 × 0.30 + 1 × 0.25 paid, 2 × 0.04 earned, 0.5 m³ × 1.30.
     expect(buckets[0]).toMatchObject({ buy: 0.2875, sell: 0.04, gas: 1.3 });
+    expect(buckets[0]).toMatchObject({ buyEur: 1.15, sellEur: 0.08, gasEur: 0.65 });
   });
 
   it('has no price without use, without a known price or after now', async () => {
@@ -170,6 +172,7 @@ describe('priceBuckets', () => {
     expect(buckets[1]!.sell).toBeNull();
     expect(buckets[1]!.gas).toBe(1.331);
     expect(buckets[2]!.gas).toBeNull();
+    expect(buckets.map((b) => b.gasEur)).toEqual([null, 0.2662, null]);
   });
 
   it('is empty without tariffs', async () => {

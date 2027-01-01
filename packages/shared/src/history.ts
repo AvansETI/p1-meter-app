@@ -35,6 +35,10 @@ export const HistoryPricesSchema = z.object({
       buy: z.number().nullable(),
       sell: z.number().nullable(),
       gas: z.number().nullable(),
+      /** € paid for import, earned by export and paid for gas; null without use. */
+      buyEur: z.number().nullable(),
+      sellEur: z.number().nullable(),
+      gasEur: z.number().nullable(),
     }),
   ),
 });

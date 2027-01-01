@@ -238,8 +238,14 @@
     "zoomHint": "Tap a bar to zoom in.",
     "loadError": "Could not load the data.",
     "retry": "Retry",
-    "priceAverage": "Average price",
-    "chartPriceAverage": "Average {{value}}/kWh"
+    "amountBuy": "Paid for import (€)",
+    "amountSell": "Earned by feed-in (€)",
+    "amountNet": "Net amount",
+    "amountGas": "Gas cost (€)",
+    "chartAmountBuy": "Purchase {{amount}} ({{price}}/kWh)",
+    "chartAmountSell": "Feed-in {{amount}} ({{price}}/kWh)",
+    "chartAmountGas": "Gas cost {{amount}} ({{price}}/m³)",
+    "chartAmountNet": "Net {{amount}}"
   },
   "settings": {
     "title": "Settings",
